@@ -1,0 +1,157 @@
+import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { useApp, type MealType } from "@/state/AppState";
+import { PhoneFrame } from "@/components/nw/Shell";
+import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
+import { Input } from "@/components/ui/input";
+import { Search, SlidersHorizontal, Plus, Sun, Sunrise, Sunset, Moon, MoreVertical, Flame, Beef, Wheat, Droplet } from "lucide-react";
+import { useState } from "react";
+import { FOODS } from "@/data/foods";
+
+export const Route = createFileRoute("/meals")({
+  head: () => ({ meta: [{ title: "Daily Meal — NutriWise" }] }),
+  component: Meals,
+});
+
+const MEAL_ICONS: Record<MealType, any> = {
+  Breakfast: Sun,
+  Lunch: Sunrise,
+  Evening: Sunset,
+  Dinner: Moon,
+};
+
+function Meals() {
+  const app = useApp();
+  if (!app.user) return <Navigate to="/onboarding" />;
+  const [q, setQ] = useState("");
+
+  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const yLogs = app.logs.filter((l) => l.date === yesterday).map((l) => ({ ...l, food: FOODS.find((f) => f.id === l.foodId)! })).filter((l) => l.food);
+
+  const filteredToday = app.todayLogs.filter((l) => !q || l.food.name.toLowerCase().includes(q.toLowerCase()));
+
+  return (
+    <PhoneFrame>
+      <section className="rounded-2xl bg-leaf-soft/60 p-3 space-y-3">
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search for a food or meal (e.g., Oats, Dal, Banana)" className="pl-9 rounded-xl bg-card border-0" />
+          </div>
+          <button className="h-10 w-10 rounded-xl bg-card border flex items-center justify-center">
+            <SlidersHorizontal className="h-4 w-4 text-muted-foreground" />
+          </button>
+        </div>
+        <div className="flex gap-2">
+          <FoodSearchDialog
+            trigger={
+              <button className="flex-1 flex items-center gap-2 rounded-xl bg-leaf text-primary-foreground p-3">
+                <div className="h-9 w-9 rounded-full bg-white/20 flex items-center justify-center"><Plus className="h-5 w-5" /></div>
+                <div className="text-left">
+                  <div className="text-sm font-semibold">Add a Meal</div>
+                  <div className="text-[10px] opacity-90">Log your meal and track nutrients</div>
+                </div>
+              </button>
+            }
+          />
+          <div className="flex gap-1.5">
+            {(["Breakfast", "Lunch", "Evening", "Dinner"] as MealType[]).map((m) => {
+              const Icon = MEAL_ICONS[m];
+              return (
+                <FoodSearchDialog
+                  key={m}
+                  defaultMeal={m}
+                  trigger={
+                    <button className="w-14 h-16 rounded-xl bg-card border flex flex-col items-center justify-center gap-1 text-[10px]">
+                      <Icon className="h-5 w-5 text-leaf" />
+                      {m}
+                    </button>
+                  }
+                />
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div className="flex items-center justify-between mb-2">
+          <h2 className="text-sm font-bold">Recently Consumed</h2>
+          <button className="text-xs text-leaf">See All ›</button>
+        </div>
+
+        <MealGroup title="Today" items={filteredToday} />
+        {yLogs.length > 0 && <MealGroup title="Yesterday" items={yLogs} />}
+        {filteredToday.length === 0 && yLogs.length === 0 && (
+          <div className="text-center text-sm text-muted-foreground py-8 border rounded-2xl">
+            Nothing logged yet. Tap "Add a Meal" to start tracking.
+          </div>
+        )}
+      </section>
+
+      <section className="rounded-2xl bg-leaf-soft/60 p-3 flex items-center gap-3 text-xs">
+        <Stat icon={Flame} label="Today's Total" value={`${Math.round(app.totals.calories)} kcal`} color="var(--calorie)" />
+        <Sep />
+        <Stat icon={Beef} label="Protein" value={`${Math.round(app.totals.protein)} g / ${app.proteinTarget} g`} color="var(--protein)" bar={app.totals.protein / app.proteinTarget} />
+        <Sep />
+        <Stat icon={Wheat} label="Carbs" value={`${Math.round(app.totals.carbs)} g / ${app.carbsTarget} g`} color="var(--carbs)" bar={app.totals.carbs / app.carbsTarget} />
+        <Sep />
+        <Stat icon={Droplet} label="Fat" value={`${Math.round(app.totals.fat)} g / ${app.fatTarget} g`} color="var(--fat)" bar={app.totals.fat / app.fatTarget} />
+      </section>
+    </PhoneFrame>
+  );
+}
+
+function Sep() { return <div className="h-10 w-px bg-border" />; }
+
+function Stat({ icon: Icon, label, value, color, bar }: { icon: any; label: string; value: string; color: string; bar?: number }) {
+  return (
+    <div className="flex-1 min-w-0">
+      <div className="flex items-center gap-1.5">
+        <Icon className="h-3.5 w-3.5" style={{ color }} />
+        <span className="text-[10px] text-muted-foreground">{label}</span>
+      </div>
+      <div className="text-[11px] font-semibold truncate">{value}</div>
+      {bar !== undefined && (
+        <div className="mt-1 h-1 w-full bg-muted rounded-full overflow-hidden">
+          <div className="h-full rounded-full" style={{ width: `${Math.min(100, (bar || 0) * 100)}%`, backgroundColor: color }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MealGroup({ title, items }: { title: string; items: any[] }) {
+  const { removeLog } = useApp();
+  return (
+    <div className="space-y-2 mb-3">
+      <div className="text-xs font-semibold text-leaf">{title}</div>
+      {items.map((l) => (
+        <div key={l.id} className="rounded-2xl border bg-card p-3 flex gap-3">
+          <div className="h-16 w-16 rounded-xl bg-leaf-soft flex items-center justify-center text-3xl">{l.food.emoji}</div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              <div className="font-semibold text-sm">{l.food.name}</div>
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-leaf-soft text-leaf">{l.meal} • {l.time}</span>
+            </div>
+            <div className="mt-1 grid grid-cols-4 gap-1 text-[11px]">
+              <Macro label="kcal" value={l.food.calories} />
+              <Macro label="Protein" value={`${l.food.protein}g`} />
+              <Macro label="Carbs" value={`${l.food.carbs}g`} />
+              <Macro label="Fat" value={`${l.food.fat}g`} />
+            </div>
+          </div>
+          <button onClick={() => removeLog(l.id)} className="text-muted-foreground"><MoreVertical className="h-4 w-4" /></button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Macro({ label, value }: { label: string; value: any }) {
+  return (
+    <div>
+      <div className="font-semibold">{value}</div>
+      <div className="text-muted-foreground text-[10px]">{label}</div>
+    </div>
+  );
+}
