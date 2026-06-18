@@ -1,4 +1,5 @@
-import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { OnboardingForm } from "@/components/nw/OnboardingForm";
 import { useApp, type MealType } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
@@ -21,7 +22,7 @@ const MEAL_ICONS: Record<MealType, any> = {
 
 function Meals() {
   const app = useApp();
-  if (!app.user) return <Navigate to="/onboarding" />;
+  if (!app.user) return <OnboardingForm />;
   const [q, setQ] = useState("");
 
   const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
