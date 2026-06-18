@@ -1,0 +1,106 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { useApp, type Activity, type Gender, type Goal } from "@/state/AppState";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Leaf } from "lucide-react";
+
+export const Route = createFileRoute("/onboarding")({
+  head: () => ({ meta: [{ title: "Welcome to NutriWise" }] }),
+  component: Onboarding,
+});
+
+function Onboarding() {
+  const { saveUser } = useApp();
+  const nav = useNavigate();
+  const [name, setName] = useState("");
+  const [age, setAge] = useState("25");
+  const [gender, setGender] = useState<Gender>("Male");
+  const [height, setHeight] = useState("170");
+  const [weight, setWeight] = useState("65");
+  const [activity, setActivity] = useState<Activity>("Moderately Active");
+  const [goal, setGoal] = useState<Goal>("Maintain Weight");
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    saveUser({
+      name,
+      age: parseInt(age),
+      gender,
+      height: parseFloat(height),
+      weight: parseFloat(weight),
+      activityLevel: activity,
+      goal,
+    });
+    nav({ to: "/" });
+  }
+
+  return (
+    <div className="min-h-screen flex justify-center bg-muted/40">
+      <div className="w-full max-w-[480px] bg-background p-6">
+        <div className="flex items-center gap-2 font-display text-3xl font-bold text-leaf mt-6">
+          NutriWise <Leaf className="h-5 w-5" />
+        </div>
+        <p className="text-sm text-muted-foreground mt-1">Let's personalize your health journey.</p>
+
+        <form onSubmit={submit} className="mt-6 space-y-4">
+          <Field label="Name">
+            <Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Age">
+              <Input required type="number" value={age} onChange={(e) => setAge(e.target.value)} />
+            </Field>
+            <Field label="Gender">
+              <Select value={gender} onValueChange={(v) => setGender(v as Gender)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Male">Male</SelectItem>
+                  <SelectItem value="Female">Female</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Height (cm)"><Input required type="number" value={height} onChange={(e) => setHeight(e.target.value)} /></Field>
+            <Field label="Weight (kg)"><Input required type="number" value={weight} onChange={(e) => setWeight(e.target.value)} /></Field>
+          </div>
+          <Field label="Activity Level">
+            <Select value={activity} onValueChange={(v) => setActivity(v as Activity)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {(["Sedentary", "Lightly Active", "Moderately Active", "Very Active", "Extra Active"] as Activity[]).map((a) => (
+                  <SelectItem key={a} value={a}>{a}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="Your Goal">
+            <Select value={goal} onValueChange={(v) => setGoal(v as Goal)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {(["Maintain Weight", "Lose Weight", "Gain Weight"] as Goal[]).map((g) => (
+                  <SelectItem key={g} value={g}>{g}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Button type="submit" className="w-full h-12 rounded-xl bg-leaf hover:bg-leaf/90 text-primary-foreground text-base">
+            Get Started
+          </Button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <Label className="text-xs text-muted-foreground">{label}</Label>
+      {children}
+    </div>
+  );
+}

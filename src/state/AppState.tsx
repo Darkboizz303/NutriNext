@@ -1,0 +1,194 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { FOODS, type FoodItem } from "@/data/foods";
+
+export type Gender = "Male" | "Female";
+export type Activity = "Sedentary" | "Lightly Active" | "Moderately Active" | "Very Active" | "Extra Active";
+export type Goal = "Maintain Weight" | "Lose Weight" | "Gain Weight";
+export type Diet = "Vegetarian" | "Non Vegetarian" | "Vegan" | "Eggetarian";
+export type MealType = "Breakfast" | "Lunch" | "Evening" | "Dinner";
+
+export type UserProfile = {
+  name: string;
+  age: number;
+  gender: Gender;
+  height: number;
+  weight: number;
+  activityLevel: Activity;
+  goal: Goal;
+};
+
+export type LoggedFood = {
+  id: string;
+  foodId: string;
+  meal: MealType;
+  date: string; // yyyy-mm-dd
+  time: string; // HH:mm
+  loggedAt: number;
+};
+
+type State = {
+  user: UserProfile | null;
+  logs: LoggedFood[];
+  water: number;
+  streak: number;
+  diet: Diet;
+  calorieGoalOverride: number | null;
+  darkMode: boolean;
+  notifications: boolean;
+  units: "Metric" | "Imperial";
+};
+
+const KEY = "nutriwise.v1";
+
+const defaultState: State = {
+  user: null,
+  logs: [],
+  water: 0,
+  streak: 7,
+  diet: "Vegetarian",
+  calorieGoalOverride: null,
+  darkMode: false,
+  notifications: true,
+  units: "Metric",
+};
+
+function load(): State {
+  if (typeof window === "undefined") return defaultState;
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return defaultState;
+    return { ...defaultState, ...JSON.parse(raw) };
+  } catch {
+    return defaultState;
+  }
+}
+
+type Ctx = State & {
+  saveUser: (u: UserProfile) => void;
+  resetUser: () => void;
+  addLog: (foodId: string, meal: MealType) => void;
+  removeLog: (id: string) => void;
+  addWater: () => void;
+  setDiet: (d: Diet) => void;
+  setCalorieGoal: (n: number | null) => void;
+  toggleDark: () => void;
+  toggleNotifications: () => void;
+  setUnits: (u: "Metric" | "Imperial") => void;
+  // derived
+  calorieTarget: number;
+  proteinTarget: number;
+  carbsTarget: number;
+  fatTarget: number;
+  todayLogs: (LoggedFood & { food: FoodItem })[];
+  totals: { calories: number; protein: number; carbs: number; fat: number };
+  todayStr: string;
+};
+
+const AppCtx = createContext<Ctx | null>(null);
+
+function today() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+export function AppStateProvider({ children }: { children: ReactNode }) {
+  const [s, setS] = useState<State>(defaultState);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    setS(load());
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    localStorage.setItem(KEY, JSON.stringify(s));
+    document.documentElement.classList.toggle("dark", s.darkMode);
+  }, [s, hydrated]);
+
+  const update = (patch: Partial<State> | ((p: State) => State)) =>
+    setS((prev) => (typeof patch === "function" ? patch(prev) : { ...prev, ...patch }));
+
+  const calorieTarget = useMemo(() => {
+    if (s.calorieGoalOverride) return s.calorieGoalOverride;
+    if (!s.user) return 2200;
+    const u = s.user;
+    const bmr =
+      u.gender === "Male"
+        ? 10 * u.weight + 6.25 * u.height - 5 * u.age + 5
+        : 10 * u.weight + 6.25 * u.height - 5 * u.age - 161;
+    const mult: Record<Activity, number> = {
+      Sedentary: 1.2,
+      "Lightly Active": 1.375,
+      "Moderately Active": 1.55,
+      "Very Active": 1.725,
+      "Extra Active": 1.9,
+    };
+    const tdee = bmr * mult[u.activityLevel];
+    const adj = u.goal === "Lose Weight" ? -500 : u.goal === "Gain Weight" ? 500 : 0;
+    return Math.round(tdee + adj);
+  }, [s.user, s.calorieGoalOverride]);
+
+  const proteinTarget = Math.round((calorieTarget * 0.25) / 4);
+  const carbsTarget = Math.round((calorieTarget * 0.5) / 4);
+  const fatTarget = Math.round((calorieTarget * 0.25) / 9);
+
+  const t = today();
+  const todayLogs = useMemo(() => {
+    return s.logs
+      .filter((l) => l.date === t)
+      .map((l) => ({ ...l, food: FOODS.find((f) => f.id === l.foodId)! }))
+      .filter((l) => l.food);
+  }, [s.logs, t]);
+
+  const totals = useMemo(() => {
+    return todayLogs.reduce(
+      (acc, l) => ({
+        calories: acc.calories + l.food.calories,
+        protein: acc.protein + l.food.protein,
+        carbs: acc.carbs + l.food.carbs,
+        fat: acc.fat + l.food.fat,
+      }),
+      { calories: 0, protein: 0, carbs: 0, fat: 0 },
+    );
+  }, [todayLogs]);
+
+  const value: Ctx = {
+    ...s,
+    saveUser: (user) => update({ user }),
+    resetUser: () => update({ user: null, logs: [], water: 0 }),
+    addLog: (foodId, meal) => {
+      const now = new Date();
+      const log: LoggedFood = {
+        id: crypto.randomUUID(),
+        foodId,
+        meal,
+        date: t,
+        time: now.toTimeString().slice(0, 5),
+        loggedAt: now.getTime(),
+      };
+      update((p) => ({ ...p, logs: [...p.logs, log] }));
+    },
+    removeLog: (id) => update((p) => ({ ...p, logs: p.logs.filter((l) => l.id !== id) })),
+    addWater: () => update((p) => ({ ...p, water: p.water + 1 })),
+    setDiet: (diet) => update({ diet }),
+    setCalorieGoal: (n) => update({ calorieGoalOverride: n }),
+    toggleDark: () => update((p) => ({ ...p, darkMode: !p.darkMode })),
+    toggleNotifications: () => update((p) => ({ ...p, notifications: !p.notifications })),
+    setUnits: (units) => update({ units }),
+    calorieTarget,
+    proteinTarget,
+    carbsTarget,
+    fatTarget,
+    todayLogs,
+    totals,
+    todayStr: t,
+  };
+
+  return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
+}
+
+export function useApp() {
+  const ctx = useContext(AppCtx);
+  if (!ctx) throw new Error("useApp must be used within AppStateProvider");
+  return ctx;
+}

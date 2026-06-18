@@ -1,0 +1,113 @@
+import { Link, useRouterState } from "@tanstack/react-router";
+import { Flame, Settings as SettingsIcon, Leaf, PieChart, Utensils, BarChart3, Home, Plus, User } from "lucide-react";
+import { useApp } from "@/state/AppState";
+import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
+
+export function NutriHeader({ showClose }: { showClose?: boolean }) {
+  const { streak } = useApp();
+  return (
+    <header className="sticky top-0 z-30 flex items-center justify-between px-4 pt-4 pb-2 bg-background/95 backdrop-blur">
+      <div className="flex items-center gap-2 text-leaf">
+        <Flame className="h-5 w-5 fill-orange-500 text-orange-500" />
+        <div className="leading-tight">
+          <div className="text-sm font-semibold text-leaf">·{streak}</div>
+          <div className="text-xs text-leaf -mt-0.5">Day Streak</div>
+        </div>
+      </div>
+      <Link to="/" className="flex flex-col items-center">
+        <div className="flex items-center gap-1 font-display text-3xl font-bold text-leaf leading-none">
+          Nutri<span>Wise</span>
+          <Leaf className="h-4 w-4 -ml-0.5 -mt-3 text-leaf" />
+        </div>
+        <div className="text-[10px] text-leaf/70 tracking-wide">Eat Right. Live Bright.</div>
+      </Link>
+      {showClose ? (
+        <Link to="/" className="text-foreground/70 hover:text-foreground text-2xl leading-none px-1">×</Link>
+      ) : (
+        <Link to="/settings" className="text-foreground/70 hover:text-foreground">
+          <SettingsIcon className="h-5 w-5" />
+        </Link>
+      )}
+    </header>
+  );
+}
+
+export function TopTabs() {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const tabs = [
+    { to: "/", label: "Daily Nutrition", icon: PieChart },
+    { to: "/meals", label: "Daily Meal", icon: Utensils },
+    { to: "/insights", label: "Nutritional Insights", icon: BarChart3 },
+  ] as const;
+  return (
+    <div className="px-4">
+      <div className="flex gap-1 rounded-2xl border bg-card p-1 shadow-sm">
+        {tabs.map((t) => {
+          const active = path === t.to;
+          const Icon = t.icon;
+          return (
+            <Link
+              key={t.to}
+              to={t.to}
+              className={cn(
+                "flex-1 flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs sm:text-sm font-medium transition",
+                active ? "text-leaf border-b-2 border-leaf" : "text-muted-foreground",
+              )}
+            >
+              <Icon className={cn("h-4 w-4", active && "text-leaf")} />
+              <span className="hidden xs:inline sm:inline">{t.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function BottomNav() {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const items = [
+    { to: "/", icon: Home, label: "Home" },
+    { to: "/meals", icon: Plus, label: "Add Meal" },
+    { to: "/meals", icon: Utensils, label: "Daily Meal", highlight: true },
+    { to: "/insights", icon: BarChart3, label: "Insights" },
+    { to: "/settings", icon: User, label: "Profile" },
+  ] as const;
+  return (
+    <nav className="sticky bottom-0 z-30 mt-6 border-t bg-card px-3 py-2">
+      <div className="flex items-center justify-between">
+        {items.map((it, i) => {
+          const Icon = it.icon;
+          const active = path === it.to && (it as any).highlight;
+          return (
+            <Link
+              key={i}
+              to={it.to}
+              className={cn(
+                "flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px]",
+                active ? "bg-leaf-soft text-leaf" : "text-muted-foreground",
+              )}
+            >
+              <Icon className="h-5 w-5" />
+              <span>{it.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+export function PhoneFrame({ children, showClose }: { children: ReactNode; showClose?: boolean }) {
+  return (
+    <div className="min-h-screen bg-muted/40 flex justify-center">
+      <div className="w-full max-w-[480px] min-h-screen bg-background flex flex-col shadow-xl">
+        <NutriHeader showClose={showClose} />
+        <TopTabs />
+        <main className="flex-1 px-4 py-4 space-y-4">{children}</main>
+        <BottomNav />
+      </div>
+    </div>
+  );
+}
