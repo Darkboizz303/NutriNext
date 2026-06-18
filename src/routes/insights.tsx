@@ -1,4 +1,5 @@
-import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { OnboardingForm } from "@/components/nw/OnboardingForm";
 import { useApp } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { FOODS } from "@/data/foods";
@@ -11,7 +12,7 @@ export const Route = createFileRoute("/insights")({
 
 function Insights() {
   const app = useApp();
-  if (!app.user) return <Navigate to="/onboarding" />;
+  if (!app.user) return <OnboardingForm />;
 
   const days = Array.from({ length: 7 }).map((_, i) => {
     const d = new Date();

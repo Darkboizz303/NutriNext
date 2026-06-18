@@ -1,4 +1,5 @@
-import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { OnboardingForm } from "@/components/nw/OnboardingForm";
 import { useApp } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { FOODS, RECOMMENDED_IDS } from "@/data/foods";
@@ -17,7 +18,7 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const app = useApp();
-  if (!app.user) return <Navigate to="/onboarding" />;
+  if (!app.user) return <OnboardingForm />;
 
   const macros = [
     { key: "Calories", icon: Flame, value: Math.round(app.totals.calories), target: app.calorieTarget, unit: "kcal", color: "var(--calorie)" },
