@@ -38,7 +38,7 @@ export function TopTabs() {
   const tabs = [
     { to: "/", label: "Daily Nutrition", icon: PieChart },
     { to: "/meals", label: "Daily Meal", icon: Utensils },
-    { to: "/insights", label: "Nutritional Insights", icon: BarChart3 },
+    { to: "/insights", label: "Nutritional Status", icon: BarChart3 },
   ] as const;
   return (
     <div className="px-4">
@@ -71,7 +71,7 @@ export function BottomNav() {
     { to: "/", icon: Home, label: "Home" },
     { to: "/meals", icon: Plus, label: "Add Meal" },
     { to: "/meals", icon: Utensils, label: "Daily Meal", highlight: true },
-    { to: "/insights", icon: BarChart3, label: "Insights" },
+    { to: "/insights", icon: BarChart3, label: "Status" },
     { to: "/settings", icon: User, label: "Profile" },
   ] as const;
   return (
