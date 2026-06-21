@@ -33,7 +33,7 @@ function SettingsPage() {
       </div>
 
       <section className="rounded-2xl border bg-card p-4">
-        <div className="text-leaf font-semibold">1. Diet Preference</div>
+        <div className="text-leaf font-semibold">Diet Preference</div>
         <p className="text-xs text-muted-foreground">Choose your diet type</p>
         <div className="mt-3 grid grid-cols-4 gap-2">
           {DIETS.map((d) => {
@@ -58,16 +58,16 @@ function SettingsPage() {
       </section>
 
       <section className="rounded-2xl border bg-card divide-y">
-        <Row icon={Target} num="2." title="Daily Calorie Goal" sub="Set your daily calorie target" value={`${app.calorieTarget} kcal`} onClick={() => {
+        <Row icon={Target} title="Daily Calorie Goal" sub="Set your daily calorie target" value={`${app.calorieTarget} kcal`} onClick={() => {
           const v = prompt("Daily calorie goal", String(app.calorieTarget));
           if (v) app.setCalorieGoal(parseInt(v));
         }} />
-        <Row icon={Ruler} num="3." title="Units" sub="Choose your preferred units" value={app.units === "Metric" ? "Metric (kg, cm)" : "Imperial (lb, in)"} onClick={() => app.setUnits(app.units === "Metric" ? "Imperial" : "Metric")} />
-        <Row icon={Sun} num="4." title="Theme" sub="Choose app appearance" value={app.darkMode ? "Dark Mode" : "Light Mode"} onClick={app.toggleDark} />
-        <Row icon={Bell} num="5." title="Notifications" sub="Manage reminders and alerts" right={<Switch checked={app.notifications} onCheckedChange={app.toggleNotifications} />} />
-        <Row icon={User} num="6." title="Profile" sub="Manage your personal details" />
-        <Row icon={Shield} num="7." title="Privacy" sub="Privacy policy and data settings" />
-        <Row icon={Info} num="8." title="About NutriWise" sub="App version and info" />
+        <Row icon={Ruler} title="Units" sub="Choose your preferred units" value={app.units === "Metric" ? "Metric (kg, cm)" : "Imperial (lb, in)"} onClick={() => app.setUnits(app.units === "Metric" ? "Imperial" : "Metric")} />
+        <Row icon={Sun} title="Theme" sub="Choose app appearance" value={app.darkMode ? "Dark Mode" : "Light Mode"} onClick={app.toggleDark} />
+        <Row icon={Bell} title="Notifications" sub="Manage reminders and alerts" right={<Switch checked={app.notifications} onCheckedChange={app.toggleNotifications} />} />
+        <Row icon={User} title="Profile" sub="Manage your personal details" />
+        <Row icon={Shield} title="Privacy" sub="Privacy policy and data settings" />
+        <Row icon={Info} title="About NutriWise" sub="App version and info" />
       </section>
 
       <button
@@ -80,12 +80,12 @@ function SettingsPage() {
   );
 }
 
-function Row({ icon: Icon, num, title, sub, value, right, onClick }: any) {
+function Row({ icon: Icon, title, sub, value, right, onClick }: any) {
   return (
     <button onClick={onClick} className="w-full flex items-center gap-3 p-3 text-left hover:bg-muted/40">
       <div className="h-9 w-9 rounded-xl bg-leaf-soft flex items-center justify-center"><Icon className="h-4 w-4 text-leaf" /></div>
       <div className="flex-1 min-w-0">
-        <div className="text-sm font-semibold text-leaf">{num} {title}</div>
+        <div className="text-sm font-semibold text-leaf">{title}</div>
         <div className="text-xs text-muted-foreground">{sub}</div>
       </div>
       {right ? right : (
