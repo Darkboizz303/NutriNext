@@ -3,18 +3,26 @@ import { Flame, Settings as SettingsIcon, Leaf, PieChart, Utensils, BarChart3, H
 import { useApp } from "@/state/AppState";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
+import { StreakDialog } from "@/components/nw/StreakDialog";
 
 export function NutriHeader({ showClose }: { showClose?: boolean }) {
   const { streak } = useApp();
+  let flameColor = "text-orange-500 fill-orange-500";
+  if (streak >= 100) flameColor = "text-green-500 fill-green-500";
+  else if (streak >= 50) flameColor = "text-blue-500 fill-blue-500";
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between px-4 pt-4 pb-2 bg-background/95 backdrop-blur">
-      <div className="flex items-center gap-2 text-leaf">
-        <Flame className="h-5 w-5 fill-orange-500 text-orange-500" />
-        <div className="leading-tight">
-          <div className="text-sm font-semibold text-leaf">·{streak}</div>
-          <div className="text-xs text-leaf -mt-0.5">Day Streak</div>
-        </div>
-      </div>
+      <StreakDialog
+        trigger={
+          <button className="flex items-center gap-2 text-leaf">
+            <Flame className={cn("h-5 w-5", flameColor)} strokeWidth={streak >= 7 ? 3 : 2} />
+            <div className="leading-tight text-left">
+              <div className="text-sm font-semibold text-leaf">·{streak}</div>
+              <div className="text-xs text-leaf -mt-0.5">Day Streak</div>
+            </div>
+          </button>
+        }
+      />
       <Link to="/" className="flex flex-col items-center">
         <div className="flex items-center gap-1 font-display text-3xl font-bold text-leaf leading-none">
           Nutri<span>Wise</span>
