@@ -29,7 +29,7 @@ export function OnboardingForm() {
     <div className="min-h-screen flex justify-center bg-muted/40">
       <div className="w-full max-w-[480px] bg-background p-6">
         <div className="flex items-center gap-2 font-display text-3xl font-bold text-leaf mt-6">
-          NutriNexty <Leaf className="h-5 w-5" />
+          NutriWise <Leaf className="h-5 w-5" />
         </div>
         <p className="text-sm text-muted-foreground mt-1">Let's personalize your health journey.</p>
 
