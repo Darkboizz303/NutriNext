@@ -6,7 +6,7 @@ import { FOODS } from "@/data/foods";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, PieChart, Pie, Cell } from "recharts";
 
 export const Route = createFileRoute("/insights")({
-  head: () => ({ meta: [{ title: "Nutritional Status — NutriWise" }] }),
+  head: () => ({ meta: [{ title: "Nutritional Status — NutriNexty" }] }),
   component: Insights,
 });
 

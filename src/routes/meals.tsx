@@ -9,7 +9,7 @@ import { useState } from "react";
 import { FOODS } from "@/data/foods";
 
 export const Route = createFileRoute("/meals")({
-  head: () => ({ meta: [{ title: "Daily Meal — NutriWise" }] }),
+  head: () => ({ meta: [{ title: "Daily Meal — NutriNexty" }] }),
   component: Meals,
 });
 
