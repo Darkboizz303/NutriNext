@@ -25,7 +25,7 @@ export function NutriHeader({ showClose }: { showClose?: boolean }) {
       />
       <Link to="/" className="flex flex-col items-center">
         <div className="flex items-center gap-1 font-display text-3xl font-bold text-leaf leading-none">
-          Nutri<span>Wise</span>
+          Nutri<span>Next</span>
           <Leaf className="h-4 w-4 -ml-0.5 -mt-3 text-leaf" />
         </div>
         <div className="text-[10px] text-leaf/70 tracking-wide">Eat Right. Live Bright.</div>
