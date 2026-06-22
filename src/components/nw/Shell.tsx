@@ -33,7 +33,7 @@ export function NutriHeader({ showClose }: { showClose?: boolean }) {
       {showClose ? (
         <Link to="/" className="text-foreground/70 hover:text-foreground text-2xl leading-none px-1">×</Link>
       ) : (
-        <Link to="/settings" className="text-foreground/70 hover:text-foreground" aria-label="Settings">
+        <Link to="/settings" className="text-foreground/70 hover:text-foreground transition-transform active:scale-90" aria-label="Settings">
           {avatar ? (
             <img src={avatar} alt="Profile" className="h-8 w-8 rounded-full object-cover ring-2 ring-leaf-soft" />
           ) : (
