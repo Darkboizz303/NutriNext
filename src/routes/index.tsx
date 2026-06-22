@@ -9,7 +9,7 @@ import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "NutriWise — Eat Right. Live Bright." },
+      { title: "NutriNext — Eat Right. Live Bright." },
       { name: "description", content: "Personalized nutrition tracker for Indian meals — calories, macros, and daily insights." },
     ],
   }),

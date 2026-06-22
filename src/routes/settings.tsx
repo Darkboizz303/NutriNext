@@ -5,7 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import { Leaf, Drumstick, Sprout, Egg, Target, Ruler, Sun, Bell, User, Shield, Info, LogOut, ChevronRight, Check } from "lucide-react";
 
 export const Route = createFileRoute("/settings")({
-  head: () => ({ meta: [{ title: "Settings — NutriWise" }] }),
+  head: () => ({ meta: [{ title: "Settings — NutriNext" }] }),
   component: SettingsPage,
 });
 
@@ -67,7 +67,7 @@ function SettingsPage() {
         <Row icon={Bell} title="Notifications" sub="Manage reminders and alerts" right={<Switch checked={app.notifications} onCheckedChange={app.toggleNotifications} />} />
         <Row icon={User} title="Profile" sub="Manage your personal details" />
         <Row icon={Shield} title="Privacy" sub="Privacy policy and data settings" />
-        <Row icon={Info} title="About NutriWise" sub="App version and info" />
+        <Row icon={Info} title="About NutriNext" sub="App version and info" />
       </section>
 
       <button
