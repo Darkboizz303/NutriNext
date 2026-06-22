@@ -63,8 +63,8 @@ export function TopTabs() {
               key={t.to}
               to={t.to}
               className={cn(
-                "flex-1 flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs sm:text-sm font-medium transition",
-                active ? "text-leaf border-b-2 border-leaf" : "text-muted-foreground",
+                "flex-1 flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs sm:text-sm font-medium transition-transform active:scale-95",
+                active ? "text-leaf border-b-2 border-leaf" : "text-muted-foreground hover:text-leaf/80",
               )}
             >
               <Icon className={cn("h-4 w-4", active && "text-leaf")} />
@@ -79,12 +79,13 @@ export function TopTabs() {
 
 export function BottomNav() {
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const { avatar } = useApp();
   const items = [
-    { to: "/", icon: Home, label: "Home" },
-    { to: "/meals", icon: Plus, label: "Add Meal" },
-    { to: "/meals", icon: Utensils, label: "Daily Meal", highlight: true },
-    { to: "/insights", icon: BarChart3, label: "Status" },
-    { to: "/settings", icon: User, label: "Profile" },
+    { to: "/", icon: HomeIcon, label: "Home" },
+    { to: "/meals", icon: PlusCircle, label: "Add Meal" },
+    { to: "/meals", icon: UtensilsCrossed, label: "Daily Meal", highlight: true },
+    { to: "/insights", icon: Activity, label: "Status" },
+    { to: "/settings", icon: CircleUserRound, label: "Profile", profile: true },
   ] as const;
   return (
     <nav className="sticky bottom-0 z-30 mt-6 border-t bg-card px-3 py-2">
