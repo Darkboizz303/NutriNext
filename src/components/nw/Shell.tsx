@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { StreakDialog } from "@/components/nw/StreakDialog";
 
 export function NutriHeader({ showClose }: { showClose?: boolean }) {
-  const { streak } = useApp();
+  const { streak, avatar } = useApp();
   let flameColor = "text-orange-500 fill-orange-500";
   if (streak >= 100) flameColor = "text-green-500 fill-green-500";
   else if (streak >= 50) flameColor = "text-blue-500 fill-blue-500";
