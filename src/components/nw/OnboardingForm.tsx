@@ -7,14 +7,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Leaf } from "lucide-react";
 
 export function OnboardingForm() {
-  const { saveUser } = useApp();
-  const [name, setName] = useState("");
-  const [age, setAge] = useState("25");
-  const [gender, setGender] = useState<Gender>("Male");
-  const [height, setHeight] = useState("170");
-  const [weight, setWeight] = useState("65");
-  const [activity, setActivity] = useState<Activity>("Moderately Active");
-  const [goal, setGoal] = useState<Goal>("Maintain Weight");
+  const { saveUser, user } = useApp();
+  const isEditing = !!user;
+  const [name, setName] = useState(user?.name ?? "");
+  const [age, setAge] = useState(String(user?.age ?? 25));
+  const [gender, setGender] = useState<Gender>(user?.gender ?? "Male");
+  const [height, setHeight] = useState(String(user?.height ?? 170));
+  const [weight, setWeight] = useState(String(user?.weight ?? 65));
+  const [activity, setActivity] = useState<Activity>(user?.activityLevel ?? "Moderately Active");
+  const [goal, setGoal] = useState<Goal>(user?.goal ?? "Maintain Weight");
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -31,7 +32,7 @@ export function OnboardingForm() {
         <div className="flex items-center gap-2 font-display text-3xl font-bold text-leaf mt-6">
           NutriNext <Leaf className="h-5 w-5" />
         </div>
-        <p className="text-sm text-muted-foreground mt-1">Let's personalize your health journey.</p>
+        <p className="text-sm text-muted-foreground mt-1">{isEditing ? "Update your details anytime." : "Let's personalize your health journey."}</p>
 
         <form onSubmit={submit} className="mt-6 space-y-4">
           <Field label="Name">
