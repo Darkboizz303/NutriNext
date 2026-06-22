@@ -36,6 +36,8 @@ type State = {
   darkMode: boolean;
   notifications: boolean;
   units: "Metric" | "Imperial";
+  avatar: string | null;
+  background: string | null;
 };
 
 const KEY = "nutriwise.v1";
@@ -50,6 +52,8 @@ const defaultState: State = {
   darkMode: false,
   notifications: true,
   units: "Metric",
+  avatar: null,
+  background: null,
 };
 
 function load(): State {
