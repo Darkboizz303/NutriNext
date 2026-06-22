@@ -98,11 +98,15 @@ export function BottomNav() {
               key={i}
               to={it.to}
               className={cn(
-                "flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px]",
-                active ? "bg-leaf-soft text-leaf" : "text-muted-foreground",
+                "flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] transition-transform active:scale-90",
+                active ? "bg-leaf-soft text-leaf" : "text-muted-foreground hover:text-leaf",
               )}
             >
-              <Icon className="h-5 w-5" />
+              {(it as any).profile && avatar ? (
+                <img src={avatar} alt="Profile" className="h-6 w-6 rounded-full object-cover ring-1 ring-leaf-soft" />
+              ) : (
+                <Icon className="h-5 w-5" />
+              )}
               <span>{it.label}</span>
             </Link>
           );
