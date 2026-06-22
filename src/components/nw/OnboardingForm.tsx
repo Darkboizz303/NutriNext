@@ -76,8 +76,8 @@ export function OnboardingForm() {
               </SelectContent>
             </Select>
           </Field>
-          <Button type="submit" className="w-full h-12 rounded-xl bg-leaf hover:bg-leaf/90 text-primary-foreground text-base">
-            Get Started
+          <Button type="submit" className="w-full h-12 rounded-xl bg-leaf hover:bg-leaf/90 text-primary-foreground text-base transition-transform active:scale-95">
+            {isEditing ? "Save Changes" : "Get Started"}
           </Button>
         </form>
       </div>
