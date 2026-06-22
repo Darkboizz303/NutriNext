@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Flame, Settings as SettingsIcon, Leaf, PieChart, Utensils, BarChart3, Home, Plus, User } from "lucide-react";
+import { Flame, Settings as SettingsIcon, Leaf, PieChartIcon, UtensilsCrossed, Activity, HomeIcon, PlusCircle, CircleUserRound } from "lucide-react";
 import { useApp } from "@/state/AppState";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
@@ -14,10 +14,10 @@ export function NutriHeader({ showClose }: { showClose?: boolean }) {
     <header className="sticky top-0 z-30 flex items-center justify-between px-4 pt-4 pb-2 bg-background/95 backdrop-blur">
       <StreakDialog
         trigger={
-          <button className="flex items-center gap-2 text-leaf">
+          <button className="flex items-center gap-2 text-leaf transition-transform active:scale-90 hover:opacity-80">
             <Flame className={cn("h-5 w-5", flameColor)} strokeWidth={streak >= 7 ? 3 : 2} />
             <div className="leading-tight text-left">
-              <div className="text-sm font-semibold text-leaf">·{streak}</div>
+              <div className="text-sm font-semibold text-leaf">{streak}</div>
               <div className="text-xs text-leaf -mt-0.5">Day Streak</div>
             </div>
           </button>
@@ -33,7 +33,7 @@ export function NutriHeader({ showClose }: { showClose?: boolean }) {
       {showClose ? (
         <Link to="/" className="text-foreground/70 hover:text-foreground text-2xl leading-none px-1">×</Link>
       ) : (
-        <Link to="/settings" className="text-foreground/70 hover:text-foreground" aria-label="Settings">
+        <Link to="/settings" className="text-foreground/70 hover:text-foreground transition-transform active:scale-90" aria-label="Settings">
           {avatar ? (
             <img src={avatar} alt="Profile" className="h-8 w-8 rounded-full object-cover ring-2 ring-leaf-soft" />
           ) : (
@@ -48,9 +48,9 @@ export function NutriHeader({ showClose }: { showClose?: boolean }) {
 export function TopTabs() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const tabs = [
-    { to: "/", label: "Daily Nutrition", icon: PieChart },
-    { to: "/meals", label: "Daily Meal", icon: Utensils },
-    { to: "/insights", label: "Nutritional Status", icon: BarChart3 },
+    { to: "/", label: "Daily Nutrition", icon: PieChartIcon },
+    { to: "/meals", label: "Daily Meal", icon: UtensilsCrossed },
+    { to: "/insights", label: "Nutritional Status", icon: Activity },
   ] as const;
   return (
     <div className="px-4">
@@ -63,8 +63,8 @@ export function TopTabs() {
               key={t.to}
               to={t.to}
               className={cn(
-                "flex-1 flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs sm:text-sm font-medium transition",
-                active ? "text-leaf border-b-2 border-leaf" : "text-muted-foreground",
+                "flex-1 flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs sm:text-sm font-medium transition-transform active:scale-95",
+                active ? "text-leaf border-b-2 border-leaf" : "text-muted-foreground hover:text-leaf/80",
               )}
             >
               <Icon className={cn("h-4 w-4", active && "text-leaf")} />
@@ -79,12 +79,13 @@ export function TopTabs() {
 
 export function BottomNav() {
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const { avatar } = useApp();
   const items = [
-    { to: "/", icon: Home, label: "Home" },
-    { to: "/meals", icon: Plus, label: "Add Meal" },
-    { to: "/meals", icon: Utensils, label: "Daily Meal", highlight: true },
-    { to: "/insights", icon: BarChart3, label: "Status" },
-    { to: "/settings", icon: User, label: "Profile" },
+    { to: "/", icon: HomeIcon, label: "Home" },
+    { to: "/meals", icon: PlusCircle, label: "Add Meal" },
+    { to: "/meals", icon: UtensilsCrossed, label: "Daily Meal", highlight: true },
+    { to: "/insights", icon: Activity, label: "Status" },
+    { to: "/settings", icon: CircleUserRound, label: "Profile", profile: true },
   ] as const;
   return (
     <nav className="sticky bottom-0 z-30 mt-6 border-t bg-card px-3 py-2">
@@ -97,11 +98,15 @@ export function BottomNav() {
               key={i}
               to={it.to}
               className={cn(
-                "flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px]",
-                active ? "bg-leaf-soft text-leaf" : "text-muted-foreground",
+                "flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] transition-transform active:scale-90",
+                active ? "bg-leaf-soft text-leaf" : "text-muted-foreground hover:text-leaf",
               )}
             >
-              <Icon className="h-5 w-5" />
+              {(it as any).profile && avatar ? (
+                <img src={avatar} alt="Profile" className="h-6 w-6 rounded-full object-cover ring-1 ring-leaf-soft" />
+              ) : (
+                <Icon className="h-5 w-5" />
+              )}
               <span>{it.label}</span>
             </Link>
           );
