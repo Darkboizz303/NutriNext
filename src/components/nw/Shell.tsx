@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Flame, Settings as SettingsIcon, Leaf, PieChart, Utensils, BarChart3, Home, Plus, User } from "lucide-react";
+import { Flame, Settings as SettingsIcon, Leaf, PieChartIcon, UtensilsCrossed, Activity, HomeIcon, PlusCircle, CircleUserRound } from "lucide-react";
 import { useApp } from "@/state/AppState";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
