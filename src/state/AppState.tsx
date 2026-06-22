@@ -78,6 +78,9 @@ type Ctx = State & {
   toggleDark: () => void;
   toggleNotifications: () => void;
   setUnits: (u: "Metric" | "Imperial") => void;
+  setAvatar: (dataUrl: string | null) => void;
+  setBackground: (dataUrl: string | null) => void;
+  updateUser: (patch: Partial<UserProfile>) => void;
   // derived
   calorieTarget: number;
   proteinTarget: number;
