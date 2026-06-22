@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { FOODS } from "@/data/foods";
+import { foodsForDiet } from "@/data/foods";
 import { useApp, type MealType } from "@/state/AppState";
 import { Plus, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -11,9 +11,10 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [meal, setMeal] = useState<MealType>(defaultMeal);
-  const { addLog } = useApp();
+  const { addLog, diet } = useApp();
 
-  const filtered = FOODS.filter((f) => f.name.toLowerCase().includes(q.toLowerCase()));
+  const available = foodsForDiet(diet);
+  const filtered = available.filter((f) => f.name.toLowerCase().includes(q.toLowerCase()));
   const meals: MealType[] = ["Breakfast", "Lunch", "Evening", "Dinner"];
 
   return (
