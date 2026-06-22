@@ -288,16 +288,32 @@ export const FOODS: FoodItem[] = [...VEG, ...EGG, ...NONVEG];
 
 export const RECOMMENDED_IDS = ["paneer-bhurji", "moong-dal", "curd", "palak-sabzi", "guava"];
 
+// Vegetarian dishes that contain dairy/ghee/butter (not vegan).
+const NON_VEGAN_VEG_IDS = new Set<string>([
+  "milk-toned", "milk-full", "curd", "greek-yogurt", "buttermilk", "lassi-sweet",
+  "paneer", "paneer-bhurji", "palak-paneer", "shahi-paneer", "kadai-paneer",
+  "matar-paneer", "paneer-butter-masala", "cheese", "butter", "ghee",
+  "dal-makhani", "malai-kofta", "navratan-korma", "shev-bhaji", "dum-aloo",
+  "corn-palak", "mushroom-masala", "pav-bhaji", "naan", "butter-naan",
+  "garlic-naan", "cheese-maggi", "pizza-slice", "dahi-puri",
+  "kheer", "rabri", "gulab-jamun", "rasgulla", "gajar-halwa", "moong-dal-halwa",
+  "besan-ladoo", "motichoor-ladoo", "peda", "barfi", "shrikhand", "basundi",
+  "malpua", "jalebi", "ice-cream", "milkshake", "falooda", "chocolate-bar",
+  "cream-biscuit", "pastry", "cake-slice", "doughnut",
+]);
+
 // Filter helper based on diet preference
 export function foodsForDiet(diet: "Vegetarian" | "Non Vegetarian" | "Vegan" | "Eggetarian"): FoodItem[] {
   switch (diet) {
     case "Non Vegetarian":
-      return FOODS; // all
+      return FOODS;
     case "Eggetarian":
       return FOODS.filter((f) => f.category === "veg" || f.category === "egg");
     case "Vegan":
+      return FOODS.filter((f) => f.category === "veg" && !NON_VEGAN_VEG_IDS.has(f.id));
     case "Vegetarian":
     default:
       return FOODS.filter((f) => f.category === "veg");
   }
 }
+
