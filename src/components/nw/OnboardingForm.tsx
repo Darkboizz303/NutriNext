@@ -27,6 +27,10 @@ export function OnboardingForm() {
       height: parseFloat(height), weight: parseFloat(weight),
       activityLevel: activity, goal,
     });
+    if (isEditing) {
+      toast.success("Profile updated");
+      nav({ to: "/settings" });
+    }
   }
 
   return (
