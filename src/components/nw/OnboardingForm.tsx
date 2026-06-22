@@ -10,6 +10,7 @@ import { Leaf } from "lucide-react";
 
 export function OnboardingForm() {
   const { saveUser, user } = useApp();
+  const nav = useNavigate();
   const isEditing = !!user;
   const [name, setName] = useState(user?.name ?? "");
   const [age, setAge] = useState(String(user?.age ?? 25));
