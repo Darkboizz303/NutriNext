@@ -48,9 +48,9 @@ export function NutriHeader({ showClose }: { showClose?: boolean }) {
 export function TopTabs() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const tabs = [
-    { to: "/", label: "Daily Nutrition", icon: PieChart },
-    { to: "/meals", label: "Daily Meal", icon: Utensils },
-    { to: "/insights", label: "Nutritional Status", icon: BarChart3 },
+    { to: "/", label: "Daily Nutrition", icon: PieChartIcon },
+    { to: "/meals", label: "Daily Meal", icon: UtensilsCrossed },
+    { to: "/insights", label: "Nutritional Status", icon: Activity },
   ] as const;
   return (
     <div className="px-4">
