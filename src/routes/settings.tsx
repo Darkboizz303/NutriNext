@@ -2,7 +2,9 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useApp, type Diet } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { Switch } from "@/components/ui/switch";
-import { Leaf, Drumstick, Sprout, Egg, Target, Ruler, Sun, Bell, User, Shield, Info, LogOut, ChevronRight, Check } from "lucide-react";
+import { Leaf, Drumstick, Sprout, Egg, Target, Ruler, Sun, Bell, User, Shield, Info, LogOut, ChevronRight, Check, Camera, Image as ImageIcon, Pencil, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({ meta: [{ title: "Settings — NutriNext" }] }),
@@ -16,9 +18,57 @@ const DIETS: { key: Diet; label: string; icon: any }[] = [
   { key: "Eggetarian", label: "Eggetarian", icon: Egg },
 ];
 
+const MAX_IMG_BYTES = 1_500_000; // 1.5MB cap so localStorage stays healthy
+
+function readImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (file.size > MAX_IMG_BYTES) {
+      reject(new Error("Image too large. Please pick one under 1.5 MB."));
+      return;
+    }
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(new Error("Could not read file"));
+    r.readAsDataURL(file);
+  });
+}
+
 function SettingsPage() {
   const app = useApp();
   const nav = useNavigate();
+  const avatarInput = useRef<HTMLInputElement>(null);
+  const bgInput = useRef<HTMLInputElement>(null);
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState(app.user?.name ?? "");
+
+  const initials = (app.user?.name ?? "U")
+    .split(" ")
+    .map((s) => s[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+  async function handleFile(e: React.ChangeEvent<HTMLInputElement>, kind: "avatar" | "background") {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const url = await readImage(file);
+      if (kind === "avatar") app.setAvatar(url);
+      else app.setBackground(url);
+      toast.success(kind === "avatar" ? "Profile picture updated" : "Background updated");
+    } catch (err: any) {
+      toast.error(err.message ?? "Failed to load image");
+    }
+  }
+
+  function saveName() {
+    const v = nameDraft.trim();
+    if (!v) return toast.error("Name can't be empty");
+    app.updateUser({ name: v });
+    setEditingName(false);
+    toast.success("Name updated");
+  }
 
   return (
     <PhoneFrame showClose>
@@ -27,10 +77,88 @@ function SettingsPage() {
           <h1 className="font-display text-3xl font-bold">Settings</h1>
           <p className="text-sm text-muted-foreground">Customize your experience</p>
         </div>
-        <div className="h-14 w-14 rounded-full bg-leaf-soft flex items-center justify-center">
-          <Leaf className="h-7 w-7 text-leaf" />
+        <div className="h-14 w-14 rounded-full bg-leaf-soft flex items-center justify-center overflow-hidden">
+          {app.avatar ? <img src={app.avatar} alt="" className="h-full w-full object-cover" /> : <Leaf className="h-7 w-7 text-leaf" />}
         </div>
       </div>
+
+      {/* Profile card */}
+      <section className="rounded-2xl border bg-card overflow-hidden">
+        <div
+          className="relative h-28 bg-leaf-soft"
+          style={app.background ? { backgroundImage: `url(${app.background})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
+        >
+          <button
+            onClick={() => bgInput.current?.click()}
+            className="absolute top-2 right-2 bg-background/80 backdrop-blur rounded-full p-1.5 text-leaf shadow"
+            aria-label="Change background"
+          >
+            <ImageIcon className="h-4 w-4" />
+          </button>
+          {app.background && (
+            <button
+              onClick={() => { app.setBackground(null); toast.success("Background removed"); }}
+              className="absolute top-2 right-10 bg-background/80 backdrop-blur rounded-full p-1.5 text-destructive shadow"
+              aria-label="Remove background"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+          <input ref={bgInput} type="file" accept="image/*" className="hidden" onChange={(e) => handleFile(e, "background")} />
+        </div>
+        <div className="px-4 pb-4 -mt-10">
+          <div className="relative w-20 h-20">
+            <div className="w-20 h-20 rounded-full ring-4 ring-card bg-leaf-soft overflow-hidden flex items-center justify-center text-leaf font-display text-2xl">
+              {app.avatar ? <img src={app.avatar} alt="" className="h-full w-full object-cover" /> : initials}
+            </div>
+            <button
+              onClick={() => avatarInput.current?.click()}
+              className="absolute bottom-0 right-0 h-7 w-7 rounded-full bg-leaf text-primary-foreground flex items-center justify-center shadow"
+              aria-label="Change profile picture"
+            >
+              <Camera className="h-3.5 w-3.5" />
+            </button>
+            <input ref={avatarInput} type="file" accept="image/*" className="hidden" onChange={(e) => handleFile(e, "avatar")} />
+          </div>
+
+          <div className="mt-3">
+            {editingName ? (
+              <div className="flex items-center gap-2">
+                <input
+                  autoFocus
+                  value={nameDraft}
+                  onChange={(e) => setNameDraft(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && saveName()}
+                  className="flex-1 rounded-lg border bg-background px-3 py-1.5 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-leaf"
+                />
+                <button onClick={saveName} className="text-xs font-semibold text-leaf">Save</button>
+                <button onClick={() => { setEditingName(false); setNameDraft(app.user?.name ?? ""); }} className="text-xs text-muted-foreground">Cancel</button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-bold leading-tight">{app.user?.name ?? "Guest"}</h2>
+                <button onClick={() => { setNameDraft(app.user?.name ?? ""); setEditingName(true); }} className="text-leaf" aria-label="Edit name">
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+            {app.user && (
+              <p className="text-xs text-muted-foreground">
+                {app.user.gender} · {app.user.age} yrs · {app.user.goal}
+              </p>
+            )}
+          </div>
+
+          {app.avatar && (
+            <button
+              onClick={() => { app.setAvatar(null); toast.success("Profile picture removed"); }}
+              className="mt-3 text-xs text-destructive"
+            >
+              Remove profile picture
+            </button>
+          )}
+        </div>
+      </section>
 
       <section className="rounded-2xl border bg-card p-4">
         <div className="text-leaf font-semibold">Diet Preference</div>
@@ -65,7 +193,7 @@ function SettingsPage() {
         <Row icon={Ruler} title="Units" sub="Choose your preferred units" value={app.units === "Metric" ? "Metric (kg, cm)" : "Imperial (lb, in)"} onClick={() => app.setUnits(app.units === "Metric" ? "Imperial" : "Metric")} />
         <Row icon={Sun} title="Theme" sub="Choose app appearance" value={app.darkMode ? "Dark Mode" : "Light Mode"} onClick={app.toggleDark} />
         <Row icon={Bell} title="Notifications" sub="Manage reminders and alerts" right={<Switch checked={app.notifications} onCheckedChange={app.toggleNotifications} />} />
-        <Row icon={User} title="Profile" sub="Manage your personal details" />
+        <Row icon={User} title="Profile" sub="Manage your personal details" onClick={() => nav({ to: "/onboarding" })} />
         <Row icon={Shield} title="Privacy" sub="Privacy policy and data settings" />
         <Row icon={Info} title="About NutriNext" sub="App version and info" />
       </section>

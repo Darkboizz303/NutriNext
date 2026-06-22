@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { StreakDialog } from "@/components/nw/StreakDialog";
 
 export function NutriHeader({ showClose }: { showClose?: boolean }) {
-  const { streak } = useApp();
+  const { streak, avatar } = useApp();
   let flameColor = "text-orange-500 fill-orange-500";
   if (streak >= 100) flameColor = "text-green-500 fill-green-500";
   else if (streak >= 50) flameColor = "text-blue-500 fill-blue-500";
@@ -33,8 +33,12 @@ export function NutriHeader({ showClose }: { showClose?: boolean }) {
       {showClose ? (
         <Link to="/" className="text-foreground/70 hover:text-foreground text-2xl leading-none px-1">×</Link>
       ) : (
-        <Link to="/settings" className="text-foreground/70 hover:text-foreground">
-          <SettingsIcon className="h-5 w-5" />
+        <Link to="/settings" className="text-foreground/70 hover:text-foreground" aria-label="Settings">
+          {avatar ? (
+            <img src={avatar} alt="Profile" className="h-8 w-8 rounded-full object-cover ring-2 ring-leaf-soft" />
+          ) : (
+            <SettingsIcon className="h-5 w-5" />
+          )}
         </Link>
       )}
     </header>

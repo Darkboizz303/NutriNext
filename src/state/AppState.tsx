@@ -36,6 +36,8 @@ type State = {
   darkMode: boolean;
   notifications: boolean;
   units: "Metric" | "Imperial";
+  avatar: string | null;
+  background: string | null;
 };
 
 const KEY = "nutriwise.v1";
@@ -50,6 +52,8 @@ const defaultState: State = {
   darkMode: false,
   notifications: true,
   units: "Metric",
+  avatar: null,
+  background: null,
 };
 
 function load(): State {
@@ -74,6 +78,9 @@ type Ctx = State & {
   toggleDark: () => void;
   toggleNotifications: () => void;
   setUnits: (u: "Metric" | "Imperial") => void;
+  setAvatar: (dataUrl: string | null) => void;
+  setBackground: (dataUrl: string | null) => void;
+  updateUser: (patch: Partial<UserProfile>) => void;
   // derived
   calorieTarget: number;
   proteinTarget: number;
@@ -175,6 +182,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     toggleDark: () => update((p) => ({ ...p, darkMode: !p.darkMode })),
     toggleNotifications: () => update((p) => ({ ...p, notifications: !p.notifications })),
     setUnits: (units) => update({ units }),
+    setAvatar: (avatar) => update({ avatar }),
+    setBackground: (background) => update({ background }),
+    updateUser: (patch) => update((p) => ({ ...p, user: p.user ? { ...p.user, ...patch } : p.user })),
     calorieTarget,
     proteinTarget,
     carbsTarget,
