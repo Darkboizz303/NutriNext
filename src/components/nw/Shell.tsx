@@ -14,10 +14,10 @@ export function NutriHeader({ showClose }: { showClose?: boolean }) {
     <header className="sticky top-0 z-30 flex items-center justify-between px-4 pt-4 pb-2 bg-background/95 backdrop-blur">
       <StreakDialog
         trigger={
-          <button className="flex items-center gap-2 text-leaf">
+          <button className="flex items-center gap-2 text-leaf transition-transform active:scale-90 hover:opacity-80">
             <Flame className={cn("h-5 w-5", flameColor)} strokeWidth={streak >= 7 ? 3 : 2} />
             <div className="leading-tight text-left">
-              <div className="text-sm font-semibold text-leaf">·{streak}</div>
+              <div className="text-sm font-semibold text-leaf">{streak}</div>
               <div className="text-xs text-leaf -mt-0.5">Day Streak</div>
             </div>
           </button>
