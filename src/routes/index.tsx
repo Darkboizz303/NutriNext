@@ -88,10 +88,59 @@ function Home() {
       </section>
 
       {/* Recommended */}
-      <section className="rounded-2xl bg-leaf-soft/60 p-4">
+      <section className="relative rounded-2xl bg-gradient-to-br from-leaf-soft to-leaf-soft/40 p-4 ring-2 ring-leaf/40 shadow-lg shadow-leaf/10">
+        <span className="absolute -top-2 left-4 inline-flex items-center gap-1 rounded-full bg-leaf text-primary-foreground text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 shadow">
+          <Sparkles className="h-3 w-3" /> For You
+        </span>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-xs font-bold tracking-wider text-leaf">RECOMMENDED FOR YOU</h2>
-          <button className="text-xs text-leaf flex items-center gap-0.5">See All <ChevronRight className="h-3 w-3" /></button>
+          <Dialog>
+            <DialogTrigger asChild>
+              <button className="text-xs text-leaf font-semibold flex items-center gap-0.5 active:scale-95 transition">See All <ChevronRight className="h-3 w-3" /></button>
+            </DialogTrigger>
+            <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2 text-leaf">
+                  <Sparkles className="h-4 w-4" /> Recommended for You
+                </DialogTitle>
+                <DialogDescription>Healthy picks tailored to your goals — full nutrition details.</DialogDescription>
+              </DialogHeader>
+              <div className="space-y-3 mt-2">
+                {RECOMMENDED_IDS.map((id) => {
+                  const f = FOODS.find((x) => x.id === id)!;
+                  return (
+                    <div key={id} className="rounded-2xl border bg-card p-3">
+                      <div className="flex items-start gap-3">
+                        <div className="h-14 w-14 rounded-xl bg-leaf-soft flex items-center justify-center text-3xl shrink-0">{f.emoji}</div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="font-semibold leading-tight">{f.name}</h3>
+                            <span className="text-[10px] font-semibold text-leaf bg-leaf-soft rounded-full px-2 py-0.5 shrink-0">{f.tag ?? "Healthy"}</span>
+                          </div>
+                          <p className="text-[11px] text-muted-foreground">Serving: {f.serving}</p>
+                        </div>
+                      </div>
+                      <div className="mt-3 grid grid-cols-4 gap-2 text-center">
+                        {[
+                          { k: "Cal", v: f.calories, u: "kcal", c: "var(--calorie)" },
+                          { k: "Protein", v: f.protein, u: "g", c: "var(--protein)" },
+                          { k: "Carbs", v: f.carbs, u: "g", c: "var(--carbs)" },
+                          { k: "Fat", v: f.fat, u: "g", c: "var(--fat)" },
+                        ].map((m) => (
+                          <div key={m.k} className="rounded-lg bg-muted/50 py-1.5">
+                            <div className="text-[10px] text-muted-foreground">{m.k}</div>
+                            <div className="font-display font-bold text-sm" style={{ color: m.c }}>{m.v}</div>
+                            <div className="text-[9px] text-muted-foreground">{m.u}</div>
+                          </div>
+                        ))}
+                      </div>
+                      <FoodSearchDialog trigger={<button className="mt-3 w-full rounded-xl bg-leaf text-primary-foreground text-xs font-semibold py-2 active:scale-95 transition">+ Log this meal</button>} />
+                    </div>
+                  );
+                })}
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
         <div className="flex gap-3 overflow-x-auto -mx-1 px-1 pb-1">
           {RECOMMENDED_IDS.map((id) => {
@@ -100,8 +149,8 @@ function Home() {
               <FoodSearchDialog
                 key={id}
                 trigger={
-                  <button className="shrink-0 w-28 text-left">
-                    <div className="h-24 w-28 rounded-xl bg-card border flex items-center justify-center text-4xl">{f.emoji}</div>
+                  <button className="shrink-0 w-28 text-left active:scale-95 transition">
+                    <div className="h-24 w-28 rounded-xl bg-card border-2 border-leaf/20 flex items-center justify-center text-4xl shadow-sm">{f.emoji}</div>
                     <div className="mt-1.5 text-sm font-semibold leading-tight">{f.name}</div>
                     <div className="text-[11px] text-leaf">{f.tag ?? "Healthy pick"}</div>
                   </button>
