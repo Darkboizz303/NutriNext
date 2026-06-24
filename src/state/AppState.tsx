@@ -119,6 +119,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     if (s.calorieGoalOverride) return s.calorieGoalOverride;
     if (!s.user) return 2200;
     const u = s.user;
+    // Mifflin-St Jeor BMR — most accurate predictive equation per the Academy of Nutrition & Dietetics.
     const bmr =
       u.gender === "Male"
         ? 10 * u.weight + 6.25 * u.height - 5 * u.age + 5
@@ -130,10 +131,19 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       "Very Active": 1.725,
       "Extra Active": 1.9,
     };
+    // TDEE = maintenance calories (the "average requirement" for this person).
     const tdee = bmr * mult[u.activityLevel];
-    const adj = u.goal === "Lose Weight" ? -500 : u.goal === "Gain Weight" ? 500 : 0;
-    return Math.round(tdee + adj);
+    // Standard safe deficit/surplus: ~20% of TDEE, capped at 500 kcal/day (≈1 lb/week).
+    // Sources: NIH/CDC weight-management guidelines, Academy of Nutrition & Dietetics.
+    const delta = Math.min(500, Math.round(tdee * 0.2));
+    let target = tdee;
+    if (u.goal === "Lose Weight") target = tdee - delta;
+    else if (u.goal === "Gain Weight") target = tdee + delta;
+    // Medical safety floor: never recommend below 1500 kcal (men) / 1200 kcal (women).
+    const floor = u.gender === "Male" ? 1500 : 1200;
+    return Math.max(floor, Math.round(target));
   }, [s.user, s.calorieGoalOverride]);
+
 
   const proteinTarget = Math.round((calorieTarget * 0.25) / 4);
   const carbsTarget = Math.round((calorieTarget * 0.5) / 4);

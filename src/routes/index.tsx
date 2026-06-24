@@ -3,7 +3,7 @@ import { useState } from "react";
 import { OnboardingForm } from "@/components/nw/OnboardingForm";
 import { useApp } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
-import { FOODS, RECOMMENDED_IDS } from "@/data/foods";
+import { FOODS, getRecommendations } from "@/data/foods";
 import { Flame, Beef, Wheat, Droplet, Lightbulb, ChevronRight, Check, Leaf, Sparkles, Trophy } from "lucide-react";
 import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
@@ -33,6 +33,13 @@ function Home() {
     setTrophy(true);
     setTimeout(() => setTrophy(false), 2400);
   };
+
+  const recommendedIds = getRecommendations(
+    app.diet,
+    app.totals,
+    { protein: app.proteinTarget, carbs: app.carbsTarget, fat: app.fatTarget, calories: app.calorieTarget },
+  );
+
 
 
   const macros = [
@@ -120,7 +127,7 @@ function Home() {
                 <DialogDescription>Healthy picks tailored to your goals — full nutrition details.</DialogDescription>
               </DialogHeader>
               <div className="space-y-3 mt-2">
-                {RECOMMENDED_IDS.map((id) => {
+                {recommendedIds.map((id: string) => {
                   const f = FOODS.find((x) => x.id === id)!;
                   return (
                     <div key={id} className="rounded-2xl border bg-card p-3">
@@ -157,7 +164,7 @@ function Home() {
           </Dialog>
         </div>
         <div className="flex gap-3 overflow-x-auto -mx-1 px-1 pb-1">
-          {RECOMMENDED_IDS.map((id) => {
+          {recommendedIds.map((id: string) => {
             const f = FOODS.find((x) => x.id === id)!;
             return (
               <button key={id} onClick={() => quickAddRecommended(id)} className="shrink-0 w-28 text-left active:scale-95 transition">
