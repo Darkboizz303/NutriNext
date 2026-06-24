@@ -286,7 +286,79 @@ const NONVEG: FoodItem[] = [
 
 export const FOODS: FoodItem[] = [...VEG, ...EGG, ...NONVEG];
 
+// Static fallback (used before diet-aware recommendations kick in).
 export const RECOMMENDED_IDS = ["paneer-bhurji", "moong-dal", "curd", "palak-sabzi", "guava"];
+
+type Diet = "Vegetarian" | "Non Vegetarian" | "Vegan" | "Eggetarian";
+type Totals = { calories: number; protein: number; carbs: number; fat: number };
+type Targets = { protein: number; carbs: number; fat: number; calories: number };
+
+/**
+ * Diet- and deficiency-aware recommender.
+ * - Always recommends within the chosen diet (no animal products for Vegan,
+ *   no meat for Vegetarian, etc.).
+ * - If a macro is below 80% of its target, prioritises foods rich in that macro.
+ *   E.g. protein-deficient non-veg users get chicken breast / tuna / fish before paneer.
+ */
+export function getRecommendations(diet: Diet, totals: Totals, targets: Targets): string[] {
+  const pool = foodsForDiet(diet);
+  const proteinShort = totals.protein < targets.protein * 0.8;
+  const carbsShort = totals.carbs < targets.carbs * 0.7;
+  const calorieShort = totals.calories < targets.calories * 0.6;
+
+  const picks: FoodItem[] = [];
+  const seen = new Set<string>();
+  const add = (items: FoodItem[], n: number) => {
+    for (const f of items) {
+      if (picks.length >= 5) break;
+      if (seen.has(f.id)) continue;
+      picks.push(f); seen.add(f.id);
+      if (picks.length - (picks.length - n) >= n) break;
+    }
+  };
+
+  if (proteinShort) {
+    // Sort by protein density (protein per 100 kcal) so chicken/fish/tuna beat paneer bhurji for non-veg.
+    const byProtein = [...pool]
+      .filter((f) => f.protein >= 10)
+      .sort((a, b) => (b.protein / Math.max(b.calories, 1)) - (a.protein / Math.max(a.calories, 1)));
+    add(byProtein, 3);
+  }
+
+  if (calorieShort) {
+    const calorieDense = [...pool]
+      .filter((f) => f.calories >= 200 && f.protein >= 6)
+      .sort((a, b) => b.calories - a.calories);
+    add(calorieDense, 2);
+  }
+
+  if (carbsShort) {
+    const carbRich = [...pool]
+      .filter((f) => f.carbs >= 25)
+      .sort((a, b) => b.carbs - a.carbs);
+    add(carbRich, 1);
+  }
+
+  // Fill remainder with sensible defaults from the diet's allowed pool.
+  const defaults = [
+    "chicken-breast", "tuna", "grilled-salmon", "boiled-egg",
+    "paneer-bhurji", "greek-yogurt", "moong-dal", "curd",
+    "palak-sabzi", "guava", "sprouted-moong", "soy-chunks-curry",
+  ];
+  for (const id of defaults) {
+    if (picks.length >= 5) break;
+    const f = pool.find((x) => x.id === id);
+    if (f && !seen.has(f.id)) { picks.push(f); seen.add(f.id); }
+  }
+
+  // Pad if still short.
+  for (const f of pool) {
+    if (picks.length >= 5) break;
+    if (!seen.has(f.id)) { picks.push(f); seen.add(f.id); }
+  }
+
+  return picks.slice(0, 5).map((f) => f.id);
+}
 
 // Vegetarian dishes that contain dairy/ghee/butter (not vegan).
 const NON_VEGAN_VEG_IDS = new Set<string>([
