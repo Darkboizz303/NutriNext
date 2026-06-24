@@ -148,7 +148,7 @@ function Home() {
                           </div>
                         ))}
                       </div>
-                      <FoodSearchDialog trigger={<button className="mt-3 w-full rounded-xl bg-leaf text-primary-foreground text-xs font-semibold py-2 active:scale-95 transition">+ Log this meal</button>} />
+                      <button onClick={() => quickAddRecommended(id)} className="mt-3 w-full rounded-xl bg-leaf text-primary-foreground text-xs font-semibold py-2 active:scale-95 transition">+ Log this meal</button>
                     </div>
                   );
                 })}
