@@ -34,6 +34,13 @@ function Home() {
     setTimeout(() => setTrophy(false), 2400);
   };
 
+  const recommendedIds = getRecommendations(
+    app.diet,
+    app.totals,
+    { protein: app.proteinTarget, carbs: app.carbsTarget, fat: app.fatTarget, calories: app.calorieTarget },
+  );
+
+
 
   const macros = [
     { key: "Calories", icon: Flame, value: Math.round(app.totals.calories), target: app.calorieTarget, unit: "kcal", color: "var(--calorie)" },
