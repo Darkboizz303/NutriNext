@@ -213,6 +213,18 @@ function Home() {
           <span className="text-sm font-semibold text-leaf">Health Score</span>
         </div>
       </section>
+      {trophy && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm animate-fade-in pointer-events-none">
+          <div className="flex flex-col items-center gap-4 px-8 py-6 rounded-3xl bg-card border-2 border-leaf shadow-2xl animate-scale-in">
+            <div className="relative">
+              <div className="absolute inset-0 rounded-full bg-amber-300/50 blur-2xl animate-pulse" />
+              <Trophy className="relative h-24 w-24 text-amber-400 drop-shadow-lg" style={{ animation: "trophyPop 0.6s cubic-bezier(0.34,1.56,0.64,1)" }} strokeWidth={2.2} />
+            </div>
+            <p className="text-base font-semibold text-center text-foreground max-w-[16rem]">Good job — you are filling those gaps! 🎉</p>
+          </div>
+          <style>{`@keyframes trophyPop{0%{transform:scale(0) rotate(-30deg);opacity:0}60%{transform:scale(1.2) rotate(10deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}`}</style>
+        </div>
+      )}
     </PhoneFrame>
   );
 }
