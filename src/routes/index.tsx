@@ -21,7 +21,19 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const app = useApp();
+  const [trophy, setTrophy] = useState(false);
   if (!app.user) return <OnboardingForm />;
+
+  const quickAddRecommended = (foodId: string) => {
+    const hr = new Date().getHours();
+    const meal = hr < 11 ? "Breakfast" : hr < 15 ? "Lunch" : hr < 19 ? "Evening" : "Dinner";
+    const food = FOODS.find((f) => f.id === foodId);
+    app.addLog(foodId, meal as never);
+    toast.success(`${food?.name ?? "Meal"} added to ${meal}`);
+    setTrophy(true);
+    setTimeout(() => setTrophy(false), 2400);
+  };
+
 
   const macros = [
     { key: "Calories", icon: Flame, value: Math.round(app.totals.calories), target: app.calorieTarget, unit: "kcal", color: "var(--calorie)" },
