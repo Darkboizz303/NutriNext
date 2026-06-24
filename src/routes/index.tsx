@@ -1,11 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { OnboardingForm } from "@/components/nw/OnboardingForm";
 import { useApp } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { FOODS, RECOMMENDED_IDS } from "@/data/foods";
-import { Flame, Beef, Wheat, Droplet, Lightbulb, ChevronRight, Check, Leaf, Sparkles } from "lucide-react";
+import { Flame, Beef, Wheat, Droplet, Lightbulb, ChevronRight, Check, Leaf, Sparkles, Trophy } from "lucide-react";
 import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -19,7 +21,19 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const app = useApp();
+  const [trophy, setTrophy] = useState(false);
   if (!app.user) return <OnboardingForm />;
+
+  const quickAddRecommended = (foodId: string) => {
+    const hr = new Date().getHours();
+    const meal = hr < 11 ? "Breakfast" : hr < 15 ? "Lunch" : hr < 19 ? "Evening" : "Dinner";
+    const food = FOODS.find((f) => f.id === foodId);
+    app.addLog(foodId, meal as never);
+    toast.success(`${food?.name ?? "Meal"} added to ${meal}`);
+    setTrophy(true);
+    setTimeout(() => setTrophy(false), 2400);
+  };
+
 
   const macros = [
     { key: "Calories", icon: Flame, value: Math.round(app.totals.calories), target: app.calorieTarget, unit: "kcal", color: "var(--calorie)" },
@@ -134,7 +148,7 @@ function Home() {
                           </div>
                         ))}
                       </div>
-                      <FoodSearchDialog trigger={<button className="mt-3 w-full rounded-xl bg-leaf text-primary-foreground text-xs font-semibold py-2 active:scale-95 transition">+ Log this meal</button>} />
+                      <button onClick={() => quickAddRecommended(id)} className="mt-3 w-full rounded-xl bg-leaf text-primary-foreground text-xs font-semibold py-2 active:scale-95 transition">+ Log this meal</button>
                     </div>
                   );
                 })}
@@ -146,16 +160,11 @@ function Home() {
           {RECOMMENDED_IDS.map((id) => {
             const f = FOODS.find((x) => x.id === id)!;
             return (
-              <FoodSearchDialog
-                key={id}
-                trigger={
-                  <button className="shrink-0 w-28 text-left active:scale-95 transition">
-                    <div className="h-24 w-28 rounded-xl bg-card border-2 border-leaf/20 flex items-center justify-center text-4xl shadow-sm">{f.emoji}</div>
-                    <div className="mt-1.5 text-sm font-semibold leading-tight">{f.name}</div>
-                    <div className="text-[11px] text-leaf">{f.tag ?? "Healthy pick"}</div>
-                  </button>
-                }
-              />
+              <button key={id} onClick={() => quickAddRecommended(id)} className="shrink-0 w-28 text-left active:scale-95 transition">
+                <div className="h-24 w-28 rounded-xl bg-card border-2 border-leaf/20 flex items-center justify-center text-4xl shadow-sm">{f.emoji}</div>
+                <div className="mt-1.5 text-sm font-semibold leading-tight">{f.name}</div>
+                <div className="text-[11px] text-leaf">{f.tag ?? "Healthy pick"}</div>
+              </button>
             );
           })}
         </div>
@@ -165,7 +174,7 @@ function Home() {
       <section className="rounded-2xl border bg-card p-4">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-xs font-bold tracking-wider text-leaf">FOODS EATEN TODAY</h2>
-          <button className="text-xs text-leaf flex items-center gap-0.5">See All <ChevronRight className="h-3 w-3" /></button>
+          <Link to="/meals" className="text-xs text-leaf flex items-center gap-0.5 active:scale-95 transition">See All <ChevronRight className="h-3 w-3" /></Link>
         </div>
         {app.todayLogs.length === 0 && (
           <div className="text-center text-sm text-muted-foreground py-6">
@@ -204,6 +213,18 @@ function Home() {
           <span className="text-sm font-semibold text-leaf">Health Score</span>
         </div>
       </section>
+      {trophy && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm animate-fade-in pointer-events-none">
+          <div className="flex flex-col items-center gap-4 px-8 py-6 rounded-3xl bg-card border-2 border-leaf shadow-2xl animate-scale-in">
+            <div className="relative">
+              <div className="absolute inset-0 rounded-full bg-amber-300/50 blur-2xl animate-pulse" />
+              <Trophy className="relative h-24 w-24 text-amber-400 drop-shadow-lg" style={{ animation: "trophyPop 0.6s cubic-bezier(0.34,1.56,0.64,1)" }} strokeWidth={2.2} />
+            </div>
+            <p className="text-base font-semibold text-center text-foreground max-w-[16rem]">Good job — you are filling those gaps! 🎉</p>
+          </div>
+          <style>{`@keyframes trophyPop{0%{transform:scale(0) rotate(-30deg);opacity:0}60%{transform:scale(1.2) rotate(10deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}`}</style>
+        </div>
+      )}
     </PhoneFrame>
   );
 }
