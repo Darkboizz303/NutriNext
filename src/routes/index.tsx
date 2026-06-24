@@ -127,7 +127,7 @@ function Home() {
                 <DialogDescription>Healthy picks tailored to your goals — full nutrition details.</DialogDescription>
               </DialogHeader>
               <div className="space-y-3 mt-2">
-                {RECOMMENDED_IDS.map((id) => {
+                {recommendedIds.map((id: string) => {
                   const f = FOODS.find((x) => x.id === id)!;
                   return (
                     <div key={id} className="rounded-2xl border bg-card p-3">
@@ -164,7 +164,7 @@ function Home() {
           </Dialog>
         </div>
         <div className="flex gap-3 overflow-x-auto -mx-1 px-1 pb-1">
-          {RECOMMENDED_IDS.map((id) => {
+          {recommendedIds.map((id: string) => {
             const f = FOODS.find((x) => x.id === id)!;
             return (
               <button key={id} onClick={() => quickAddRecommended(id)} className="shrink-0 w-28 text-left active:scale-95 transition">
