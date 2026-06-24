@@ -160,16 +160,11 @@ function Home() {
           {RECOMMENDED_IDS.map((id) => {
             const f = FOODS.find((x) => x.id === id)!;
             return (
-              <FoodSearchDialog
-                key={id}
-                trigger={
-                  <button className="shrink-0 w-28 text-left active:scale-95 transition">
-                    <div className="h-24 w-28 rounded-xl bg-card border-2 border-leaf/20 flex items-center justify-center text-4xl shadow-sm">{f.emoji}</div>
-                    <div className="mt-1.5 text-sm font-semibold leading-tight">{f.name}</div>
-                    <div className="text-[11px] text-leaf">{f.tag ?? "Healthy pick"}</div>
-                  </button>
-                }
-              />
+              <button key={id} onClick={() => quickAddRecommended(id)} className="shrink-0 w-28 text-left active:scale-95 transition">
+                <div className="h-24 w-28 rounded-xl bg-card border-2 border-leaf/20 flex items-center justify-center text-4xl shadow-sm">{f.emoji}</div>
+                <div className="mt-1.5 text-sm font-semibold leading-tight">{f.name}</div>
+                <div className="text-[11px] text-leaf">{f.tag ?? "Healthy pick"}</div>
+              </button>
             );
           })}
         </div>
