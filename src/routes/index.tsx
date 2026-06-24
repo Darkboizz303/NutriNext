@@ -174,7 +174,7 @@ function Home() {
       <section className="rounded-2xl border bg-card p-4">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-xs font-bold tracking-wider text-leaf">FOODS EATEN TODAY</h2>
-          <button className="text-xs text-leaf flex items-center gap-0.5">See All <ChevronRight className="h-3 w-3" /></button>
+          <Link to="/meals" className="text-xs text-leaf flex items-center gap-0.5 active:scale-95 transition">See All <ChevronRight className="h-3 w-3" /></Link>
         </div>
         {app.todayLogs.length === 0 && (
           <div className="text-center text-sm text-muted-foreground py-6">
