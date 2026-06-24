@@ -3,8 +3,9 @@ import { OnboardingForm } from "@/components/nw/OnboardingForm";
 import { useApp } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { FOODS, RECOMMENDED_IDS } from "@/data/foods";
-import { Flame, Beef, Wheat, Droplet, Lightbulb, ChevronRight, Check, Leaf } from "lucide-react";
+import { Flame, Beef, Wheat, Droplet, Lightbulb, ChevronRight, Check, Leaf, Sparkles } from "lucide-react";
 import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/")({
   head: () => ({
