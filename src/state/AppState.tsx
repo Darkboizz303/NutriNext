@@ -174,10 +174,65 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     );
   }, [todayLogs]);
 
+  // Aggregate totals per day across all logs (for streak evaluation)
+  const dailyTotals = useMemo(() => {
+    const map = new Map<string, { calories: number; protein: number; carbs: number; fat: number }>();
+    for (const l of s.logs) {
+      const food = FOODS.find((f) => f.id === l.foodId);
+      if (!food) continue;
+      const cur = map.get(l.date) ?? { calories: 0, protein: 0, carbs: 0, fat: 0 };
+      cur.calories += food.calories;
+      cur.protein += food.protein;
+      cur.carbs += food.carbs;
+      cur.fat += food.fat;
+      map.set(l.date, cur);
+    }
+    return map;
+  }, [s.logs]);
+
+  // A day is "broken" when limits exceeded (and not a cheat day)
+  const isBroken = (date: string) => {
+    if (s.cheatDates.includes(date)) return false;
+    const tot = dailyTotals.get(date);
+    if (!tot) return false;
+    return (
+      tot.calories > calorieTarget + 200 ||
+      tot.carbs > carbsTarget + 150 ||
+      tot.fat > fatTarget + 50
+    );
+    // Note: protein overage never breaks the streak.
+  };
+
+  const streakBrokenToday = isBroken(t);
+  const isCheatToday = s.cheatDates.includes(t);
+  const monthPrefix = t.slice(0, 7);
+  const cheatUsedThisMonth = s.cheatDates.some((d) => d.startsWith(monthPrefix));
+
+  // Walk backwards from today counting consecutive successful days.
+  const streak = useMemo(() => {
+    let count = 0;
+    const d = new Date(t);
+    // If today already broken, streak is 0.
+    if (streakBrokenToday) return 0;
+    // Count today only if user logged something or marked cheat.
+    if (dailyTotals.has(t) || s.cheatDates.includes(t)) count++;
+    // Step back day by day.
+    for (let i = 1; i < 400; i++) {
+      d.setDate(d.getDate() - 1);
+      const key = d.toISOString().slice(0, 10);
+      if (s.cheatDates.includes(key)) { count++; continue; }
+      if (!dailyTotals.has(key)) break; // gap
+      if (isBroken(key)) break;
+      count++;
+    }
+    return count;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dailyTotals, s.cheatDates, t, calorieTarget, carbsTarget, fatTarget]);
+
   const value: Ctx = {
     ...s,
     saveUser: (user) => update({ user }),
-    resetUser: () => update({ user: null, logs: [], water: 0 }),
+    resetUser: () => update({ user: null, logs: [], water: 0, cheatDates: [] }),
     addLog: (foodId, meal) => {
       const now = new Date();
       const log: LoggedFood = {
@@ -200,6 +255,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setAvatar: (avatar) => update({ avatar }),
     setBackground: (background) => update({ background }),
     updateUser: (patch) => update((p) => ({ ...p, user: p.user ? { ...p.user, ...patch } : p.user })),
+    useCheatDay: () =>
+      update((p) => {
+        const today_ = today();
+        const mp = today_.slice(0, 7);
+        if (p.cheatDates.some((d) => d.startsWith(mp))) return p; // already used this month
+        return { ...p, cheatDates: [...p.cheatDates, today_] };
+      }),
     calorieTarget,
     proteinTarget,
     carbsTarget,
@@ -207,6 +269,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     todayLogs,
     totals,
     todayStr: t,
+    streak,
+    isCheatToday,
+    cheatUsedThisMonth,
+    streakBrokenToday,
   };
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
