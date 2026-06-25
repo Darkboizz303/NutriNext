@@ -110,7 +110,7 @@ function Home() {
             const pct = Math.min(100, Math.round((m.value / m.target) * 100 || 0));
             const Icon = m.icon;
             return (
-              <div key={m.key} className="text-center">
+              <div key={m.key} className="text-center" title={m.explain}>
                 <div className="flex items-center justify-center gap-1 text-xs text-foreground/80">
                   <Icon className="h-3.5 w-3.5" style={{ color: m.color }} />
                   <span className="font-medium">{m.key}</span>
@@ -126,6 +126,16 @@ function Home() {
               </div>
             );
           })}
+        </div>
+
+        {/* Water target row */}
+        <div className="mt-4 flex items-center gap-3 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/40 px-3 py-2" title="Water target: ~35 ml per kg body weight (+500 ml if very/extra active).">
+          <Droplet className="h-4 w-4 text-blue-500" />
+          <div className="flex-1 min-w-0">
+            <div className="text-xs font-semibold text-blue-700 dark:text-blue-300">Water</div>
+            <div className="text-[10px] text-blue-700/70 dark:text-blue-300/70">~35 ml / kg body weight</div>
+          </div>
+          <div className="text-sm font-bold text-blue-700 dark:text-blue-300">{app.water} / {app.waterTarget} glasses</div>
         </div>
 
         {/* Deficiencies */}
