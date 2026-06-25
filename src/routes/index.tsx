@@ -42,11 +42,16 @@ function Home() {
 
 
 
+  const goalLabel = app.user?.goal ?? "your goal";
   const macros = [
-    { key: "Calories", icon: Flame, value: Math.round(app.totals.calories), target: app.calorieTarget, unit: "kcal", color: "var(--calorie)" },
-    { key: "Protein", icon: Beef, value: Math.round(app.totals.protein), target: app.proteinTarget, unit: "g", color: "var(--protein)" },
-    { key: "Carbs", icon: Wheat, value: Math.round(app.totals.carbs), target: app.carbsTarget, unit: "g", color: "var(--carbs)" },
-    { key: "Fat", icon: Droplet, value: Math.round(app.totals.fat), target: app.fatTarget, unit: "g", color: "var(--fat)" },
+    { key: "Calories", icon: Flame, value: Math.round(app.totals.calories), target: app.calorieTarget, unit: "kcal", color: "var(--calorie)",
+      explain: `Mifflin-St Jeor BMR × activity multiplier, adjusted for ${goalLabel} (safe ±20%, capped 500 kcal).` },
+    { key: "Protein", icon: Beef, value: Math.round(app.totals.protein), target: app.proteinTarget, unit: "g", color: "var(--protein)",
+      explain: `Set from your body weight and goal (${app.user?.goal === "Lose Weight" ? "1.2–1.6" : app.user?.goal === "Gain Weight" ? "1.6–2.2" : "0.8–1.2"} g/kg).` },
+    { key: "Carbs", icon: Wheat, value: Math.round(app.totals.carbs), target: app.carbsTarget, unit: "g", color: "var(--carbs)",
+      explain: "Remaining calories after protein and fat, converted to grams (4 kcal/g)." },
+    { key: "Fat", icon: Droplet, value: Math.round(app.totals.fat), target: app.fatTarget, unit: "g", color: "var(--fat)",
+      explain: `${app.user?.goal === "Lose Weight" ? "20–25%" : app.user?.goal === "Gain Weight" ? "25–35%" : "20–30%"} of total calories (9 kcal/g), floored at 0.5 g/kg.` },
   ];
 
   const deficiencies = [
@@ -105,7 +110,7 @@ function Home() {
             const pct = Math.min(100, Math.round((m.value / m.target) * 100 || 0));
             const Icon = m.icon;
             return (
-              <div key={m.key} className="text-center">
+              <div key={m.key} className="text-center" title={m.explain}>
                 <div className="flex items-center justify-center gap-1 text-xs text-foreground/80">
                   <Icon className="h-3.5 w-3.5" style={{ color: m.color }} />
                   <span className="font-medium">{m.key}</span>
@@ -121,6 +126,16 @@ function Home() {
               </div>
             );
           })}
+        </div>
+
+        {/* Water target row */}
+        <div className="mt-4 flex items-center gap-3 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/40 px-3 py-2" title="Water target: ~35 ml per kg body weight (+500 ml if very/extra active).">
+          <Droplet className="h-4 w-4 text-blue-500" />
+          <div className="flex-1 min-w-0">
+            <div className="text-xs font-semibold text-blue-700 dark:text-blue-300">Water</div>
+            <div className="text-[10px] text-blue-700/70 dark:text-blue-300/70">~35 ml / kg body weight</div>
+          </div>
+          <div className="text-sm font-bold text-blue-700 dark:text-blue-300">{app.water} / {app.waterTarget} glasses</div>
         </div>
 
         {/* Deficiencies */}
