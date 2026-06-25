@@ -150,9 +150,45 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [s.user, s.calorieGoalOverride]);
 
 
-  const proteinTarget = Math.round((calorieTarget * 0.25) / 4);
-  const carbsTarget = Math.round((calorieTarget * 0.5) / 4);
-  const fatTarget = Math.round((calorieTarget * 0.25) / 9);
+  // Personalized macros based on body weight + goal (not fixed % splits).
+  // Ranges follow ACSM / ISSN / Academy of Nutrition & Dietetics guidance.
+  const { proteinTarget, fatTarget, carbsTarget, waterTarget } = useMemo(() => {
+    const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+    if (!s.user) {
+      return {
+        proteinTarget: Math.round((calorieTarget * 0.25) / 4),
+        fatTarget: Math.round((calorieTarget * 0.25) / 9),
+        carbsTarget: Math.round((calorieTarget * 0.5) / 4),
+        waterTarget: 8,
+      };
+    }
+    const w = s.user.weight;
+    const goal = s.user.goal;
+    // Protein g/kg — midpoint of recommended range per goal.
+    const proteinPerKg = goal === "Lose Weight" ? 1.4 : goal === "Gain Weight" ? 1.9 : 1.0;
+    let protein = Math.round(w * proteinPerKg);
+    // Safety: keep protein within sane bounds (0.6–2.5 g/kg).
+    protein = clamp(protein, Math.round(w * 0.6), Math.round(w * 2.5));
+
+    // Fat % of total calories — midpoint per goal.
+    const fatPct = goal === "Lose Weight" ? 0.225 : goal === "Gain Weight" ? 0.30 : 0.25;
+    let fat = Math.round((calorieTarget * fatPct) / 9);
+    // Safety floor: ≥ 0.5 g/kg for hormonal health.
+    fat = Math.max(fat, Math.round(w * 0.5));
+
+    // Carbs = remaining calories.
+    const remaining = calorieTarget - protein * 4 - fat * 9;
+    let carbs = Math.max(Math.round(w * 2), Math.round(remaining / 4)); // floor ~2 g/kg
+    // Cap carbs so we don't exceed total energy wildly.
+    carbs = clamp(carbs, Math.round(w * 1.5), Math.round((calorieTarget * 0.7) / 4));
+
+    // Water — 35 ml/kg baseline, +500 ml for very/extra active. Convert to 250 ml glasses.
+    const actBonus = s.user.activityLevel === "Very Active" || s.user.activityLevel === "Extra Active" ? 500 : 0;
+    const waterMl = Math.round(w * 35 + actBonus);
+    const water = clamp(Math.round(waterMl / 250), 6, 16);
+
+    return { proteinTarget: protein, fatTarget: fat, carbsTarget: carbs, waterTarget: water };
+  }, [s.user, calorieTarget]);
 
   const t = today();
   const todayLogs = useMemo(() => {
