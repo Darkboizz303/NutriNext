@@ -87,6 +87,7 @@ type Ctx = State & {
   proteinTarget: number;
   carbsTarget: number;
   fatTarget: number;
+  waterTarget: number;
   todayLogs: (LoggedFood & { food: FoodItem })[];
   totals: { calories: number; protein: number; carbs: number; fat: number };
   todayStr: string;
