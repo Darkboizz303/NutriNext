@@ -303,6 +303,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     proteinTarget,
     carbsTarget,
     fatTarget,
+    waterTarget,
     todayLogs,
     totals,
     todayStr: t,
