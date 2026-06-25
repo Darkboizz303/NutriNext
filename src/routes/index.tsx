@@ -4,7 +4,7 @@ import { OnboardingForm } from "@/components/nw/OnboardingForm";
 import { useApp } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { FOODS, getRecommendations } from "@/data/foods";
-import { Flame, Beef, Wheat, Droplet, Lightbulb, ChevronRight, Check, Leaf, Sparkles, Trophy } from "lucide-react";
+import { Flame, Beef, Wheat, Droplet, Lightbulb, ChevronRight, Check, Leaf, Sparkles, Trophy, PartyPopper, AlertTriangle } from "lucide-react";
 import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
@@ -61,8 +61,44 @@ function Home() {
 
   return (
     <PhoneFrame>
+      {/* Cheat day / streak status */}
+      <section className={`rounded-2xl border p-3 flex items-center gap-3 ${app.isCheatToday ? "bg-purple-50 border-purple-200" : app.streakBrokenToday ? "bg-red-50 border-red-200" : "bg-card"}`}>
+        {app.isCheatToday ? (
+          <>
+            <div className="h-10 w-10 rounded-xl bg-purple-200 flex items-center justify-center"><PartyPopper className="h-5 w-5 text-purple-700" /></div>
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-bold text-purple-800">Cheat Day Active 🎉</div>
+              <div className="text-[11px] text-purple-700/80">Enjoy whatever you want — your streak is safe today.</div>
+            </div>
+          </>
+        ) : app.streakBrokenToday ? (
+          <>
+            <div className="h-10 w-10 rounded-xl bg-red-200 flex items-center justify-center"><AlertTriangle className="h-5 w-5 text-red-700" /></div>
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-bold text-red-700">Streak broken today</div>
+              <div className="text-[11px] text-red-700/80">You exceeded your daily limits. Use a cheat day to save it.</div>
+            </div>
+            {!app.cheatUsedThisMonth && (
+              <button onClick={() => { app.useCheatDay(); toast.success("Cheat day used — streak saved!"); }} className="shrink-0 rounded-xl bg-purple-600 text-white text-xs font-semibold px-3 py-2 active:scale-95 transition">Use Cheat Day</button>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="h-10 w-10 rounded-xl bg-leaf-soft flex items-center justify-center"><PartyPopper className="h-5 w-5 text-leaf" /></div>
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-bold text-leaf">Monthly Cheat Day</div>
+              <div className="text-[11px] text-muted-foreground">{app.cheatUsedThisMonth ? "Already used this month — back next month!" : "Eat whatever you want — once a month, no streak penalty."}</div>
+            </div>
+            {!app.cheatUsedThisMonth && (
+              <button onClick={() => { app.useCheatDay(); toast.success("Cheat day activated for today 🎉"); }} className="shrink-0 rounded-xl bg-leaf text-primary-foreground text-xs font-semibold px-3 py-2 active:scale-95 transition">Use Today</button>
+            )}
+          </>
+        )}
+      </section>
+
       {/* Daily overview */}
       <section className="rounded-2xl border bg-card p-4">
+
         <h2 className="text-xs font-bold tracking-wider text-leaf mb-3">DAILY OVERVIEW</h2>
         <div className="grid grid-cols-4 gap-3">
           {macros.map((m) => {
