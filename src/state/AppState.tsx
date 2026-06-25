@@ -30,7 +30,6 @@ type State = {
   user: UserProfile | null;
   logs: LoggedFood[];
   water: number;
-  streak: number;
   diet: Diet;
   calorieGoalOverride: number | null;
   darkMode: boolean;
@@ -38,6 +37,7 @@ type State = {
   units: "Metric" | "Imperial";
   avatar: string | null;
   background: string | null;
+  cheatDates: string[]; // yyyy-mm-dd marked as cheat days (1/month)
 };
 
 const KEY = "nutriwise.v1";
@@ -46,7 +46,6 @@ const defaultState: State = {
   user: null,
   logs: [],
   water: 0,
-  streak: 7,
   diet: "Vegetarian",
   calorieGoalOverride: null,
   darkMode: false,
@@ -54,6 +53,7 @@ const defaultState: State = {
   units: "Metric",
   avatar: null,
   background: null,
+  cheatDates: [],
 };
 
 function load(): State {
