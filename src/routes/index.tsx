@@ -42,11 +42,16 @@ function Home() {
 
 
 
+  const goalLabel = app.user?.goal ?? "your goal";
   const macros = [
-    { key: "Calories", icon: Flame, value: Math.round(app.totals.calories), target: app.calorieTarget, unit: "kcal", color: "var(--calorie)" },
-    { key: "Protein", icon: Beef, value: Math.round(app.totals.protein), target: app.proteinTarget, unit: "g", color: "var(--protein)" },
-    { key: "Carbs", icon: Wheat, value: Math.round(app.totals.carbs), target: app.carbsTarget, unit: "g", color: "var(--carbs)" },
-    { key: "Fat", icon: Droplet, value: Math.round(app.totals.fat), target: app.fatTarget, unit: "g", color: "var(--fat)" },
+    { key: "Calories", icon: Flame, value: Math.round(app.totals.calories), target: app.calorieTarget, unit: "kcal", color: "var(--calorie)",
+      explain: `Mifflin-St Jeor BMR × activity multiplier, adjusted for ${goalLabel} (safe ±20%, capped 500 kcal).` },
+    { key: "Protein", icon: Beef, value: Math.round(app.totals.protein), target: app.proteinTarget, unit: "g", color: "var(--protein)",
+      explain: `Set from your body weight and goal (${app.user?.goal === "Lose Weight" ? "1.2–1.6" : app.user?.goal === "Gain Weight" ? "1.6–2.2" : "0.8–1.2"} g/kg).` },
+    { key: "Carbs", icon: Wheat, value: Math.round(app.totals.carbs), target: app.carbsTarget, unit: "g", color: "var(--carbs)",
+      explain: "Remaining calories after protein and fat, converted to grams (4 kcal/g)." },
+    { key: "Fat", icon: Droplet, value: Math.round(app.totals.fat), target: app.fatTarget, unit: "g", color: "var(--fat)",
+      explain: `${app.user?.goal === "Lose Weight" ? "20–25%" : app.user?.goal === "Gain Weight" ? "25–35%" : "20–30%"} of total calories (9 kcal/g), floored at 0.5 g/kg.` },
   ];
 
   const deficiencies = [
