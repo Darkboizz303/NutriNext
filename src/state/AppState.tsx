@@ -81,6 +81,7 @@ type Ctx = State & {
   setAvatar: (dataUrl: string | null) => void;
   setBackground: (dataUrl: string | null) => void;
   updateUser: (patch: Partial<UserProfile>) => void;
+  useCheatDay: () => void;
   // derived
   calorieTarget: number;
   proteinTarget: number;
@@ -89,6 +90,10 @@ type Ctx = State & {
   todayLogs: (LoggedFood & { food: FoodItem })[];
   totals: { calories: number; protein: number; carbs: number; fat: number };
   todayStr: string;
+  streak: number;
+  isCheatToday: boolean;
+  cheatUsedThisMonth: boolean;
+  streakBrokenToday: boolean;
 };
 
 const AppCtx = createContext<Ctx | null>(null);
