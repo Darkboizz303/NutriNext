@@ -124,7 +124,7 @@ function Stat({ icon: Icon, label, value, color, bar }: { icon: any; label: stri
 }
 
 function MealGroup({ title, items }: { title: string; items: any[] }) {
-  const { removeLog } = useApp();
+  const { removeLog, addLog } = useApp();
   return (
     <div className="space-y-2 mb-3">
       <div className="text-xs font-semibold text-leaf">{title}</div>
@@ -143,7 +143,42 @@ function MealGroup({ title, items }: { title: string; items: any[] }) {
               <Macro label="Fat" value={`${l.food.fat}g`} />
             </div>
           </div>
-          <button onClick={() => removeLog(l.id)} className="text-muted-foreground"><MoreVertical className="h-4 w-4" /></button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button aria-label="Meal options" className="text-muted-foreground self-start p-1 rounded hover:bg-muted">
+                <MoreVertical className="h-4 w-4" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem
+                onClick={() => {
+                  addLog(l.food.id, l.meal);
+                  toast.success(`Duplicated ${l.food.name}`);
+                }}
+              >
+                <Copy className="h-4 w-4" /> Duplicate
+              </DropdownMenuItem>
+              <FoodSearchDialog
+                defaultMeal={l.meal}
+                trigger={
+                  <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                    <Replace className="h-4 w-4" /> Replace
+                  </DropdownMenuItem>
+                }
+                onPicked={() => removeLog(l.id)}
+              />
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive"
+                onClick={() => {
+                  removeLog(l.id);
+                  toast(`Removed ${l.food.name}`);
+                }}
+              >
+                <Trash2 className="h-4 w-4" /> Remove meal
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       ))}
     </div>
