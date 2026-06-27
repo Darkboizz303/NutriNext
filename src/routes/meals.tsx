@@ -158,15 +158,15 @@ function MealGroup({ title, items }: { title: string; items: any[] }) {
               >
                 <Copy className="h-4 w-4" /> Duplicate
               </DropdownMenuItem>
-              <FoodSearchDialog
-                defaultMeal={l.meal}
-                trigger={
-                  <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                    <Replace className="h-4 w-4" /> Replace
-                  </DropdownMenuItem>
-                }
-                onPicked={() => removeLog(l.id)}
-              />
+              <DropdownMenuItem
+                onClick={() => {
+                  removeLog(l.id);
+                  addLog(l.food.id, l.meal === "Breakfast" ? "Lunch" : l.meal === "Lunch" ? "Evening" : l.meal === "Evening" ? "Dinner" : "Breakfast");
+                  toast(`Moved ${l.food.name} to next meal`);
+                }}
+              >
+                <Replace className="h-4 w-4" /> Move to next meal
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 className="text-destructive focus:text-destructive"
