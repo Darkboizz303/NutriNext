@@ -4,7 +4,9 @@ import { useApp, type MealType } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
 import { Input } from "@/components/ui/input";
-import { Search, SlidersHorizontal, Plus, Sun, Sunrise, Sunset, Moon, MoreVertical, Flame, Beef, Wheat, Droplet } from "lucide-react";
+import { Search, SlidersHorizontal, Plus, Sun, Sunrise, Sunset, Moon, MoreVertical, Flame, Beef, Wheat, Droplet, Copy, Trash2, Replace } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { toast } from "sonner";
 import { useState } from "react";
 import { FOODS } from "@/data/foods";
 
@@ -122,7 +124,7 @@ function Stat({ icon: Icon, label, value, color, bar }: { icon: any; label: stri
 }
 
 function MealGroup({ title, items }: { title: string; items: any[] }) {
-  const { removeLog } = useApp();
+  const { removeLog, addLog } = useApp();
   return (
     <div className="space-y-2 mb-3">
       <div className="text-xs font-semibold text-leaf">{title}</div>
@@ -141,7 +143,42 @@ function MealGroup({ title, items }: { title: string; items: any[] }) {
               <Macro label="Fat" value={`${l.food.fat}g`} />
             </div>
           </div>
-          <button onClick={() => removeLog(l.id)} className="text-muted-foreground"><MoreVertical className="h-4 w-4" /></button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button aria-label="Meal options" className="text-muted-foreground self-start p-1 rounded hover:bg-muted">
+                <MoreVertical className="h-4 w-4" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem
+                onClick={() => {
+                  addLog(l.food.id, l.meal);
+                  toast.success(`Duplicated ${l.food.name}`);
+                }}
+              >
+                <Copy className="h-4 w-4" /> Duplicate
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => {
+                  removeLog(l.id);
+                  addLog(l.food.id, l.meal === "Breakfast" ? "Lunch" : l.meal === "Lunch" ? "Evening" : l.meal === "Evening" ? "Dinner" : "Breakfast");
+                  toast(`Moved ${l.food.name} to next meal`);
+                }}
+              >
+                <Replace className="h-4 w-4" /> Move to next meal
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive"
+                onClick={() => {
+                  removeLog(l.id);
+                  toast(`Removed ${l.food.name}`);
+                }}
+              >
+                <Trash2 className="h-4 w-4" /> Remove meal
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       ))}
     </div>
