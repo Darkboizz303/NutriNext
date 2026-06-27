@@ -146,6 +146,7 @@ const VEG: FoodItem[] = [
 
   // Rotis
   { id: "chapati", name: "Chapati (Whole Wheat)", serving: "1 medium", calories: 120, protein: 3.5, carbs: 22, fat: 2, category: "veg", emoji: "🫓" },
+  { id: "chapati-2", name: "Chapati (2 pieces)", serving: "2 medium", calories: 240, protein: 7, carbs: 44, fat: 4, category: "veg", emoji: "🫓" },
   { id: "phulka", name: "Phulka", serving: "1 medium", calories: 100, protein: 3, carbs: 20, fat: 1, category: "veg", emoji: "🫓" },
   { id: "tandoori-roti", name: "Tandoori Roti", serving: "1 medium", calories: 140, protein: 4, carbs: 28, fat: 1, category: "veg", emoji: "🫓" },
   { id: "bajra-bhakri", name: "Bajra Bhakri", serving: "1 medium", calories: 170, protein: 5, carbs: 32, fat: 2, category: "veg", emoji: "🫓" },
@@ -294,56 +295,73 @@ type Totals = { calories: number; protein: number; carbs: number; fat: number };
 type Targets = { protein: number; carbs: number; fat: number; calories: number };
 
 /**
- * Diet- and deficiency-aware recommender.
- * - Always recommends within the chosen diet (no animal products for Vegan,
- *   no meat for Vegetarian, etc.).
- * - If a macro is below 80% of its target, prioritises foods rich in that macro.
- *   E.g. protein-deficient non-veg users get chicken breast / tuna / fish before paneer.
+ * Heuristic: should this food appear as a "healthy recommendation"?
+ * Excludes deep-fried snacks, sweets, sugary drinks, ultra-processed items
+ * and anything with absurd fat density. Recommendations should only fill
+ * real deficiencies — never push jalebi, cheese maggi, ice-cream, etc.
  */
+const JUNK_NAME_RE = /maggi|noodle|jalebi|halwa|laddu|ladoo|barfi|peda|biscuit|cookie|cake|pastry|chocolate|ice cream|burger|pizza|chips|fries|nachos|samosa|kachori|pakora|bhaji|fried|doughnut|donut|shake|falooda|soft drink|gulab|rasgulla|kheer|rabri|chikki|soan|malpua|shrikhand|basundi|sausage|bacon|ham|vada|tikki|frankie|shawarma|biryani|korma|vindaloo|butter chicken|paneer butter|malai kofta|navratan|dabeli|misal|pav bhaji|sev puri|dahi puri|ragda|naan/i;
+
+function isHealthyPick(f: FoodItem): boolean {
+  if (JUNK_NAME_RE.test(f.name)) return false;
+  // Fat shouldn't dominate the food's energy (>45% kcal from fat = too rich for a "pick").
+  const fatKcalShare = (f.fat * 9) / Math.max(f.calories, 1);
+  if (fatKcalShare > 0.45) return false;
+  return true;
+}
+
 export function getRecommendations(diet: Diet, totals: Totals, targets: Targets): string[] {
-  const pool = foodsForDiet(diet);
+  const pool = foodsForDiet(diet).filter(isHealthyPick);
   const proteinShort = totals.protein < targets.protein * 0.8;
   const carbsShort = totals.carbs < targets.carbs * 0.7;
   const calorieShort = totals.calories < targets.calories * 0.6;
+  const fatShort = totals.fat < targets.fat * 0.6;
 
   const picks: FoodItem[] = [];
   const seen = new Set<string>();
   const add = (items: FoodItem[], n: number) => {
+    let taken = 0;
     for (const f of items) {
-      if (picks.length >= 5) break;
+      if (picks.length >= 5 || taken >= n) break;
       if (seen.has(f.id)) continue;
-      picks.push(f); seen.add(f.id);
-      if (picks.length - (picks.length - n) >= n) break;
+      picks.push(f); seen.add(f.id); taken++;
     }
   };
 
   if (proteinShort) {
-    // Sort by protein density (protein per 100 kcal) so chicken/fish/tuna beat paneer bhurji for non-veg.
-    const byProtein = [...pool]
-      .filter((f) => f.protein >= 10)
+    // Best protein-per-calorie wins → chicken breast / tuna / egg whites / greek yogurt before paneer.
+    const byProteinDensity = [...pool]
+      .filter((f) => f.protein >= 8)
       .sort((a, b) => (b.protein / Math.max(b.calories, 1)) - (a.protein / Math.max(a.calories, 1)));
-    add(byProtein, 3);
+    add(byProteinDensity, 3);
   }
 
   if (calorieShort) {
     const calorieDense = [...pool]
-      .filter((f) => f.calories >= 200 && f.protein >= 6)
+      .filter((f) => f.calories >= 180 && f.protein >= 6)
       .sort((a, b) => b.calories - a.calories);
     add(calorieDense, 2);
   }
 
   if (carbsShort) {
     const carbRich = [...pool]
-      .filter((f) => f.carbs >= 25)
+      .filter((f) => f.carbs >= 25 && f.protein >= 3)
       .sort((a, b) => b.carbs - a.carbs);
     add(carbRich, 1);
   }
 
-  // Fill remainder with sensible defaults from the diet's allowed pool.
+  if (fatShort) {
+    const healthyFats = [...pool]
+      .filter((f) => /almond|walnut|peanut|salmon|egg|curd|yogurt|paneer|tuna/i.test(f.name))
+      .sort((a, b) => b.fat - a.fat);
+    add(healthyFats, 1);
+  }
+
+  // Sensible healthy defaults from the allowed pool.
   const defaults = [
-    "chicken-breast", "tuna", "grilled-salmon", "boiled-egg",
-    "paneer-bhurji", "greek-yogurt", "moong-dal", "curd",
-    "palak-sabzi", "guava", "sprouted-moong", "soy-chunks-curry",
+    "chicken-breast", "tuna", "grilled-salmon", "egg-white", "boiled-egg",
+    "greek-yogurt", "moong-dal", "sprouted-moong", "curd", "palak-sabzi",
+    "soy-chunks-curry", "oats", "guava", "almonds", "chapati-2",
   ];
   for (const id of defaults) {
     if (picks.length >= 5) break;
@@ -351,7 +369,6 @@ export function getRecommendations(diet: Diet, totals: Totals, targets: Targets)
     if (f && !seen.has(f.id)) { picks.push(f); seen.add(f.id); }
   }
 
-  // Pad if still short.
   for (const f of pool) {
     if (picks.length >= 5) break;
     if (!seen.has(f.id)) { picks.push(f); seen.add(f.id); }
@@ -359,6 +376,7 @@ export function getRecommendations(diet: Diet, totals: Totals, targets: Targets)
 
   return picks.slice(0, 5).map((f) => f.id);
 }
+
 
 // Vegetarian dishes that contain dairy/ghee/butter (not vegan).
 const NON_VEGAN_VEG_IDS = new Set<string>([

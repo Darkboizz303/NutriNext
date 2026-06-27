@@ -8,6 +8,7 @@ import { Flame, Beef, Wheat, Droplet, Lightbulb, ChevronRight, Check, Leaf, Spar
 import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { computeScore } from "@/lib/score";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -62,7 +63,25 @@ function Home() {
     { level: "Low", name: "Vitamin D", desc: "40% below target", color: "bg-amber-100 text-amber-700" },
   ].filter(Boolean) as { level: string; name: string; desc: string; color: string }[];
 
-  const healthScore = Math.min(100, Math.round((app.totals.calories / app.calorieTarget) * 100));
+  // ---- Daily Nutrition Score (weighted: cal/protein/carbs/fat/fiber/water/micros) ----
+  // Fiber estimate: ~10% of carbs (typical Indian mixed diet); target 25 g.
+  const fiberConsumed = app.todayLogs.reduce((s, l) => s + l.food.carbs * 0.1, 0);
+  // Micronutrient proxy: count distinct logged items rich in iron/vit-C/calcium (target = 3/day).
+  const microRich = new Set(
+    app.todayLogs
+      .filter((l) => /palak|methi|moong|guava|orange|mosambi|curd|yogurt|milk|paneer|egg|salmon|tuna|spinach|beetroot|drumstick|pomegranate|kiwi/i.test(l.food.name))
+      .map((l) => l.food.id),
+  ).size;
+  const scoreBreakdown = computeScore({
+    calories: { consumed: app.totals.calories, required: app.calorieTarget },
+    protein:  { consumed: app.totals.protein,  required: app.proteinTarget },
+    carbs:    { consumed: app.totals.carbs,    required: app.carbsTarget },
+    fat:      { consumed: app.totals.fat,      required: app.fatTarget },
+    fiber:    { consumed: fiberConsumed,       required: 25 },
+    water:    { consumed: app.water,           required: app.waterTarget },
+    micronutrients: { consumed: microRich,     required: 3 },
+  });
+  const healthScore = scoreBreakdown.total;
 
   return (
     <PhoneFrame>
@@ -159,7 +178,8 @@ function Home() {
         </div>
       </section>
 
-      {/* Recommended */}
+      {/* Recommended — hidden on cheat day so user can enjoy without nudges */}
+      {!app.isCheatToday && (
       <section className="relative rounded-2xl bg-gradient-to-br from-leaf-soft to-leaf-soft/40 p-4 ring-2 ring-leaf/40 shadow-lg shadow-leaf/10">
         <span className="absolute -top-2 left-4 inline-flex items-center gap-1 rounded-full bg-leaf text-primary-foreground text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 shadow">
           <Sparkles className="h-3 w-3" /> For You
@@ -227,6 +247,8 @@ function Home() {
           })}
         </div>
       </section>
+      )}
+
 
       {/* Foods eaten today */}
       <section className="rounded-2xl border bg-card p-4">
@@ -260,17 +282,39 @@ function Home() {
         </ul>
       </section>
 
-      {/* Health score */}
-      <section className="rounded-2xl bg-leaf-soft/60 p-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Leaf className="h-5 w-5 text-leaf" />
-          <p className="text-sm">Great job! You're making healthy choices.</p>
+      {/* Daily Nutrition Score (weighted 0–100) */}
+      <section className="rounded-2xl border bg-card p-4" title="Calories 30 • Protein 20 • Carbs 15 • Fat 15 • Fiber 10 • Water 5 • Micronutrients 5">
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <h2 className="text-xs font-bold tracking-wider text-leaf">DAILY NUTRITION SCORE</h2>
+            <p className="text-[11px] text-muted-foreground">Weighted across 7 nutrients (max 100)</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <RingScore value={healthScore} color={scoreBreakdown.rating.color} />
+            <div className="text-right">
+              <div className="text-sm font-bold" style={{ color: scoreBreakdown.rating.color }}>
+                {scoreBreakdown.rating.emoji} {scoreBreakdown.rating.label}
+              </div>
+              <div className="text-[10px] text-muted-foreground">{healthScore} / 100</div>
+            </div>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <RingScore value={healthScore} />
-          <span className="text-sm font-semibold text-leaf">Health Score</span>
+        <div className="grid grid-cols-7 gap-1">
+          {scoreBreakdown.parts.map((p) => {
+            const pct = Math.round((p.score / p.max) * 100);
+            return (
+              <div key={p.key} className="text-center" title={`${p.key}: ${p.score.toFixed(1)} / ${p.max} (intake ${(p.ratio * 100).toFixed(0)}%)`}>
+                <div className="h-12 w-full rounded bg-muted/50 relative overflow-hidden flex items-end">
+                  <div className="w-full" style={{ height: `${pct}%`, backgroundColor: scoreBreakdown.rating.color, transition: "height 300ms" }} />
+                </div>
+                <div className="text-[9px] mt-1 font-medium truncate">{p.key}</div>
+                <div className="text-[9px] text-muted-foreground">{Math.round(p.score)}/{p.max}</div>
+              </div>
+            );
+          })}
         </div>
       </section>
+
       {trophy && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm animate-fade-in pointer-events-none">
           <div className="flex flex-col items-center gap-4 px-8 py-6 rounded-3xl bg-card border-2 border-leaf shadow-2xl animate-scale-in">
@@ -287,7 +331,7 @@ function Home() {
   );
 }
 
-function RingScore({ value }: { value: number }) {
+function RingScore({ value, color = "var(--leaf)" }: { value: number; color?: string }) {
   const r = 18;
   const c = 2 * Math.PI * r;
   const off = c - (value / 100) * c;
@@ -295,10 +339,11 @@ function RingScore({ value }: { value: number }) {
     <svg width="44" height="44" viewBox="0 0 44 44">
       <circle cx="22" cy="22" r={r} stroke="var(--leaf-soft)" strokeWidth="4" fill="none" />
       <circle
-        cx="22" cy="22" r={r} stroke="var(--leaf)" strokeWidth="4" fill="none"
+        cx="22" cy="22" r={r} stroke={color} strokeWidth="4" fill="none"
         strokeDasharray={c} strokeDashoffset={off} strokeLinecap="round"
         transform="rotate(-90 22 22)"
       />
+
       <text x="22" y="26" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--leaf)">{value}%</text>
     </svg>
   );
