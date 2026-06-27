@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { Search, SlidersHorizontal, Plus, Sun, Sunrise, Sunset, Moon, MoreVertical, Flame, Beef, Wheat, Droplet, Copy, Trash2, Replace } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
-import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
 import { useState } from "react";
 import { FOODS } from "@/data/foods";
 
