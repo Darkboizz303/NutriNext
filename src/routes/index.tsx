@@ -8,6 +8,7 @@ import { Flame, Beef, Wheat, Droplet, Lightbulb, ChevronRight, Check, Leaf, Spar
 import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { computeScore } from "@/lib/score";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -62,7 +63,25 @@ function Home() {
     { level: "Low", name: "Vitamin D", desc: "40% below target", color: "bg-amber-100 text-amber-700" },
   ].filter(Boolean) as { level: string; name: string; desc: string; color: string }[];
 
-  const healthScore = Math.min(100, Math.round((app.totals.calories / app.calorieTarget) * 100));
+  // ---- Daily Nutrition Score (weighted: cal/protein/carbs/fat/fiber/water/micros) ----
+  // Fiber estimate: ~10% of carbs (typical Indian mixed diet); target 25 g.
+  const fiberConsumed = app.todayLogs.reduce((s, l) => s + l.food.carbs * 0.1, 0);
+  // Micronutrient proxy: count distinct logged items rich in iron/vit-C/calcium (target = 3/day).
+  const microRich = new Set(
+    app.todayLogs
+      .filter((l) => /palak|methi|moong|guava|orange|mosambi|curd|yogurt|milk|paneer|egg|salmon|tuna|spinach|beetroot|drumstick|pomegranate|kiwi/i.test(l.food.name))
+      .map((l) => l.food.id),
+  ).size;
+  const scoreBreakdown = computeScore({
+    calories: { consumed: app.totals.calories, required: app.calorieTarget },
+    protein:  { consumed: app.totals.protein,  required: app.proteinTarget },
+    carbs:    { consumed: app.totals.carbs,    required: app.carbsTarget },
+    fat:      { consumed: app.totals.fat,      required: app.fatTarget },
+    fiber:    { consumed: fiberConsumed,       required: 25 },
+    water:    { consumed: app.water,           required: app.waterTarget },
+    micronutrients: { consumed: microRich,     required: 3 },
+  });
+  const healthScore = scoreBreakdown.total;
 
   return (
     <PhoneFrame>
