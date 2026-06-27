@@ -331,7 +331,7 @@ function Home() {
   );
 }
 
-function RingScore({ value }: { value: number }) {
+function RingScore({ value, color = "var(--leaf)" }: { value: number; color?: string }) {
   const r = 18;
   const c = 2 * Math.PI * r;
   const off = c - (value / 100) * c;
@@ -339,10 +339,11 @@ function RingScore({ value }: { value: number }) {
     <svg width="44" height="44" viewBox="0 0 44 44">
       <circle cx="22" cy="22" r={r} stroke="var(--leaf-soft)" strokeWidth="4" fill="none" />
       <circle
-        cx="22" cy="22" r={r} stroke="var(--leaf)" strokeWidth="4" fill="none"
+        cx="22" cy="22" r={r} stroke={color} strokeWidth="4" fill="none"
         strokeDasharray={c} strokeDashoffset={off} strokeLinecap="round"
         transform="rotate(-90 22 22)"
       />
+
       <text x="22" y="26" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--leaf)">{value}%</text>
     </svg>
   );
