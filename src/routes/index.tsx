@@ -178,7 +178,8 @@ function Home() {
         </div>
       </section>
 
-      {/* Recommended */}
+      {/* Recommended — hidden on cheat day so user can enjoy without nudges */}
+      {!app.isCheatToday && (
       <section className="relative rounded-2xl bg-gradient-to-br from-leaf-soft to-leaf-soft/40 p-4 ring-2 ring-leaf/40 shadow-lg shadow-leaf/10">
         <span className="absolute -top-2 left-4 inline-flex items-center gap-1 rounded-full bg-leaf text-primary-foreground text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 shadow">
           <Sparkles className="h-3 w-3" /> For You
@@ -246,6 +247,8 @@ function Home() {
           })}
         </div>
       </section>
+      )}
+
 
       {/* Foods eaten today */}
       <section className="rounded-2xl border bg-card p-4">
@@ -279,17 +282,39 @@ function Home() {
         </ul>
       </section>
 
-      {/* Health score */}
-      <section className="rounded-2xl bg-leaf-soft/60 p-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Leaf className="h-5 w-5 text-leaf" />
-          <p className="text-sm">Great job! You're making healthy choices.</p>
+      {/* Daily Nutrition Score (weighted 0–100) */}
+      <section className="rounded-2xl border bg-card p-4" title="Calories 30 • Protein 20 • Carbs 15 • Fat 15 • Fiber 10 • Water 5 • Micronutrients 5">
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <h2 className="text-xs font-bold tracking-wider text-leaf">DAILY NUTRITION SCORE</h2>
+            <p className="text-[11px] text-muted-foreground">Weighted across 7 nutrients (max 100)</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <RingScore value={healthScore} color={scoreBreakdown.rating.color} />
+            <div className="text-right">
+              <div className="text-sm font-bold" style={{ color: scoreBreakdown.rating.color }}>
+                {scoreBreakdown.rating.emoji} {scoreBreakdown.rating.label}
+              </div>
+              <div className="text-[10px] text-muted-foreground">{healthScore} / 100</div>
+            </div>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <RingScore value={healthScore} />
-          <span className="text-sm font-semibold text-leaf">Health Score</span>
+        <div className="grid grid-cols-7 gap-1">
+          {scoreBreakdown.parts.map((p) => {
+            const pct = Math.round((p.score / p.max) * 100);
+            return (
+              <div key={p.key} className="text-center" title={`${p.key}: ${p.score.toFixed(1)} / ${p.max} (intake ${(p.ratio * 100).toFixed(0)}%)`}>
+                <div className="h-12 w-full rounded bg-muted/50 relative overflow-hidden flex items-end">
+                  <div className="w-full" style={{ height: `${pct}%`, backgroundColor: scoreBreakdown.rating.color, transition: "height 300ms" }} />
+                </div>
+                <div className="text-[9px] mt-1 font-medium truncate">{p.key}</div>
+                <div className="text-[9px] text-muted-foreground">{Math.round(p.score)}/{p.max}</div>
+              </div>
+            );
+          })}
         </div>
       </section>
+
       {trophy && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm animate-fade-in pointer-events-none">
           <div className="flex flex-col items-center gap-4 px-8 py-6 rounded-3xl bg-card border-2 border-leaf shadow-2xl animate-scale-in">
