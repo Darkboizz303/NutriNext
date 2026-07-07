@@ -102,6 +102,20 @@ export function OnboardingForm() {
             {isEditing ? "Save Changes" : "Get Started"}
           </Button>
         </form>
+
+        {!isEditing && (
+          <div className="mt-6 mb-4 rounded-2xl border border-leaf/20 bg-leaf-soft/60 p-4 flex gap-3 items-start">
+            <div className="h-8 w-8 rounded-full bg-leaf/15 flex items-center justify-center shrink-0">
+              <Lightbulb className="h-4 w-4 text-leaf" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-leaf uppercase tracking-wide">Tip</div>
+              <p key={tipIdx} className="text-sm text-foreground/80 mt-1 animate-in fade-in slide-in-from-bottom-1 duration-500">
+                {TIPS[tipIdx]}
+              </p>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
