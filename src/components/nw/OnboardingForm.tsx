@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useApp, type Activity, type Gender, type Goal } from "@/state/AppState";
 import { toast } from "sonner";
@@ -6,7 +6,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Leaf } from "lucide-react";
+import { Leaf, Lightbulb } from "lucide-react";
+
+const TIPS = [
+  "You can use your cheat day to eat anything you want and your streak won't be affected — but use it wisely!",
+  "Log meals right after eating so your daily score stays accurate.",
+  "Water counts too — aim for your daily glass target to hit a perfect score.",
+  "Protein overages never break your streak, so don't stress an extra egg.",
+  "Small deficits beat crash diets — we cap goals at a safe ~500 kcal/day change.",
+];
 
 export function OnboardingForm() {
   const { saveUser, user } = useApp();
@@ -19,6 +27,13 @@ export function OnboardingForm() {
   const [weight, setWeight] = useState(String(user?.weight ?? 65));
   const [activity, setActivity] = useState<Activity>(user?.activityLevel ?? "Moderately Active");
   const [goal, setGoal] = useState<Goal>(user?.goal ?? "Maintain Weight");
+  const [tipIdx, setTipIdx] = useState(0);
+
+  useEffect(() => {
+    if (isEditing) return;
+    const id = setInterval(() => setTipIdx((i) => (i + 1) % TIPS.length), 5000);
+    return () => clearInterval(id);
+  }, [isEditing]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -87,6 +102,20 @@ export function OnboardingForm() {
             {isEditing ? "Save Changes" : "Get Started"}
           </Button>
         </form>
+
+        {!isEditing && (
+          <div className="mt-6 mb-4 rounded-2xl border border-leaf/20 bg-leaf-soft/60 p-4 flex gap-3 items-start">
+            <div className="h-8 w-8 rounded-full bg-leaf/15 flex items-center justify-center shrink-0">
+              <Lightbulb className="h-4 w-4 text-leaf" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-leaf uppercase tracking-wide">Tip</div>
+              <p key={tipIdx} className="text-sm text-foreground/80 mt-1 animate-in fade-in slide-in-from-bottom-1 duration-500">
+                {TIPS[tipIdx]}
+              </p>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

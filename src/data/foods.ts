@@ -300,7 +300,7 @@ type Targets = { protein: number; carbs: number; fat: number; calories: number }
  * and anything with absurd fat density. Recommendations should only fill
  * real deficiencies — never push jalebi, cheese maggi, ice-cream, etc.
  */
-const JUNK_NAME_RE = /maggi|noodle|jalebi|halwa|laddu|ladoo|barfi|peda|biscuit|cookie|cake|pastry|chocolate|ice cream|burger|pizza|chips|fries|nachos|samosa|kachori|pakora|bhaji|fried|doughnut|donut|shake|falooda|soft drink|gulab|rasgulla|kheer|rabri|chikki|soan|malpua|shrikhand|basundi|sausage|bacon|ham|vada|tikki|frankie|shawarma|biryani|korma|vindaloo|butter chicken|paneer butter|malai kofta|navratan|dabeli|misal|pav bhaji|sev puri|dahi puri|ragda|naan/i;
+const JUNK_NAME_RE = /maggi|noodle|chow\s*mein|hakka|manchur|schezwan|momo|spring roll|jalebi|halwa|laddu|ladoo|barfi|peda|biscuit|cookie|cake|pastry|chocolate|ice cream|burger|pizza|chips|fries|nachos|samosa|kachori|pakora|bhaji|fried|doughnut|donut|shake|falooda|soft drink|gulab|rasgulla|kheer|rabri|chikki|soan|malpua|shrikhand|basundi|sausage|bacon|ham|vada|tikki|frankie|shawarma|biryani|korma|vindaloo|butter chicken|paneer butter|malai kofta|navratan|dabeli|misal|pav bhaji|sev puri|dahi puri|ragda|naan|kulcha|paratha|puri/i;
 
 function isHealthyPick(f: FoodItem): boolean {
   if (JUNK_NAME_RE.test(f.name)) return false;
