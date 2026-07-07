@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useApp, type Activity, type Gender, type Goal } from "@/state/AppState";
 import { toast } from "sonner";
