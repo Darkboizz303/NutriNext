@@ -6,7 +6,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Leaf } from "lucide-react";
+import { Leaf, Lightbulb } from "lucide-react";
+
+const TIPS = [
+  "You can use your cheat day to eat anything you want and your streak won't be affected — but use it wisely!",
+  "Log meals right after eating so your daily score stays accurate.",
+  "Water counts too — aim for your daily glass target to hit a perfect score.",
+  "Protein overages never break your streak, so don't stress an extra egg.",
+  "Small deficits beat crash diets — we cap goals at a safe ~500 kcal/day change.",
+];
 
 export function OnboardingForm() {
   const { saveUser, user } = useApp();
