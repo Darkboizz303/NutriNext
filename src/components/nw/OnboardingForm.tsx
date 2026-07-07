@@ -27,6 +27,13 @@ export function OnboardingForm() {
   const [weight, setWeight] = useState(String(user?.weight ?? 65));
   const [activity, setActivity] = useState<Activity>(user?.activityLevel ?? "Moderately Active");
   const [goal, setGoal] = useState<Goal>(user?.goal ?? "Maintain Weight");
+  const [tipIdx, setTipIdx] = useState(0);
+
+  useEffect(() => {
+    if (isEditing) return;
+    const id = setInterval(() => setTipIdx((i) => (i + 1) % TIPS.length), 5000);
+    return () => clearInterval(id);
+  }, [isEditing]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
