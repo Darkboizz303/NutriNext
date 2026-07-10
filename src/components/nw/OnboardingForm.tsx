@@ -14,6 +14,8 @@ const TIPS = [
   "Water counts too — aim for your daily glass target to hit a perfect score.",
   "Protein overages never break your streak, so don't stress an extra egg.",
   "Small deficits beat crash diets — we cap goals at a safe ~500 kcal/day change.",
+  "You can log water from the Add Meal menu — pick a glass or a full bottle.",
+  "Don't add random foods just to boost your score — you're only fooling yourself.",
 ];
 
 export function OnboardingForm() {
