@@ -74,6 +74,7 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
                 ))}
               </div>
             )}
+            {filtered.map((f) => (
               <button
                 key={f.id}
                 onClick={() => {
