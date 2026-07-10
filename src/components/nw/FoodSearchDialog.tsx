@@ -3,15 +3,21 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { foodsForDiet } from "@/data/foods";
 import { useApp, type MealType } from "@/state/AppState";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Droplet } from "lucide-react";
 import { toast } from "sonner";
 import type { ReactNode } from "react";
+
+const WATER_OPTIONS: { id: string; label: string; glasses: number; emoji: string }[] = [
+  { id: "w-glass", label: "1 Glass (250 ml)", glasses: 1, emoji: "🥛" },
+  { id: "w-half", label: "500 ml Bottle", glasses: 2, emoji: "💧" },
+  { id: "w-bottle", label: "1 Litre Bottle", glasses: 4, emoji: "🍶" },
+];
 
 export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigger: ReactNode; defaultMeal?: MealType }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [meal, setMeal] = useState<MealType>(defaultMeal);
-  const { addLog, diet } = useApp();
+  const { addLog, addWater, diet } = useApp();
 
   const available = foodsForDiet(diet);
   const filtered = available.filter((f) => f.name.toLowerCase().includes(q.toLowerCase()));
