@@ -47,7 +47,33 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search foods..." className="pl-9 rounded-xl" />
           </div>
           <div className="max-h-72 overflow-y-auto divide-y">
-            {filtered.map((f) => (
+            {q === "" && (
+              <div className="pb-2">
+                <div className="text-[11px] uppercase tracking-wide text-muted-foreground px-2 pb-1 pt-1 flex items-center gap-1">
+                  <Droplet className="h-3 w-3" /> Water
+                </div>
+                {WATER_OPTIONS.map((w) => (
+                  <button
+                    key={w.id}
+                    onClick={() => {
+                      for (let i = 0; i < w.glasses; i++) addWater();
+                      toast.success(`Added ${w.label}`);
+                      setOpen(false);
+                    }}
+                    className="w-full flex items-center justify-between gap-3 py-2.5 text-left hover:bg-muted/50 px-2 rounded-lg"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="h-9 w-9 rounded-lg bg-sky-100 dark:bg-sky-950 flex items-center justify-center text-lg">{w.emoji}</div>
+                      <div>
+                        <div className="text-sm font-medium">{w.label}</div>
+                        <div className="text-xs text-muted-foreground">{w.glasses} glass{w.glasses > 1 ? "es" : ""} • 0 kcal</div>
+                      </div>
+                    </div>
+                    <Plus className="h-4 w-4 text-sky-500" />
+                  </button>
+                ))}
+              </div>
+            )}
               <button
                 key={f.id}
                 onClick={() => {
