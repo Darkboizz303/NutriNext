@@ -3,15 +3,21 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { foodsForDiet } from "@/data/foods";
 import { useApp, type MealType } from "@/state/AppState";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Droplet } from "lucide-react";
 import { toast } from "sonner";
 import type { ReactNode } from "react";
+
+const WATER_OPTIONS: { id: string; label: string; glasses: number; emoji: string }[] = [
+  { id: "w-glass", label: "1 Glass (250 ml)", glasses: 1, emoji: "🥛" },
+  { id: "w-half", label: "500 ml Bottle", glasses: 2, emoji: "💧" },
+  { id: "w-bottle", label: "1 Litre Bottle", glasses: 4, emoji: "🍶" },
+];
 
 export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigger: ReactNode; defaultMeal?: MealType }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [meal, setMeal] = useState<MealType>(defaultMeal);
-  const { addLog, diet } = useApp();
+  const { addLog, addWater, diet } = useApp();
 
   const available = foodsForDiet(diet);
   const filtered = available.filter((f) => f.name.toLowerCase().includes(q.toLowerCase()));
@@ -41,6 +47,33 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search foods..." className="pl-9 rounded-xl" />
           </div>
           <div className="max-h-72 overflow-y-auto divide-y">
+            {q === "" && (
+              <div className="pb-2">
+                <div className="text-[11px] uppercase tracking-wide text-muted-foreground px-2 pb-1 pt-1 flex items-center gap-1">
+                  <Droplet className="h-3 w-3" /> Water
+                </div>
+                {WATER_OPTIONS.map((w) => (
+                  <button
+                    key={w.id}
+                    onClick={() => {
+                      for (let i = 0; i < w.glasses; i++) addWater();
+                      toast.success(`Added ${w.label}`);
+                      setOpen(false);
+                    }}
+                    className="w-full flex items-center justify-between gap-3 py-2.5 text-left hover:bg-muted/50 px-2 rounded-lg"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="h-9 w-9 rounded-lg bg-sky-100 dark:bg-sky-950 flex items-center justify-center text-lg">{w.emoji}</div>
+                      <div>
+                        <div className="text-sm font-medium">{w.label}</div>
+                        <div className="text-xs text-muted-foreground">{w.glasses} glass{w.glasses > 1 ? "es" : ""} • 0 kcal</div>
+                      </div>
+                    </div>
+                    <Plus className="h-4 w-4 text-sky-500" />
+                  </button>
+                ))}
+              </div>
+            )}
             {filtered.map((f) => (
               <button
                 key={f.id}
