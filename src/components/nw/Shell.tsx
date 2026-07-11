@@ -6,23 +6,34 @@ import type { ReactNode } from "react";
 import { StreakDialog } from "@/components/nw/StreakDialog";
 
 export function NutriHeader({ showClose }: { showClose?: boolean }) {
-  const { streak, avatar } = useApp();
+  const { streak, avatar, streakBrokenToday } = useApp();
   let flameColor = "text-orange-500 fill-orange-500";
-  if (streak >= 100) flameColor = "text-green-500 fill-green-500";
+  if (streakBrokenToday) flameColor = "text-muted-foreground fill-muted-foreground/40";
+  else if (streak >= 100) flameColor = "text-green-500 fill-green-500";
   else if (streak >= 50) flameColor = "text-blue-500 fill-blue-500";
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between px-4 pt-4 pb-2 bg-background/95 backdrop-blur">
       <StreakDialog
         trigger={
           <button className="flex items-center gap-2 text-leaf transition-transform active:scale-90 hover:opacity-80">
-            <Flame className={cn("h-5 w-5", flameColor)} strokeWidth={streak >= 7 ? 3 : 2} />
+            <span className="relative inline-flex">
+              <Flame className={cn("h-5 w-5", flameColor)} strokeWidth={!streakBrokenToday && streak >= 7 ? 3 : 2} />
+              {streakBrokenToday && (
+                <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  {/* diagonal cut splitting the flame in two */}
+                  <span className="block h-[2px] w-[130%] rotate-[35deg] bg-background shadow-[0_0_0_1px_hsl(var(--destructive,0_84%_60%))]" />
+                  <span className="absolute block h-[10px] w-[2px] rotate-[35deg] bg-destructive" />
+                </span>
+              )}
+            </span>
             <div className="leading-tight text-left">
-              <div className="text-sm font-semibold text-leaf">{streak}</div>
-              <div className="text-xs text-leaf -mt-0.5">Day Streak</div>
+              <div className={cn("text-sm font-semibold", streakBrokenToday ? "text-muted-foreground line-through" : "text-leaf")}>{streak}</div>
+              <div className={cn("text-xs -mt-0.5", streakBrokenToday ? "text-muted-foreground" : "text-leaf")}>Day Streak</div>
             </div>
           </button>
         }
       />
+
       <Link to="/" className="flex flex-col items-center">
         <div className="flex items-center gap-1 font-display text-3xl font-bold text-leaf leading-none">
           Nutri<span>Next</span>
