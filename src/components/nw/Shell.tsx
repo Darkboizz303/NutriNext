@@ -20,9 +20,8 @@ export function NutriHeader({ showClose }: { showClose?: boolean }) {
               <Flame className={cn("h-5 w-5", flameColor)} strokeWidth={!streakBrokenToday && streak >= 7 ? 3 : 2} />
               {streakBrokenToday && (
                 <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                  {/* diagonal cut splitting the flame in two */}
-                  <span className="block h-[2px] w-[130%] rotate-[35deg] bg-background shadow-[0_0_0_1px_hsl(var(--destructive,0_84%_60%))]" />
-                  <span className="absolute block h-[10px] w-[2px] rotate-[35deg] bg-destructive" />
+                  {/* diagonal gap dividing the flame in two */}
+                  <span className="block h-[2px] w-[130%] rotate-[35deg] bg-background" />
                 </span>
               )}
             </span>

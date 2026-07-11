@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Flame } from "lucide-react";
 import { useApp } from "@/state/AppState";
+import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 
@@ -24,13 +25,14 @@ function dayOfYear(d: Date) {
 }
 
 export function StreakDialog({ trigger }: { trigger: ReactNode }) {
-  const { streak } = useApp();
+  const { streak, streakBrokenToday } = useApp();
 
   const slogan = useMemo(() => SLOGANS[dayOfYear(new Date()) % SLOGANS.length], []);
 
   let flameColor = "#fb923c"; // default orange
   let strokeW = 2;
-  if (streak >= 100) flameColor = "#22c55e"; // green
+  if (streakBrokenToday) flameColor = "#9ca3af"; // muted gray
+  else if (streak >= 100) flameColor = "#22c55e"; // green
   else if (streak >= 50) flameColor = "#3b82f6"; // blue
   else if (streak >= 7) strokeW = 3; // bolder orange
 
@@ -42,25 +44,37 @@ export function StreakDialog({ trigger }: { trigger: ReactNode }) {
           <DialogTitle className="text-center">Your Streak</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col items-center gap-3 py-2">
-          <Flame
-            className="h-24 w-24"
-            style={{ color: flameColor }}
-            fill={flameColor}
-            strokeWidth={strokeW}
-          />
+          <span className="relative inline-flex">
+            <Flame
+              className="h-24 w-24"
+              style={{ color: flameColor }}
+              fill={flameColor}
+              strokeWidth={strokeW}
+            />
+            {streakBrokenToday && (
+              <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                {/* diagonal gap dividing the flame in two */}
+                <span className="block h-[3px] w-[130%] rotate-[35deg] bg-background" />
+              </span>
+            )}
+          </span>
           <div className="text-center">
-            <div className="font-display text-4xl font-bold" style={{ color: flameColor }}>
+            <div className={cn("font-display text-4xl font-bold", streakBrokenToday && "text-muted-foreground line-through")} style={{ color: streakBrokenToday ? undefined : flameColor }}>
               {streak}
             </div>
             <div className="text-sm text-muted-foreground">
               {streak === 1 ? "Day" : "Days"} Streak
             </div>
           </div>
-          {streak >= 100 && (
+          {streakBrokenToday ? (
+            <p className="text-center text-sm font-medium text-muted-foreground">
+              Streak broken today. Start fresh tomorrow!
+            </p>
+          ) : streak >= 100 ? (
             <p className="text-center text-sm font-medium text-leaf">
               You have turned healthy eating into a lifestyle
             </p>
-          )}
+          ) : null}
           <p className="text-center text-sm italic text-foreground/80">"{slogan}"</p>
         </div>
       </DialogContent>
