@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Flame } from "lucide-react";
 import { useApp } from "@/state/AppState";
+import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 
