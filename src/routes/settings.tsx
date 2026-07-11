@@ -194,8 +194,7 @@ function SettingsPage() {
         <Row icon={Sun} title="Theme" sub="Choose app appearance" value={app.darkMode ? "Dark Mode" : "Light Mode"} onClick={app.toggleDark} />
         <Row icon={Bell} title="Notifications" sub="Manage reminders and alerts" right={<Switch checked={app.notifications} onCheckedChange={app.toggleNotifications} />} />
         <Row icon={User} title="Profile" sub="Manage your personal details" onClick={() => nav({ to: "/onboarding" })} />
-        <Row icon={Shield} title="Privacy" sub="Privacy policy and data settings" />
-        <Row icon={Info} title="About NutriNext" sub="App version and info" />
+        <Row icon={Info} title="About NutriNext" sub="App version and info" onClick={() => nav({ to: "/about" })} />
       </section>
 
       <button
