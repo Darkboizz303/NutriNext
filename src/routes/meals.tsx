@@ -47,7 +47,7 @@ function Meals() {
         <div className="flex gap-2">
           <FoodSearchDialog
             trigger={
-              <button className="flex-1 flex items-center gap-2 rounded-xl bg-leaf text-primary-foreground p-3">
+              <button className="flex-1 flex items-center gap-2 rounded-xl bg-leaf text-primary-foreground p-3 transition-colors hover:bg-leaf/90">
                 <div className="h-9 w-9 rounded-full bg-white/20 flex items-center justify-center"><Plus className="h-5 w-5" /></div>
                 <div className="text-left">
                   <div className="text-sm font-semibold">Add a Meal</div>
@@ -56,7 +56,7 @@ function Meals() {
               </button>
             }
           />
-          <div className="flex gap-1.5">
+          <div className="grid grid-cols-2 gap-1.5 shrink-0">
             {(["Breakfast", "Lunch", "Evening", "Dinner"] as MealType[]).map((m) => {
               const Icon = MEAL_ICONS[m];
               return (
@@ -64,7 +64,7 @@ function Meals() {
                   key={m}
                   defaultMeal={m}
                   trigger={
-                    <button className="w-14 h-16 rounded-xl bg-card border flex flex-col items-center justify-center gap-1 text-[10px]">
+                    <button className="w-14 h-16 rounded-xl bg-card border flex flex-col items-center justify-center gap-1 text-[10px] transition-colors hover:bg-leaf-soft hover:text-leaf hover:border-leaf">
                       <Icon className="h-5 w-5 text-leaf" />
                       {m}
                     </button>
