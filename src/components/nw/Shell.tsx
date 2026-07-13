@@ -4,9 +4,10 @@ import { useApp } from "@/state/AppState";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 import { StreakDialog } from "@/components/nw/StreakDialog";
+import { t } from "@/lib/i18n";
 
 export function NutriHeader({ showClose }: { showClose?: boolean }) {
-  const { streak, avatar, streakBrokenToday } = useApp();
+  const { streak, avatar, streakBrokenToday, language } = useApp();
   let flameColor = "text-orange-500 fill-orange-500";
   if (streakBrokenToday) flameColor = "text-muted-foreground fill-muted-foreground/40";
   else if (streak >= 100) flameColor = "text-green-500 fill-green-500";
@@ -27,7 +28,7 @@ export function NutriHeader({ showClose }: { showClose?: boolean }) {
             </span>
             <div className="leading-tight text-left">
               <div className={cn("text-sm font-semibold", streakBrokenToday ? "text-muted-foreground line-through" : "text-leaf")}>{streak}</div>
-              <div className={cn("text-xs -mt-0.5", streakBrokenToday ? "text-muted-foreground" : "text-leaf")}>Day Streak</div>
+              <div className={cn("text-xs -mt-0.5", streakBrokenToday ? "text-muted-foreground" : "text-leaf")}>{t(language, "Day Streak")}</div>
             </div>
           </button>
         }
@@ -57,10 +58,11 @@ export function NutriHeader({ showClose }: { showClose?: boolean }) {
 
 export function TopTabs() {
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const { language } = useApp();
   const tabs = [
-    { to: "/", label: "Daily Nutrition", icon: PieChartIcon },
-    { to: "/meals", label: "Daily Meal", icon: UtensilsCrossed },
-    { to: "/insights", label: "Nutritional Status", icon: Activity },
+    { to: "/", label: t(language, "Daily Nutrition"), icon: PieChartIcon },
+    { to: "/meals", label: t(language, "Daily Meal"), icon: UtensilsCrossed },
+    { to: "/insights", label: t(language, "Nutritional Status"), icon: Activity },
   ] as const;
   return (
     <div className="px-4">
@@ -89,13 +91,13 @@ export function TopTabs() {
 
 export function BottomNav() {
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const { avatar } = useApp();
+  const { avatar, language } = useApp();
   const items = [
-    { to: "/", icon: HomeIcon, label: "Home" },
-    { to: "/meals", icon: PlusCircle, label: "Add Meal" },
-    { to: "/meals", icon: UtensilsCrossed, label: "Daily Meal", highlight: true },
-    { to: "/insights", icon: Activity, label: "Status" },
-    { to: "/settings", icon: CircleUserRound, label: "Profile", profile: true },
+    { to: "/", icon: HomeIcon, label: t(language, "Home") },
+    { to: "/meals", icon: PlusCircle, label: t(language, "Add Meal") },
+    { to: "/meals", icon: UtensilsCrossed, label: t(language, "Daily Meal"), highlight: true },
+    { to: "/insights", icon: Activity, label: t(language, "Status") },
+    { to: "/settings", icon: CircleUserRound, label: t(language, "Profile"), profile: true },
   ] as const;
   return (
     <nav className="sticky bottom-0 z-30 mt-6 border-t bg-card px-3 py-2">
