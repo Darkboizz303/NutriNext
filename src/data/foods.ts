@@ -210,6 +210,38 @@ const VEG: FoodItem[] = [
   { id: "milkshake", name: "Milkshake", serving: "1 glass", calories: 350, protein: 8, carbs: 45, fat: 14, category: "veg", emoji: "🥤" },
   { id: "falooda", name: "Falooda", serving: "1 glass", calories: 400, protein: 7, carbs: 55, fat: 15, category: "veg", emoji: "🥤" },
   { id: "chikki", name: "Chikki", serving: "50g", calories: 250, protein: 7, carbs: 20, fat: 15, category: "veg", emoji: "🍬" },
+
+  // Beverages — tea & coffee (USDA / IFCT-referenced values)
+  { id: "masala-chai", name: "Masala Chai (with milk & sugar)", serving: "1 cup (180ml)", calories: 60, protein: 2, carbs: 8, fat: 2, category: "veg", emoji: "☕" },
+  { id: "milk-tea-nosugar", name: "Milk Tea (no sugar)", serving: "1 cup (180ml)", calories: 35, protein: 2, carbs: 3, fat: 1.5, category: "veg", emoji: "🍵" },
+  { id: "black-tea", name: "Black Tea (plain)", serving: "1 cup (240ml)", calories: 2, protein: 0, carbs: 0.5, fat: 0, category: "veg", emoji: "🍵" },
+  { id: "green-tea", name: "Green Tea", serving: "1 cup (240ml)", calories: 2, protein: 0, carbs: 0.5, fat: 0, category: "veg", tag: "Antioxidants", emoji: "🍵" },
+  { id: "lemon-tea", name: "Lemon Tea", serving: "1 cup (240ml)", calories: 25, protein: 0, carbs: 6, fat: 0, category: "veg", emoji: "🍋" },
+  { id: "ginger-tea", name: "Ginger Tea", serving: "1 cup (180ml)", calories: 50, protein: 1.5, carbs: 8, fat: 1.5, category: "veg", emoji: "🫚" },
+  { id: "filter-coffee", name: "South Indian Filter Coffee", serving: "1 cup (150ml)", calories: 90, protein: 3, carbs: 12, fat: 3, category: "veg", emoji: "☕" },
+  { id: "coffee-milk-sugar", name: "Coffee (milk + sugar)", serving: "1 cup (180ml)", calories: 80, protein: 2, carbs: 11, fat: 2.5, category: "veg", emoji: "☕" },
+  { id: "black-coffee", name: "Black Coffee (no sugar)", serving: "1 cup (240ml)", calories: 5, protein: 0.3, carbs: 0, fat: 0, category: "veg", emoji: "☕" },
+  { id: "cold-coffee", name: "Cold Coffee", serving: "1 glass (300ml)", calories: 220, protein: 6, carbs: 32, fat: 8, category: "veg", emoji: "🥤" },
+  { id: "cappuccino", name: "Cappuccino", serving: "1 cup (180ml)", calories: 110, protein: 6, carbs: 10, fat: 5, category: "veg", emoji: "☕" },
+
+  // Indian snacks (chivda, bhutta, dhokla, etc.)
+  { id: "bhutta", name: "Bhutta (Roasted Corn)", serving: "1 medium cob", calories: 130, protein: 4, carbs: 28, fat: 1.5, category: "veg", tag: "Fiber Rich", emoji: "🌽" },
+  { id: "boiled-corn", name: "Boiled Corn", serving: "1 cup", calories: 155, protein: 5, carbs: 34, fat: 2, category: "veg", emoji: "🌽" },
+  { id: "poha-chivda", name: "Poha Chivda", serving: "30g", calories: 140, protein: 3, carbs: 18, fat: 6, category: "veg", emoji: "🥣" },
+  { id: "corn-chivda", name: "Corn Chivda", serving: "30g", calories: 150, protein: 3, carbs: 17, fat: 8, category: "veg", emoji: "🌽" },
+  { id: "sev", name: "Sev", serving: "30g", calories: 165, protein: 5, carbs: 12, fat: 12, category: "veg", emoji: "🍜" },
+  { id: "chakli", name: "Chakli", serving: "2 pieces", calories: 180, protein: 3, carbs: 18, fat: 11, category: "veg", emoji: "🥨" },
+  { id: "mathri", name: "Mathri", serving: "2 pieces", calories: 160, protein: 3, carbs: 18, fat: 9, category: "veg", emoji: "🥠" },
+  { id: "khakhra", name: "Khakhra", serving: "1 piece", calories: 90, protein: 3, carbs: 15, fat: 2, category: "veg", tag: "Baked", emoji: "🫓" },
+  { id: "dhokla", name: "Dhokla", serving: "2 pieces", calories: 150, protein: 5, carbs: 22, fat: 4, category: "veg", tag: "Steamed", emoji: "🟨" },
+  { id: "khandvi", name: "Khandvi", serving: "4 rolls", calories: 140, protein: 5, carbs: 15, fat: 6, category: "veg", emoji: "🌀" },
+  { id: "fafda", name: "Fafda", serving: "30g", calories: 180, protein: 5, carbs: 15, fat: 11, category: "veg", emoji: "🍟" },
+  { id: "handvo", name: "Handvo", serving: "1 slice", calories: 190, protein: 6, carbs: 25, fat: 7, category: "veg", emoji: "🍞" },
+  { id: "murmura", name: "Murmura (Puffed Rice)", serving: "1 cup", calories: 55, protein: 1, carbs: 12, fat: 0.1, category: "veg", emoji: "🍚" },
+  { id: "bhadang", name: "Bhadang", serving: "30g", calories: 130, protein: 3, carbs: 20, fat: 5, category: "veg", emoji: "🥣" },
+  { id: "roasted-chana", name: "Roasted Chana", serving: "30g", calories: 120, protein: 6, carbs: 18, fat: 2, category: "veg", tag: "High Protein", emoji: "🫘" },
+  { id: "moong-chivda", name: "Moong Dal Chivda", serving: "30g", calories: 145, protein: 6, carbs: 15, fat: 7, category: "veg", emoji: "🌱" },
+  { id: "banana-chips", name: "Banana Chips", serving: "30g", calories: 165, protein: 0.5, carbs: 18, fat: 10, category: "veg", emoji: "🍌" },
 ];
 
 // ---- Egg dishes (eggetarian) ----
@@ -310,68 +342,68 @@ function isHealthyPick(f: FoodItem): boolean {
   return true;
 }
 
+// Deterministic daily rotation seed so picks vary day-to-day but stay stable within a day.
+function todaySeed(): number {
+  const d = new Date();
+  return d.getFullYear() * 372 + (d.getMonth() + 1) * 31 + d.getDate();
+}
+
+function rotate<T>(arr: T[], seed: number): T[] {
+  if (arr.length <= 1) return arr;
+  const start = seed % arr.length;
+  return [...arr.slice(start), ...arr.slice(0, start)];
+}
+
 export function getRecommendations(diet: Diet, totals: Totals, targets: Targets): string[] {
   const pool = foodsForDiet(diet).filter(isHealthyPick);
-  const proteinShort = totals.protein < targets.protein * 0.8;
-  const carbsShort = totals.carbs < targets.carbs * 0.7;
-  const calorieShort = totals.calories < targets.calories * 0.6;
-  const fatShort = totals.fat < targets.fat * 0.6;
+  const seed = todaySeed();
+
+  const proteinGap = targets.protein - totals.protein;
+  const carbsGap = targets.carbs - totals.carbs;
+  const fatGap = targets.fat - totals.fat;
+  const calorieGap = targets.calories - totals.calories;
+
+  const proteinShort = proteinGap > targets.protein * 0.2;
+  const carbsShort = carbsGap > targets.carbs * 0.3;
+  const calorieShort = calorieGap > targets.calories * 0.4;
+  const fatShort = fatGap > targets.fat * 0.4;
 
   const picks: FoodItem[] = [];
   const seen = new Set<string>();
   const add = (items: FoodItem[], n: number) => {
     let taken = 0;
-    for (const f of items) {
+    for (const f of rotate(items, seed)) {
       if (picks.length >= 5 || taken >= n) break;
       if (seen.has(f.id)) continue;
       picks.push(f); seen.add(f.id); taken++;
     }
   };
 
+  // Only recommend to fix an actual deficiency. If nothing is short, return nothing —
+  // we don't push food the user doesn't need.
   if (proteinShort) {
-    // Best protein-per-calorie wins → chicken breast / tuna / egg whites / greek yogurt before paneer.
     const byProteinDensity = [...pool]
       .filter((f) => f.protein >= 8)
       .sort((a, b) => (b.protein / Math.max(b.calories, 1)) - (a.protein / Math.max(a.calories, 1)));
     add(byProteinDensity, 3);
   }
-
   if (calorieShort) {
     const calorieDense = [...pool]
-      .filter((f) => f.calories >= 180 && f.protein >= 6)
+      .filter((f) => f.calories >= 180 && f.protein >= 5)
       .sort((a, b) => b.calories - a.calories);
     add(calorieDense, 2);
   }
-
   if (carbsShort) {
     const carbRich = [...pool]
       .filter((f) => f.carbs >= 25 && f.protein >= 3)
       .sort((a, b) => b.carbs - a.carbs);
-    add(carbRich, 1);
+    add(carbRich, 2);
   }
-
   if (fatShort) {
     const healthyFats = [...pool]
-      .filter((f) => /almond|walnut|peanut|salmon|egg|curd|yogurt|paneer|tuna/i.test(f.name))
+      .filter((f) => /almond|walnut|peanut|salmon|egg|curd|yogurt|paneer|tuna|ghee/i.test(f.name))
       .sort((a, b) => b.fat - a.fat);
     add(healthyFats, 1);
-  }
-
-  // Sensible healthy defaults from the allowed pool.
-  const defaults = [
-    "chicken-breast", "tuna", "grilled-salmon", "egg-white", "boiled-egg",
-    "greek-yogurt", "moong-dal", "sprouted-moong", "curd", "palak-sabzi",
-    "soy-chunks-curry", "oats", "guava", "almonds", "chapati-2",
-  ];
-  for (const id of defaults) {
-    if (picks.length >= 5) break;
-    const f = pool.find((x) => x.id === id);
-    if (f && !seen.has(f.id)) { picks.push(f); seen.add(f.id); }
-  }
-
-  for (const f of pool) {
-    if (picks.length >= 5) break;
-    if (!seen.has(f.id)) { picks.push(f); seen.add(f.id); }
   }
 
   return picks.slice(0, 5).map((f) => f.id);

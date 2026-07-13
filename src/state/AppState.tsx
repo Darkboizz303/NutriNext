@@ -38,6 +38,7 @@ type State = {
   avatar: string | null;
   background: string | null;
   cheatDates: string[]; // yyyy-mm-dd marked as cheat days (1/month)
+  language: "English" | "Hindi";
 };
 
 const KEY = "nutriwise.v1";
@@ -54,6 +55,7 @@ const defaultState: State = {
   avatar: null,
   background: null,
   cheatDates: [],
+  language: "English",
 };
 
 function load(): State {
@@ -82,6 +84,7 @@ type Ctx = State & {
   setBackground: (dataUrl: string | null) => void;
   updateUser: (patch: Partial<UserProfile>) => void;
   useCheatDay: () => void;
+  setLanguage: (l: "English" | "Hindi") => void;
   // derived
   calorieTarget: number;
   proteinTarget: number;
@@ -299,6 +302,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         if (p.cheatDates.some((d) => d.startsWith(mp))) return p; // already used this month
         return { ...p, cheatDates: [...p.cheatDates, today_] };
       }),
+    setLanguage: (language) => update({ language }),
     calorieTarget,
     proteinTarget,
     carbsTarget,

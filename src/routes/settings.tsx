@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useApp, type Diet } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { Switch } from "@/components/ui/switch";
-import { Leaf, Drumstick, Sprout, Egg, Target, Ruler, Sun, Bell, User, Shield, Info, LogOut, ChevronRight, Check, Camera, Image as ImageIcon, Pencil, X } from "lucide-react";
+import { Leaf, Drumstick, Sprout, Egg, Target, Ruler, Sun, Bell, User, Info, LogOut, ChevronRight, Check, Camera, Image as ImageIcon, Pencil, X, Languages } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -193,6 +193,7 @@ function SettingsPage() {
         <Row icon={Ruler} title="Units" sub="Choose your preferred units" value={app.units === "Metric" ? "Metric (kg, cm)" : "Imperial (lb, in)"} onClick={() => app.setUnits(app.units === "Metric" ? "Imperial" : "Metric")} />
         <Row icon={Sun} title="Theme" sub="Choose app appearance" value={app.darkMode ? "Dark Mode" : "Light Mode"} onClick={app.toggleDark} />
         <Row icon={Bell} title="Notifications" sub="Manage reminders and alerts" right={<Switch checked={app.notifications} onCheckedChange={app.toggleNotifications} />} />
+        <Row icon={Languages} title="Language" sub="Choose app language" value={app.language === "Hindi" ? "हिन्दी" : "English"} onClick={() => app.setLanguage(app.language === "Hindi" ? "English" : "Hindi")} />
         <Row icon={User} title="Profile" sub="Manage your personal details" onClick={() => nav({ to: "/onboarding" })} />
         <Row icon={Info} title="About NutriNext" sub="App version and info" onClick={() => nav({ to: "/about" })} />
       </section>

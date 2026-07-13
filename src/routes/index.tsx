@@ -178,14 +178,14 @@ function Home() {
         </div>
       </section>
 
-      {/* Recommended — hidden on cheat day so user can enjoy without nudges */}
-      {!app.isCheatToday && (
+      {/* Recommended — hidden on cheat day or when the user has no deficiencies */}
+      {!app.isCheatToday && recommendedIds.length > 0 && (
       <section className="relative rounded-2xl bg-gradient-to-br from-leaf-soft to-leaf-soft/40 p-4 ring-2 ring-leaf/40 shadow-lg shadow-leaf/10">
         <span className="absolute -top-2 left-4 inline-flex items-center gap-1 rounded-full bg-leaf text-primary-foreground text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 shadow">
           <Sparkles className="h-3 w-3" /> For You
         </span>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-xs font-bold tracking-wider text-leaf">RECOMMENDED FOR YOU</h2>
+          <h2 className="text-xs font-bold tracking-wider text-leaf">FILL YOUR DEFICIENCIES</h2>
           <Dialog>
             <DialogTrigger asChild>
               <button className="text-xs text-leaf font-semibold flex items-center gap-0.5 active:scale-95 transition">See All <ChevronRight className="h-3 w-3" /></button>
@@ -195,7 +195,7 @@ function Home() {
                 <DialogTitle className="flex items-center gap-2 text-leaf">
                   <Sparkles className="h-4 w-4" /> Recommended for You
                 </DialogTitle>
-                <DialogDescription>Healthy picks tailored to your goals — full nutrition details.</DialogDescription>
+                <DialogDescription>Picks chosen to close today's nutrient gaps — nothing extra.</DialogDescription>
               </DialogHeader>
               <div className="space-y-3 mt-2">
                 {recommendedIds.map((id: string) => {
@@ -248,6 +248,17 @@ function Home() {
         </div>
       </section>
       )}
+
+      {!app.isCheatToday && recommendedIds.length === 0 && app.todayLogs.length > 0 && (
+        <section className="rounded-2xl border border-leaf/30 bg-leaf-soft/30 p-4 flex items-center gap-3">
+          <div className="h-10 w-10 rounded-xl bg-leaf/20 flex items-center justify-center"><Check className="h-5 w-5 text-leaf" /></div>
+          <div className="flex-1 min-w-0">
+            <div className="text-sm font-bold text-leaf">You're on track</div>
+            <div className="text-[11px] text-muted-foreground">No deficiencies right now — we won't push extra food you don't need.</div>
+          </div>
+        </section>
+      )}
+
 
 
       {/* Foods eaten today */}
