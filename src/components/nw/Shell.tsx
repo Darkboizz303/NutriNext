@@ -94,7 +94,6 @@ export function BottomNav() {
   const { avatar, language } = useApp();
   const items = [
     { to: "/", icon: HomeIcon, label: t(language, "Home") },
-    { to: "/meals", icon: PlusCircle, label: t(language, "Add Meal") },
     { to: "/meals", icon: UtensilsCrossed, label: t(language, "Daily Meal"), highlight: true },
     { to: "/insights", icon: Activity, label: t(language, "Status") },
     { to: "/settings", icon: CircleUserRound, label: t(language, "Profile"), profile: true },
