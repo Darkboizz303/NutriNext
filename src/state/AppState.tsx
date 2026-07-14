@@ -119,6 +119,32 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     if (!hydrated) return;
     localStorage.setItem(KEY, JSON.stringify(s));
     document.documentElement.classList.toggle("dark", s.darkMode);
+
+    // Diet-based accent theming — overrides the "leaf" tokens used throughout the UI.
+    const root = document.documentElement;
+    const themes: Record<Diet, { leaf: string; leafSoft: string; leafSoftDark: string } | null> = {
+      Vegetarian: null, // default green from styles.css
+      "Non Vegetarian": {
+        leaf: "oklch(0.62 0.22 30)",       // orange-red
+        leafSoft: "oklch(0.95 0.05 35)",
+        leafSoftDark: "oklch(0.35 0.12 30)",
+      },
+      Vegan: {
+        leaf: "oklch(0.58 0.16 245)",      // blue
+        leafSoft: "oklch(0.95 0.04 240)",
+        leafSoftDark: "oklch(0.32 0.09 245)",
+      },
+      Eggetarian: null,
+    };
+    const theme = themes[s.diet];
+    const props = ["--leaf", "--leaf-soft", "--primary", "--ring"];
+    props.forEach((p) => root.style.removeProperty(p));
+    if (theme) {
+      root.style.setProperty("--leaf", theme.leaf);
+      root.style.setProperty("--leaf-soft", s.darkMode ? theme.leafSoftDark : theme.leafSoft);
+      root.style.setProperty("--primary", theme.leaf);
+      root.style.setProperty("--ring", theme.leaf);
+    }
   }, [s, hydrated]);
 
   const update = (patch: Partial<State> | ((p: State) => State)) =>
