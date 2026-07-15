@@ -92,7 +92,7 @@ function Meals() {
       </section>
 
       <section className="rounded-2xl bg-leaf-soft/60 p-3 flex items-center gap-3 text-xs">
-        <Stat icon={Flame} label="Today's Total" value={`${Math.round(app.totals.calories)} kcal`} color="var(--calorie)" />
+        <Stat icon={Flame} label={`Today's Total / ${app.calorieTarget} kcal`} value={`${Math.round(app.totals.calories)} kcal`} color="var(--calorie)" bar={app.totals.calories / app.calorieTarget} />
         <Sep />
         <Stat icon={Beef} label="Protein" value={`${Math.round(app.totals.protein)} g / ${app.proteinTarget} g`} color="var(--protein)" bar={app.totals.protein / app.proteinTarget} />
         <Sep />
