@@ -15,6 +15,7 @@ const TIPS = [
   "Protein overages never break your streak, so don't stress an extra egg.",
   "Small deficits beat crash diets — we cap goals at a safe ~500 kcal/day change.",
   "You can log water from the Add Meal menu — pick a glass or a full bottle.",
+  "Don't forget to log the number of chapatis you ate — each one adds up (try Half, 1, 2, or 3 pieces).",
   "Don't add random foods just to boost your score — you're only fooling yourself.",
 ];
 
