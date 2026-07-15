@@ -157,7 +157,8 @@ function Home() {
           <div className="text-sm font-bold text-blue-700 dark:text-blue-300">{app.water} / {app.waterTarget} glasses</div>
         </div>
 
-        {/* Deficiencies */}
+        {/* Deficiencies — hidden on cheat day */}
+        {!app.isCheatToday && (
         <div className="mt-5 border-t pt-4">
           <h3 className="text-xs font-bold tracking-wider text-red-500 mb-3">DEFICIENCIES TODAY</h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -176,6 +177,7 @@ function Home() {
             Tip: Include more protein rich foods and get some sunlight for Vitamin D.
           </p>
         </div>
+        )}
       </section>
 
       {/* Recommended — hidden on cheat day or when the user has no deficiencies */}

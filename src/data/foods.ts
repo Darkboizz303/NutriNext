@@ -145,8 +145,10 @@ const VEG: FoodItem[] = [
   { id: "coconut-water", name: "Coconut Water", serving: "1 glass", calories: 45, protein: 1, carbs: 9, fat: 0, category: "veg", emoji: "🥥" },
 
   // Rotis
+  { id: "chapati-half", name: "Chapati (Half)", serving: "½ medium", calories: 60, protein: 1.75, carbs: 11, fat: 1, category: "veg", emoji: "🫓" },
   { id: "chapati", name: "Chapati (Whole Wheat)", serving: "1 medium", calories: 120, protein: 3.5, carbs: 22, fat: 2, category: "veg", emoji: "🫓" },
   { id: "chapati-2", name: "Chapati (2 pieces)", serving: "2 medium", calories: 240, protein: 7, carbs: 44, fat: 4, category: "veg", emoji: "🫓" },
+  { id: "chapati-3", name: "Chapati (3 pieces)", serving: "3 medium", calories: 360, protein: 10.5, carbs: 66, fat: 6, category: "veg", emoji: "🫓" },
   { id: "phulka", name: "Phulka", serving: "1 medium", calories: 100, protein: 3, carbs: 20, fat: 1, category: "veg", emoji: "🫓" },
   { id: "tandoori-roti", name: "Tandoori Roti", serving: "1 medium", calories: 140, protein: 4, carbs: 28, fat: 1, category: "veg", emoji: "🫓" },
   { id: "bajra-bhakri", name: "Bajra Bhakri", serving: "1 medium", calories: 170, protein: 5, carbs: 32, fat: 2, category: "veg", emoji: "🫓" },
