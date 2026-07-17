@@ -315,13 +315,16 @@ function Home() {
         <div className="grid grid-cols-7 gap-1">
           {scoreBreakdown.parts.map((p) => {
             const pct = Math.round((p.score / p.max) * 100);
+            const unit = p.key === "Calories" ? "" : p.key === "Water" ? "g" : p.key === "Micros" ? "" : "g";
+            const shownConsumed = Math.round(p.consumed);
+            const shownReq = Math.round(p.required);
             return (
-              <div key={p.key} className="text-center" title={`${p.key}: ${p.score.toFixed(1)} / ${p.max} (intake ${(p.ratio * 100).toFixed(0)}%)`}>
+              <div key={p.key} className="text-center" title={`${p.key}: ${shownConsumed}${unit} of ${shownReq}${unit} (${(p.ratio * 100).toFixed(0)}%) — score ${p.score.toFixed(1)}/${p.max}`}>
                 <div className="h-12 w-full rounded bg-muted/50 relative overflow-hidden flex items-end">
                   <div className="w-full" style={{ height: `${pct}%`, backgroundColor: scoreBreakdown.rating.color, transition: "height 300ms" }} />
                 </div>
                 <div className="text-[9px] mt-1 font-medium truncate">{p.key}</div>
-                <div className="text-[9px] text-muted-foreground">{Math.round(p.score)}/{p.max}</div>
+                <div className="text-[9px] text-muted-foreground">{shownConsumed}/{shownReq}{unit}</div>
               </div>
             );
           })}
