@@ -20,7 +20,7 @@ const TIPS = [
 ];
 
 export function OnboardingForm() {
-  const { saveUser, user } = useApp();
+  const { saveUser, user, diet: currentDiet, setDiet } = useApp();
   const nav = useNavigate();
   const isEditing = !!user;
   const [name, setName] = useState(user?.name ?? "");
@@ -30,6 +30,7 @@ export function OnboardingForm() {
   const [weight, setWeight] = useState(String(user?.weight ?? 65));
   const [activity, setActivity] = useState<Activity>(user?.activityLevel ?? "Moderately Active");
   const [goal, setGoal] = useState<Goal>(user?.goal ?? "Maintain Weight");
+  const [diet, setDietLocal] = useState<Diet>(currentDiet);
   const [tipIdx, setTipIdx] = useState(0);
 
   useEffect(() => {
@@ -45,6 +46,7 @@ export function OnboardingForm() {
       height: parseFloat(height), weight: parseFloat(weight),
       activityLevel: activity, goal,
     });
+    setDiet(diet);
     if (isEditing) {
       toast.success("Profile updated");
       nav({ to: "/settings" });
