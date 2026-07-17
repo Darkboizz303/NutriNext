@@ -13,7 +13,7 @@ export type ScoreInputs = {
 
 export type ScoreBreakdown = {
   total: number;
-  parts: { key: string; score: number; max: number; ratio: number }[];
+  parts: { key: string; score: number; max: number; ratio: number; consumed: number; required: number }[];
   rating: { label: string; emoji: string; color: string };
 };
 
