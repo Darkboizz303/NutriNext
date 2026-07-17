@@ -13,7 +13,7 @@ export type ScoreInputs = {
 
 export type ScoreBreakdown = {
   total: number;
-  parts: { key: string; score: number; max: number; ratio: number }[];
+  parts: { key: string; score: number; max: number; ratio: number; consumed: number; required: number }[];
   rating: { label: string; emoji: string; color: string };
 };
 
@@ -44,13 +44,13 @@ function caloriesScore(weight: number, ratio: number): number {
 export function computeScore(i: ScoreInputs): ScoreBreakdown {
   const safe = (n: number, d: number) => (d > 0 ? n / d : 0);
   const parts = [
-    { key: "Calories", max: 30, ratio: safe(i.calories.consumed, i.calories.required), score: 0 },
-    { key: "Protein",  max: 20, ratio: safe(i.protein.consumed, i.protein.required),   score: 0 },
-    { key: "Carbs",    max: 15, ratio: safe(i.carbs.consumed, i.carbs.required),       score: 0 },
-    { key: "Fat",      max: 15, ratio: safe(i.fat.consumed, i.fat.required),           score: 0 },
-    { key: "Fiber",    max: 10, ratio: safe(i.fiber.consumed, i.fiber.required),       score: 0 },
-    { key: "Water",    max: 5,  ratio: safe(i.water.consumed, i.water.required),       score: 0 },
-    { key: "Micros",   max: 5,  ratio: safe(i.micronutrients.consumed, i.micronutrients.required), score: 0 },
+    { key: "Calories", max: 30, ratio: safe(i.calories.consumed, i.calories.required), score: 0, consumed: i.calories.consumed, required: i.calories.required },
+    { key: "Protein",  max: 20, ratio: safe(i.protein.consumed, i.protein.required),   score: 0, consumed: i.protein.consumed,  required: i.protein.required },
+    { key: "Carbs",    max: 15, ratio: safe(i.carbs.consumed, i.carbs.required),       score: 0, consumed: i.carbs.consumed,    required: i.carbs.required },
+    { key: "Fat",      max: 15, ratio: safe(i.fat.consumed, i.fat.required),           score: 0, consumed: i.fat.consumed,      required: i.fat.required },
+    { key: "Fiber",    max: 10, ratio: safe(i.fiber.consumed, i.fiber.required),       score: 0, consumed: i.fiber.consumed,    required: i.fiber.required },
+    { key: "Water",    max: 5,  ratio: safe(i.water.consumed, i.water.required),       score: 0, consumed: i.water.consumed,    required: i.water.required },
+    { key: "Micros",   max: 5,  ratio: safe(i.micronutrients.consumed, i.micronutrients.required), score: 0, consumed: i.micronutrients.consumed, required: i.micronutrients.required },
   ];
   for (const p of parts) {
     p.score = p.key === "Calories" ? caloriesScore(p.max, p.ratio) : standardScore(p.max, p.ratio);

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { useApp, type Activity, type Gender, type Goal } from "@/state/AppState";
+import { useApp, type Activity, type Gender, type Goal, type Diet } from "@/state/AppState";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,7 +20,7 @@ const TIPS = [
 ];
 
 export function OnboardingForm() {
-  const { saveUser, user } = useApp();
+  const { saveUser, user, diet: currentDiet, setDiet } = useApp();
   const nav = useNavigate();
   const isEditing = !!user;
   const [name, setName] = useState(user?.name ?? "");
@@ -30,6 +30,7 @@ export function OnboardingForm() {
   const [weight, setWeight] = useState(String(user?.weight ?? 65));
   const [activity, setActivity] = useState<Activity>(user?.activityLevel ?? "Moderately Active");
   const [goal, setGoal] = useState<Goal>(user?.goal ?? "Maintain Weight");
+  const [diet, setDietLocal] = useState<Diet>(currentDiet);
   const [tipIdx, setTipIdx] = useState(0);
 
   useEffect(() => {
@@ -45,6 +46,7 @@ export function OnboardingForm() {
       height: parseFloat(height), weight: parseFloat(weight),
       activityLevel: activity, goal,
     });
+    setDiet(diet);
     if (isEditing) {
       toast.success("Profile updated");
       nav({ to: "/settings" });
@@ -97,6 +99,16 @@ export function OnboardingForm() {
               <SelectContent>
                 {(["Maintain Weight", "Lose Weight", "Gain Weight"] as Goal[]).map((g) => (
                   <SelectItem key={g} value={g}>{g}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="Diet Preference">
+            <Select value={diet} onValueChange={(v) => setDietLocal(v as Diet)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {(["Vegetarian", "Non Vegetarian", "Vegan", "Eggetarian"] as Diet[]).map((d) => (
+                  <SelectItem key={d} value={d}>{d}</SelectItem>
                 ))}
               </SelectContent>
             </Select>

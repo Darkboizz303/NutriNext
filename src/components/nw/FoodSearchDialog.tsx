@@ -6,7 +6,7 @@ import { useApp, type MealType } from "@/state/AppState";
 import { Plus, Search, Droplet, Star, Utensils } from "lucide-react";
 import { toast } from "sonner";
 import type { ReactNode } from "react";
-import { t, foodName } from "@/lib/i18n";
+import { t, foodName, foodDisplayName, foodMatches } from "@/lib/i18n";
 
 const WATER_OPTIONS: { id: string; label: string; glasses: number; emoji: string }[] = [
   { id: "w-glass", label: "1 Glass (250 ml)", glasses: 1, emoji: "🥛" },
@@ -52,12 +52,7 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
   }, [meal, available]);
 
   const filtered = q
-    ? available.filter((f) => {
-        const en = f.name.toLowerCase();
-        const hi = foodName(language, f.name).toLowerCase();
-        const query = q.toLowerCase();
-        return en.includes(query) || hi.includes(query);
-      })
+    ? available.filter((f) => foodMatches(f.name, q))
     : [];
 
   const meals: MealType[] = ["Breakfast", "Lunch", "Evening", "Dinner"];
@@ -75,7 +70,7 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
       <div className="flex items-center gap-3">
         <div className="h-9 w-9 rounded-lg bg-leaf-soft flex items-center justify-center text-lg">{f.emoji ?? "🍽️"}</div>
         <div>
-          <div className="text-sm font-medium">{foodName(language, f.name)}</div>
+          <div className="text-sm font-medium">{foodDisplayName(language, f.name)}</div>
           <div className="text-xs text-muted-foreground">{f.serving} • {f.calories} kcal</div>
         </div>
       </div>

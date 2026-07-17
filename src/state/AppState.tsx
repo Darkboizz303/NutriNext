@@ -236,8 +236,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     const tot = dailyTotals.get(date);
     if (!tot) return false;
     return (
-      tot.calories > calorieTarget + 200 ||
-      tot.carbs > carbsTarget + 150 ||
+      tot.calories > calorieTarget + 1000 ||
+      tot.carbs > carbsTarget + 250 ||
       tot.fat > fatTarget + 50
     );
     // Note: protein overage never breaks the streak.
