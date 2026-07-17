@@ -381,6 +381,77 @@ const FOOD_HINDI: Record<string, string> = {
   "Tuna (Canned)": "टूना (डिब्बाबंद)",
 };
 
+// English aliases — for foods commonly known by BOTH a Hindi and English name.
+// Displayed as "Primary / Alias" in English mode; both are searchable.
+// Leave universal names (Milk, Tea, Coffee, Rice, Paneer, Chapati…) alone.
+const FOOD_ALIAS_EN: Record<string, string> = {
+  "Lauki Sabzi": "Bottle Gourd",
+  "Karela Sabzi": "Bitter Gourd",
+  "Tori Sabzi": "Ridge Gourd",
+  "Tindora Sabzi": "Ivy Gourd",
+  "Parwal Sabzi": "Pointed Gourd",
+  "Kaddu Sabzi": "Pumpkin",
+  "Bhindi Sabzi": "Okra / Ladyfinger",
+  "Baingan Sabzi": "Eggplant",
+  "Baingan Bharta": "Roasted Eggplant Mash",
+  "Gobi Sabzi": "Cauliflower",
+  "Aloo Gobi": "Potato-Cauliflower",
+  "Aloo Matar": "Potato-Peas",
+  "Palak Sabzi": "Spinach",
+  "Palak Paneer": "Spinach & Cottage Cheese",
+  "Methi Sabzi": "Fenugreek Leaves",
+  "Methi Paratha": "Fenugreek Flatbread",
+  "Aloo Sabzi": "Potato Curry",
+  "Aloo Paratha": "Potato Stuffed Flatbread",
+  "Chana Dal": "Split Chickpea Lentil",
+  "Toor Dal": "Split Pigeon Pea Lentil",
+  "Moong Dal": "Split Green Gram Lentil",
+  "Masoor Dal": "Red Lentil",
+  "Urad Dal": "Black Gram Lentil",
+  "Rajma": "Kidney Beans",
+  "Kala Chana": "Black Chickpeas",
+  "Kabuli Chana": "White Chickpeas",
+  "Chole Masala": "Chickpea Curry",
+  "Sprouted Moong": "Sprouted Green Gram",
+  "Sprouted Chana": "Sprouted Chickpeas",
+  "Whole Green Moong": "Whole Green Gram",
+  "Whole Masoor": "Whole Red Lentil",
+  "Dal Makhani": "Black Lentil Curry",
+  "Besan Chilla": "Chickpea Flour Pancake",
+  "Sattu Drink": "Roasted Gram Flour Drink",
+  "Curd (Dahi)": "Yogurt",
+  "Buttermilk (Chaas)": "Buttermilk",
+  "Lassi (Sweet)": "Sweet Yogurt Drink",
+  "Ghee": "Clarified Butter",
+  "Poha": "Flattened Rice",
+  "Upma": "Semolina Porridge",
+  "Khichdi": "Rice-Lentil Porridge",
+  "Bhutta (Roasted Corn)": "Corn on the Cob",
+  "Murmura (Puffed Rice)": "Puffed Rice",
+  "Roasted Chana": "Roasted Chickpeas",
+  "Peanuts Roasted": "Roasted Peanuts",
+  "Makhana Roasted": "Roasted Fox Nuts",
+  "Bajra Bhakri": "Pearl Millet Flatbread",
+  "Jowar Bhakri": "Sorghum Flatbread",
+  "Nachni (Ragi) Bhakri": "Finger Millet Flatbread",
+  "Makki di Roti": "Corn Flatbread",
+  "Sarson da Saag": "Mustard Greens",
+  "Phulka": "Puffed Roti",
+  "Tandoori Roti": "Clay Oven Flatbread",
+  "Puri": "Fried Puffed Bread",
+  "Thepla": "Spiced Flatbread",
+  "Pithla (Besan Curry)": "Chickpea Flour Curry",
+  "Shev Bhaji": "Sev Curry",
+  "Gawar Sabzi": "Cluster Beans",
+  "Drumstick Sabzi": "Moringa",
+  "White Peas (Safed Vatana)": "White Peas",
+  "Rohu Fish Curry": "Rohu Fish Curry",
+  "Sweet Lime (Mosambi)": "Sweet Lime",
+  "Sapota (Chikoo)": "Sapota",
+  "Custard Apple (Sitaphal)": "Custard Apple",
+  "Sarson ka Saag": "Mustard Greens",
+};
+
 export function t(lang: Lang, key: string): string {
   if (lang !== "Hindi") return key;
   return UI_HINDI[key] ?? key;
@@ -389,4 +460,26 @@ export function t(lang: Lang, key: string): string {
 export function foodName(lang: Lang, englishName: string): string {
   if (lang !== "Hindi") return englishName;
   return FOOD_HINDI[englishName] ?? englishName;
+}
+
+// Display name used in food lists. In English, appends the alt name when
+// the food is commonly known by another term (e.g. "Lauki Sabzi / Bottle Gourd").
+// In Hindi, returns the pure Hindi translation.
+export function foodDisplayName(lang: Lang, englishName: string): string {
+  if (lang === "Hindi") return FOOD_HINDI[englishName] ?? englishName;
+  const alt = FOOD_ALIAS_EN[englishName];
+  return alt ? `${englishName} / ${alt}` : englishName;
+}
+
+// Match a query against a food name in either language plus its English alias.
+export function foodMatches(englishName: string, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  const hi = (FOOD_HINDI[englishName] ?? "").toLowerCase();
+  const alt = (FOOD_ALIAS_EN[englishName] ?? "").toLowerCase();
+  return (
+    englishName.toLowerCase().includes(q) ||
+    hi.includes(q) ||
+    alt.includes(q)
+  );
 }
