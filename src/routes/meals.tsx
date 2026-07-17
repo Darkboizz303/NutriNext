@@ -22,15 +22,22 @@ const MEAL_ICONS: Record<MealType, any> = {
   Dinner: Moon,
 };
 
+type MealFilter = MealType | "All";
+
 function Meals() {
   const app = useApp();
   if (!app.user) return <OnboardingForm />;
   const [q, setQ] = useState("");
+  const [mealFilter, setMealFilter] = useState<MealFilter>("All");
 
   const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   const yLogs = app.logs.filter((l) => l.date === yesterday).map((l) => ({ ...l, food: FOODS.find((f) => f.id === l.foodId)! })).filter((l) => l.food);
 
-  const filteredToday = app.todayLogs.filter((l) => !q || l.food.name.toLowerCase().includes(q.toLowerCase()));
+  const passesFilter = (l: any) => (mealFilter === "All" || l.meal === mealFilter) && (!q || l.food.name.toLowerCase().includes(q.toLowerCase()));
+  const filteredToday = app.todayLogs.filter(passesFilter);
+  const filteredYesterday = yLogs.filter(passesFilter);
+
+  const filters: MealFilter[] = ["All", "Breakfast", "Lunch", "Evening", "Dinner"];
 
   return (
     <PhoneFrame>
@@ -40,9 +47,28 @@ function Meals() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search for a food or meal (e.g., Oats, Dal, Banana)" className="pl-9 rounded-xl bg-card border-0" />
           </div>
-          <button className="h-10 w-10 rounded-xl bg-card border flex items-center justify-center">
-            <SlidersHorizontal className="h-4 w-4 text-muted-foreground" />
+          <button
+            onClick={() => {
+              const idx = filters.indexOf(mealFilter);
+              setMealFilter(filters[(idx + 1) % filters.length]);
+            }}
+            className={`h-10 px-3 rounded-xl border flex items-center gap-1.5 text-xs font-medium ${mealFilter === "All" ? "bg-card text-muted-foreground" : "bg-leaf text-primary-foreground border-leaf"}`}
+            title="Cycle meal filter"
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            {mealFilter}
           </button>
+        </div>
+        <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1">
+          {filters.map((f) => (
+            <button
+              key={f}
+              onClick={() => setMealFilter(f)}
+              className={`shrink-0 px-3 py-1 rounded-full text-[11px] border transition-colors ${mealFilter === f ? "bg-leaf text-primary-foreground border-leaf" : "bg-card text-muted-foreground hover:bg-leaf-soft"}`}
+            >
+              {f}
+            </button>
+          ))}
         </div>
         <div className="flex gap-2">
           <FoodSearchDialog
@@ -83,10 +109,10 @@ function Meals() {
         </div>
 
         <MealGroup title="Today" items={filteredToday} />
-        {yLogs.length > 0 && <MealGroup title="Yesterday" items={yLogs} />}
-        {filteredToday.length === 0 && yLogs.length === 0 && (
+        {filteredYesterday.length > 0 && <MealGroup title="Yesterday" items={filteredYesterday} />}
+        {filteredToday.length === 0 && filteredYesterday.length === 0 && (
           <div className="text-center text-sm text-muted-foreground py-8 border rounded-2xl">
-            Nothing logged yet. Tap "Add a Meal" to start tracking.
+            Nothing logged{mealFilter !== "All" ? ` for ${mealFilter}` : ""} yet. Tap "Add a Meal" to start tracking.
           </div>
         )}
       </section>
