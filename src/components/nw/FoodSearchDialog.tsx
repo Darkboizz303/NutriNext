@@ -6,7 +6,7 @@ import { useApp, type MealType } from "@/state/AppState";
 import { Plus, Search, Droplet, Star, Utensils } from "lucide-react";
 import { toast } from "sonner";
 import type { ReactNode } from "react";
-import { t, foodName } from "@/lib/i18n";
+import { t, foodName, foodDisplayName, foodMatches } from "@/lib/i18n";
 
 const WATER_OPTIONS: { id: string; label: string; glasses: number; emoji: string }[] = [
   { id: "w-glass", label: "1 Glass (250 ml)", glasses: 1, emoji: "🥛" },
