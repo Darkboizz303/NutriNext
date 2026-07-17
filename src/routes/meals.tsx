@@ -160,7 +160,7 @@ function MealGroup({ title, items }: { title: string; items: any[] }) {
           <div className="h-16 w-16 rounded-xl bg-leaf-soft flex items-center justify-center text-3xl">{l.food.emoji}</div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <div className="font-semibold text-sm">{l.food.name}</div>
+              <div className="font-semibold text-sm">{foodDisplayName(language, l.food.name)}</div>
               <span className="text-[10px] px-2 py-0.5 rounded-full bg-leaf-soft text-leaf">{l.meal} • {l.time}</span>
             </div>
             <div className="mt-1 grid grid-cols-4 gap-1 text-[11px]">
