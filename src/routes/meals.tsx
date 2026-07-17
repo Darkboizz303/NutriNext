@@ -9,6 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { toast } from "sonner";
 import { useState } from "react";
 import { FOODS } from "@/data/foods";
+import { foodDisplayName } from "@/lib/i18n";
 
 export const Route = createFileRoute("/meals")({
   head: () => ({ meta: [{ title: "Daily Meal — NutriNext" }] }),
@@ -150,7 +151,7 @@ function Stat({ icon: Icon, label, value, color, bar }: { icon: any; label: stri
 }
 
 function MealGroup({ title, items }: { title: string; items: any[] }) {
-  const { removeLog, addLog } = useApp();
+  const { removeLog, addLog, language } = useApp();
   return (
     <div className="space-y-2 mb-3">
       <div className="text-xs font-semibold text-leaf">{title}</div>
