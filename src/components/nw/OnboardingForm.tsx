@@ -103,6 +103,16 @@ export function OnboardingForm() {
               </SelectContent>
             </Select>
           </Field>
+          <Field label="Diet Preference">
+            <Select value={diet} onValueChange={(v) => setDietLocal(v as Diet)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {(["Vegetarian", "Non Vegetarian", "Vegan", "Eggetarian"] as Diet[]).map((d) => (
+                  <SelectItem key={d} value={d}>{d}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
           <Button type="submit" className="w-full h-12 rounded-xl bg-leaf hover:bg-leaf/90 text-primary-foreground text-base transition-transform active:scale-95">
             {isEditing ? "Save Changes" : "Get Started"}
           </Button>
