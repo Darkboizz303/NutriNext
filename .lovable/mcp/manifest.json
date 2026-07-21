@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "sdk_version": "0.24.0",
+  "path": "/mcp",
+  "auth": {
+    "type": "none"
+  },
+  "mcp": {
+    "server": {
+      "name": "nutrinext-mcp",
+      "version": "0.1.0",
+      "title": "NutriNext"
+    },
+    "tools": [
+      {
+        "name": "search_foods",
+        "title": "Search foods",
+        "description": "Search NutriNext's Indian food database by name (matches partial names, case-insensitive) and return matching items with per-serving nutrition.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Name or partial name of the food to search for."
+            },
+            "limit": {
+              "default": 10,
+              "description": "Max results to return.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          "required": [
+            "query"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_food",
+        "title": "Get food nutrition",
+        "description": "Get full nutrition details for a specific food by its NutriNext id (e.g. 'paneer-bhurji').",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Food id from the NutriNext database."
+            }
+          },
+          "required": [
+            "id"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "calculate_daily_targets",
+        "title": "Calculate daily nutrition targets",
+        "description": "Calculate daily calorie and macro (protein/carbs/fat) targets from user stats using Mifflin-St Jeor BMR × activity multiplier, adjusted for goal. Same formula NutriNext uses in-app.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "age": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 120
+            },
+            "gender": {
+              "type": "string",
+              "enum": [
+                "Male",
+                "Female"
+              ]
+            },
+            "heightCm": {
+              "type": "number",
+              "minimum": 80,
+              "maximum": 250
+            },
+            "weightKg": {
+              "type": "number",
+              "minimum": 20,
+              "maximum": 300
+            },
+            "activity": {
+              "type": "string",
+              "enum": [
+                "Sedentary",
+                "Light",
+                "Moderate",
+                "Active",
+                "Very Active"
+              ]
+            },
+            "goal": {
+              "type": "string",
+              "enum": [
+                "Lose Weight",
+                "Maintain",
+                "Gain Weight"
+              ]
+            }
+          },
+          "required": [
+            "age",
+            "gender",
+            "heightCm",
+            "weightKg",
+            "activity",
+            "goal"
+          ]
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
