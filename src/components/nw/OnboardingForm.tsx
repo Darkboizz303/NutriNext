@@ -101,10 +101,42 @@ export function OnboardingForm() {
               </Select>
             </Field>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Height (cm)"><Input required type="number" value={height} onChange={(e) => setHeight(e.target.value)} /></Field>
-            <Field label="Weight (kg)"><Input required type="number" value={weight} onChange={(e) => setWeight(e.target.value)} /></Field>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs text-muted-foreground">Height</Label>
+              <div className="flex rounded-lg border overflow-hidden text-[11px]">
+                {(["cm", "ftin"] as const).map((u) => (
+                  <button
+                    key={u}
+                    type="button"
+                    onClick={() => switchHeightUnit(u)}
+                    className={`px-2 py-0.5 ${heightUnit === u ? "bg-leaf text-primary-foreground" : "text-muted-foreground hover:text-leaf"}`}
+                  >
+                    {u === "cm" ? "cm" : "ft / in"}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {heightUnit === "cm" ? (
+              <Input required type="number" value={height} onChange={(e) => setHeight(e.target.value)} placeholder="170" />
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="relative">
+                  <Input required type="number" min={1} max={8} value={feet} onChange={(e) => setFeet(e.target.value)} placeholder="5" />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">ft</span>
+                </div>
+                <div className="relative">
+                  <Input required type="number" min={0} max={11} value={inches} onChange={(e) => setInches(e.target.value)} placeholder="7" />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">in</span>
+                </div>
+              </div>
+            )}
+            {heightUnit === "ftin" && (
+              <p className="text-[11px] text-muted-foreground">= {heightCm || 0} cm</p>
+            )}
           </div>
+          <Field label="Weight (kg)"><Input required type="number" value={weight} onChange={(e) => setWeight(e.target.value)} /></Field>
+
           <Field label="Activity Level">
             <Select value={activity} onValueChange={(v) => setActivity(v as Activity)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
