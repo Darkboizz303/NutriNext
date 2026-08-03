@@ -13,6 +13,7 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as MealsRouteImport } from './routes/meals'
 import { Route as McpRouteImport } from './routes/mcp'
+import { Route as LeaderboardRouteImport } from './routes/leaderboard'
 import { Route as InsightsRouteImport } from './routes/insights'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AboutRouteImport } from './routes/about'
@@ -39,6 +40,11 @@ const MealsRoute = MealsRouteImport.update({
 const McpRoute = McpRouteImport.update({
   id: '/mcp',
   path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LeaderboardRoute = LeaderboardRouteImport.update({
+  id: '/leaderboard',
+  path: '/leaderboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InsightsRoute = InsightsRouteImport.update({
@@ -85,6 +91,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/insights': typeof InsightsRoute
+  '/leaderboard': typeof LeaderboardRoute
   '/mcp': typeof McpRoute
   '/meals': typeof MealsRoute
   '/onboarding': typeof OnboardingRoute
@@ -98,6 +105,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/insights': typeof InsightsRoute
+  '/leaderboard': typeof LeaderboardRoute
   '/mcp': typeof McpRoute
   '/meals': typeof MealsRoute
   '/onboarding': typeof OnboardingRoute
@@ -112,6 +120,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/insights': typeof InsightsRoute
+  '/leaderboard': typeof LeaderboardRoute
   '/mcp': typeof McpRoute
   '/meals': typeof MealsRoute
   '/onboarding': typeof OnboardingRoute
@@ -127,6 +136,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/insights'
+    | '/leaderboard'
     | '/mcp'
     | '/meals'
     | '/onboarding'
@@ -140,6 +150,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/insights'
+    | '/leaderboard'
     | '/mcp'
     | '/meals'
     | '/onboarding'
@@ -153,6 +164,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/insights'
+    | '/leaderboard'
     | '/mcp'
     | '/meals'
     | '/onboarding'
@@ -167,6 +179,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRoute
   InsightsRoute: typeof InsightsRoute
+  LeaderboardRoute: typeof LeaderboardRoute
   McpRoute: typeof McpRoute
   MealsRoute: typeof MealsRoute
   OnboardingRoute: typeof OnboardingRoute
@@ -204,6 +217,13 @@ declare module '@tanstack/react-router' {
       path: '/mcp'
       fullPath: '/mcp'
       preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/leaderboard': {
+      id: '/leaderboard'
+      path: '/leaderboard'
+      fullPath: '/leaderboard'
+      preLoaderRoute: typeof LeaderboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/insights': {
@@ -263,6 +283,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AuthRoute: AuthRoute,
   InsightsRoute: InsightsRoute,
+  LeaderboardRoute: LeaderboardRoute,
   McpRoute: McpRoute,
   MealsRoute: MealsRoute,
   OnboardingRoute: OnboardingRoute,
