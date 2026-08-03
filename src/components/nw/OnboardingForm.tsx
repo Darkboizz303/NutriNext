@@ -27,11 +27,33 @@ export function OnboardingForm() {
   const [age, setAge] = useState(String(user?.age ?? 25));
   const [gender, setGender] = useState<Gender>(user?.gender ?? "Male");
   const [height, setHeight] = useState(String(user?.height ?? 170));
+  const [heightUnit, setHeightUnit] = useState<"cm" | "ftin">("cm");
+  const initialCm = user?.height ?? 170;
+  const [feet, setFeet] = useState(String(Math.floor(initialCm / 2.54 / 12)));
+  const [inches, setInches] = useState(String(Math.round((initialCm / 2.54) % 12)));
   const [weight, setWeight] = useState(String(user?.weight ?? 65));
   const [activity, setActivity] = useState<Activity>(user?.activityLevel ?? "Moderately Active");
   const [goal, setGoal] = useState<Goal>(user?.goal ?? "Maintain Weight");
   const [diet, setDietLocal] = useState<Diet>(currentDiet);
   const [tipIdx, setTipIdx] = useState(0);
+
+  const heightCm =
+    heightUnit === "cm"
+      ? parseFloat(height)
+      : Math.round(((parseInt(feet || "0") * 12 + parseFloat(inches || "0")) * 2.54) * 10) / 10;
+
+  function switchHeightUnit(next: "cm" | "ftin") {
+    if (next === heightUnit) return;
+    if (next === "ftin") {
+      const total = (parseFloat(height) || 0) / 2.54;
+      setFeet(String(Math.floor(total / 12)));
+      setInches(String(Math.round(total % 12)));
+    } else {
+      setHeight(String(Math.round((parseInt(feet || "0") * 12 + parseFloat(inches || "0")) * 2.54)));
+    }
+    setHeightUnit(next);
+  }
+
 
   useEffect(() => {
     if (isEditing) return;
