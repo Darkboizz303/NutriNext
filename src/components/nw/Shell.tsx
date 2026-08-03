@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Flame, Settings as SettingsIcon, Leaf, PieChartIcon, UtensilsCrossed, Activity, HomeIcon, PlusCircle, CircleUserRound } from "lucide-react";
+import { Flame, Settings as SettingsIcon, Leaf, PieChartIcon, UtensilsCrossed, Activity, HomeIcon, PlusCircle, CircleUserRound, Trophy } from "lucide-react";
 import { useApp } from "@/state/AppState";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
@@ -96,8 +96,10 @@ export function BottomNav() {
     { to: "/", icon: HomeIcon, label: t(language, "Home") },
     { to: "/meals", icon: UtensilsCrossed, label: t(language, "Daily Meal"), highlight: true },
     { to: "/insights", icon: Activity, label: t(language, "Status") },
+    { to: "/leaderboard", icon: Trophy, label: t(language, "Ranks") },
     { to: "/settings", icon: CircleUserRound, label: t(language, "Profile"), profile: true },
   ] as const;
+
   return (
     <nav className="sticky bottom-0 z-30 mt-6 border-t bg-card px-3 py-2">
       <div className="flex items-center justify-between">
