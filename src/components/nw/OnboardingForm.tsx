@@ -65,7 +65,7 @@ export function OnboardingForm() {
     e.preventDefault();
     saveUser({
       name, age: parseInt(age), gender,
-      height: parseFloat(height), weight: parseFloat(weight),
+      height: heightCm, weight: parseFloat(weight),
       activityLevel: activity, goal,
     });
     setDiet(diet);
