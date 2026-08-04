@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, Link } from "@tanstack/react-router";
 import { useApp, type Activity, type Gender, type Goal, type Diet } from "@/state/AppState";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Leaf, Lightbulb } from "lucide-react";
+import { Leaf, Lightbulb, Mail, CheckCircle2 } from "lucide-react";
+import { useSession } from "@/hooks/use-session";
+import { lovable } from "@/integrations/lovable/index";
 
 const TIPS = [
   "You can use your cheat day to eat anything you want and your streak won't be affected — but use it wisely!",
@@ -22,7 +24,9 @@ const TIPS = [
 export function OnboardingForm() {
   const { saveUser, user, diet: currentDiet, setDiet } = useApp();
   const nav = useNavigate();
+  const { user: authUser, loading: authLoading } = useSession();
   const isEditing = !!user;
+
   const [name, setName] = useState(user?.name ?? "");
   const [age, setAge] = useState(String(user?.age ?? 25));
   const [gender, setGender] = useState<Gender>(user?.gender ?? "Male");
@@ -75,6 +79,13 @@ export function OnboardingForm() {
     }
   }
 
+  async function google() {
+    const result = await lovable.auth.signInWithOAuth("google", {
+      redirect_uri: window.location.origin + "/onboarding",
+    });
+    if (result.error) toast.error("Google sign-in failed. Please try again.");
+  }
+
   return (
     <div className="min-h-screen flex justify-center bg-muted/40">
       <div className="w-full max-w-[480px] bg-background p-6">
@@ -82,6 +93,40 @@ export function OnboardingForm() {
           NutriNext <Leaf className="h-5 w-5" />
         </div>
         <p className="text-sm text-muted-foreground mt-1">{isEditing ? "Update your details anytime." : "Let's personalize your health journey."}</p>
+
+        {!authLoading && (
+          <section className="mt-5 rounded-2xl border border-leaf/20 bg-leaf-soft/50 p-4">
+            {authUser ? (
+              <div className="flex items-center gap-2 text-sm">
+                <CheckCircle2 className="h-4 w-4 text-leaf shrink-0" />
+                <span className="truncate">
+                  Signed in as <span className="font-semibold text-leaf">{authUser.email}</span>
+                </span>
+              </div>
+            ) : (
+              <>
+                <div className="text-sm font-semibold text-leaf">Sign in to save your progress</div>
+                <p className="text-xs text-foreground/70 mt-0.5">
+                  Use your Gmail account so your best score and streak appear on the leaderboard.
+                </p>
+                <Button
+                  type="button"
+                  onClick={google}
+                  className="mt-3 w-full h-11 rounded-xl bg-leaf hover:bg-leaf/90 text-primary-foreground"
+                >
+                  <Mail className="h-4 w-4" /> Continue with Gmail
+                </Button>
+                <Link
+                  to="/auth"
+                  className="mt-2 block text-center text-xs text-leaf font-medium"
+                >
+                  Sign in with email &amp; password instead
+                </Link>
+              </>
+            )}
+          </section>
+        )}
+
 
         <form onSubmit={submit} className="mt-6 space-y-4">
           <Field label="Name">
