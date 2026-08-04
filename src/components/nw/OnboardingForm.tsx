@@ -126,7 +126,10 @@ export function OnboardingForm() {
                     type="button"
                     variant="outline"
                     className="h-10 rounded-xl"
-                    onClick={() => setGuest(false)}
+                    onClick={() => {
+                      setGuest(false);
+                      try { localStorage.removeItem("nn_guest"); } catch { /* ignore */ }
+                    }}
                   >
                     Back
                   </Button>
