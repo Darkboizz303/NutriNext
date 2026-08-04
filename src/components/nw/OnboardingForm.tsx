@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Leaf, Lightbulb, Mail, CheckCircle2 } from "lucide-react";
+import { Leaf, Lightbulb, Mail, CheckCircle2, UserRound } from "lucide-react";
 import { useSession } from "@/hooks/use-session";
 import { lovable } from "@/integrations/lovable/index";
 
@@ -26,6 +26,9 @@ export function OnboardingForm() {
   const nav = useNavigate();
   const { user: authUser, loading: authLoading } = useSession();
   const isEditing = !!user;
+  const [guest, setGuest] = useState(() => {
+    try { return localStorage.getItem("nn_guest") === "1"; } catch { return false; }
+  });
 
   const [name, setName] = useState(user?.name ?? "");
   const [age, setAge] = useState(String(user?.age ?? 25));
@@ -103,6 +106,35 @@ export function OnboardingForm() {
                   Signed in as <span className="font-semibold text-leaf">{authUser.email}</span>
                 </span>
               </div>
+            ) : guest ? (
+              <>
+                <div className="flex items-center gap-2 text-sm font-semibold text-leaf">
+                  <UserRound className="h-4 w-4 shrink-0" /> Guest user
+                </div>
+                <p className="text-xs text-foreground/70 mt-1">
+                  You can use the whole app as a guest. To appear on the leaderboards, you have to sign in.
+                </p>
+                <div className="mt-3 flex gap-2">
+                  <Button
+                    type="button"
+                    onClick={google}
+                    className="flex-1 h-10 rounded-xl bg-leaf hover:bg-leaf/90 text-primary-foreground"
+                  >
+                    <Mail className="h-4 w-4" /> Sign in
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-10 rounded-xl"
+                    onClick={() => {
+                      setGuest(false);
+                      try { localStorage.removeItem("nn_guest"); } catch { /* ignore */ }
+                    }}
+                  >
+                    Back
+                  </Button>
+                </div>
+              </>
             ) : (
               <>
                 <div className="text-sm font-semibold text-leaf">Sign in to save your progress</div>
@@ -116,11 +148,25 @@ export function OnboardingForm() {
                 >
                   <Mail className="h-4 w-4" /> Continue with Gmail
                 </Button>
-                <Link
-                  to="/auth"
-                  className="mt-2 block text-center text-xs text-leaf font-medium"
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-2 w-full h-11 rounded-xl"
+                  onClick={() => {
+                    setGuest(true);
+                    try { localStorage.setItem("nn_guest", "1"); } catch { /* ignore */ }
+                  }}
                 >
-                  Sign in with email &amp; password instead
+                  <UserRound className="h-4 w-4" /> Continue as guest user
+                </Button>
+                <div className="mt-3 text-center text-xs text-foreground/70">
+                  Already have an account?{" "}
+                  <Link to="/auth" className="text-leaf font-semibold">
+                    Log in
+                  </Link>
+                </div>
+                <Link to="/auth" className="mt-1 block text-center text-xs text-leaf font-medium">
+                  Sign up with email &amp; password
                 </Link>
               </>
             )}
