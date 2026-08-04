@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, Link } from "@tanstack/react-router";
 import { useApp, type Activity, type Gender, type Goal, type Diet } from "@/state/AppState";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Leaf, Lightbulb } from "lucide-react";
+import { Leaf, Lightbulb, Mail, CheckCircle2 } from "lucide-react";
+import { useSession } from "@/hooks/use-session";
+import { lovable } from "@/integrations/lovable/index";
 
 const TIPS = [
   "You can use your cheat day to eat anything you want and your streak won't be affected — but use it wisely!",
