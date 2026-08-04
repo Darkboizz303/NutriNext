@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Leaf, Lightbulb, Mail, CheckCircle2 } from "lucide-react";
+import { Leaf, Lightbulb, Mail, CheckCircle2, UserRound } from "lucide-react";
 import { useSession } from "@/hooks/use-session";
 import { lovable } from "@/integrations/lovable/index";
 
