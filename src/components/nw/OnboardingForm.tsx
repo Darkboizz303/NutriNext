@@ -26,9 +26,6 @@ export function OnboardingForm() {
   const nav = useNavigate();
   const { user: authUser, loading: authLoading } = useSession();
   const isEditing = !!user;
-  const [guest, setGuest] = useState(() => {
-    try { return localStorage.getItem("nn_guest") === "1"; } catch { return false; }
-  });
 
   const [name, setName] = useState(user?.name ?? "");
   const [age, setAge] = useState(String(user?.age ?? 25));
