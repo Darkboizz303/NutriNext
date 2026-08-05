@@ -23,7 +23,26 @@ export const Route = createFileRoute("/")({
 function Home() {
   const app = useApp();
   const [trophy, setTrophy] = useState(false);
-  if (!app.user) return <OnboardingForm />;
+  const { user: authUser, loading: authLoading } = useSession();
+  const [guest, setGuest] = useState(() => {
+    try { return localStorage.getItem("nn_guest") === "1"; } catch { return false; }
+  });
+
+  if (!app.user) {
+    if (authLoading) return <div className="min-h-screen bg-muted/40" />;
+    if (!authUser && !guest) {
+      return (
+        <SignInGate
+          onGuest={() => {
+            try { localStorage.setItem("nn_guest", "1"); } catch { /* ignore */ }
+            setGuest(true);
+          }}
+        />
+      );
+    }
+    return <OnboardingForm />;
+  }
+
 
   const quickAddRecommended = (foodId: string) => {
     const hr = new Date().getHours();
