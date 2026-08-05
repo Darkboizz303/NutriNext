@@ -1,6 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { OnboardingForm } from "@/components/nw/OnboardingForm";
+import { SignInGate } from "@/components/nw/SignInGate";
+import { useSession } from "@/hooks/use-session";
+
 import { useApp } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { FOODS, getRecommendations } from "@/data/foods";
