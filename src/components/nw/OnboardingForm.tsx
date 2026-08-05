@@ -9,8 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Leaf, Lightbulb, Mail, CheckCircle2, UserRound } from "lucide-react";
 import { useSession } from "@/hooks/use-session";
 import { lovable } from "@/integrations/lovable/index";
-import { SignInGate } from "@/components/nw/SignInGate";
-
 
 const TIPS = [
   "You can use your cheat day to eat anything you want and your streak won't be affected — but use it wisely!",
@@ -91,19 +89,7 @@ export function OnboardingForm() {
     if (result.error) toast.error("Google sign-in failed. Please try again.");
   }
 
-  if (!isEditing && !authLoading && !authUser && !guest) {
-    return (
-      <SignInGate
-        onGuest={() => {
-          setGuest(true);
-          try { localStorage.setItem("nn_guest", "1"); } catch { /* ignore */ }
-        }}
-      />
-    );
-  }
-
   return (
-
     <div className="min-h-screen flex justify-center bg-muted/40">
       <div className="w-full max-w-[480px] bg-background p-6">
         <div className="flex items-center gap-2 font-display text-3xl font-bold text-leaf mt-6">
@@ -120,7 +106,7 @@ export function OnboardingForm() {
                   Signed in as <span className="font-semibold text-leaf">{authUser.email}</span>
                 </span>
               </div>
-            ) : (
+            ) : guest ? (
               <>
                 <div className="flex items-center gap-2 text-sm font-semibold text-leaf">
                   <UserRound className="h-4 w-4 shrink-0" /> Guest user
@@ -149,10 +135,43 @@ export function OnboardingForm() {
                   </Button>
                 </div>
               </>
+            ) : (
+              <>
+                <div className="text-sm font-semibold text-leaf">Sign in to save your progress</div>
+                <p className="text-xs text-foreground/70 mt-0.5">
+                  Use your Gmail account so your best score and streak appear on the leaderboard.
+                </p>
+                <Button
+                  type="button"
+                  onClick={google}
+                  className="mt-3 w-full h-11 rounded-xl bg-leaf hover:bg-leaf/90 text-primary-foreground"
+                >
+                  <Mail className="h-4 w-4" /> Continue with Gmail
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-2 w-full h-11 rounded-xl"
+                  onClick={() => {
+                    setGuest(true);
+                    try { localStorage.setItem("nn_guest", "1"); } catch { /* ignore */ }
+                  }}
+                >
+                  <UserRound className="h-4 w-4" /> Continue as guest user
+                </Button>
+                <div className="mt-3 text-center text-xs text-foreground/70">
+                  Already have an account?{" "}
+                  <Link to="/auth" className="text-leaf font-semibold">
+                    Log in
+                  </Link>
+                </div>
+                <Link to="/auth" className="mt-1 block text-center text-xs text-leaf font-medium">
+                  Sign up with email &amp; password
+                </Link>
+              </>
             )}
           </section>
         )}
-
 
 
         <form onSubmit={submit} className="mt-6 space-y-4">
