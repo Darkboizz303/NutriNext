@@ -30,6 +30,7 @@ function AuthPage() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -41,7 +42,11 @@ function AuthPage() {
     setBusy(true);
     try {
       if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
+        if (password !== confirm) {
+          toast.error("The two passwords don't match");
+          return;
+        }
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
@@ -49,6 +54,16 @@ function AuthPage() {
             data: { display_name: profile?.name ?? "" },
           },
         });
+        const already =
+          (error && /already|registered|exists/i.test(error.message)) ||
+          (!error && data?.user && (data.user.identities?.length ?? 0) === 0);
+        if (already) {
+          setMode("signin");
+          setPassword("");
+          setConfirm("");
+          toast.info("This email already has an account — please log in with your password.");
+          return;
+        }
         if (error) throw error;
         toast.success("Account created! Check your email if confirmation is required.");
       } else {
@@ -115,7 +130,26 @@ function AuthPage() {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
             />
+            {mode === "signup" && (
+              <p className="text-[11px] text-muted-foreground">
+                Create a password (at least 6 characters). You'll need it to log back in.
+              </p>
+            )}
           </div>
+          {mode === "signup" && (
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">Confirm password</Label>
+              <Input
+                required
+                type="password"
+                minLength={6}
+                autoComplete="new-password"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                placeholder="••••••••"
+              />
+            </div>
+          )}
           <Button
             type="submit"
             disabled={busy}
@@ -142,7 +176,10 @@ function AuthPage() {
 
         <button
           type="button"
-          onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
+          onClick={() => {
+            setConfirm("");
+            setMode(mode === "signin" ? "signup" : "signin");
+          }}
           className="mt-5 text-sm text-leaf font-medium"
         >
           {mode === "signin" ? "New here? Create an account" : "Already have an account? Sign in"}
