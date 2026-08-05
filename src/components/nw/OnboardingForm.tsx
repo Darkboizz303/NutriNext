@@ -89,7 +89,19 @@ export function OnboardingForm() {
     if (result.error) toast.error("Google sign-in failed. Please try again.");
   }
 
+  if (!isEditing && !authLoading && !authUser && !guest) {
+    return (
+      <SignInGate
+        onGuest={() => {
+          setGuest(true);
+          try { localStorage.setItem("nn_guest", "1"); } catch { /* ignore */ }
+        }}
+      />
+    );
+  }
+
   return (
+
     <div className="min-h-screen flex justify-center bg-muted/40">
       <div className="w-full max-w-[480px] bg-background p-6">
         <div className="flex items-center gap-2 font-display text-3xl font-bold text-leaf mt-6">
