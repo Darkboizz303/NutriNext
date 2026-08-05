@@ -1,6 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { OnboardingForm } from "@/components/nw/OnboardingForm";
+import { SignInGate } from "@/components/nw/SignInGate";
+import { useSession } from "@/hooks/use-session";
+
 import { useApp } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { FOODS, getRecommendations } from "@/data/foods";
@@ -23,7 +26,26 @@ export const Route = createFileRoute("/")({
 function Home() {
   const app = useApp();
   const [trophy, setTrophy] = useState(false);
-  if (!app.user) return <OnboardingForm />;
+  const { user: authUser, loading: authLoading } = useSession();
+  const [guest, setGuest] = useState(() => {
+    try { return localStorage.getItem("nn_guest") === "1"; } catch { return false; }
+  });
+
+  if (!app.user) {
+    if (authLoading) return <div className="min-h-screen bg-muted/40" />;
+    if (!authUser && !guest) {
+      return (
+        <SignInGate
+          onGuest={() => {
+            try { localStorage.setItem("nn_guest", "1"); } catch { /* ignore */ }
+            setGuest(true);
+          }}
+        />
+      );
+    }
+    return <OnboardingForm />;
+  }
+
 
   const quickAddRecommended = (foodId: string) => {
     const hr = new Date().getHours();
