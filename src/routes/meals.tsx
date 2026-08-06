@@ -8,7 +8,6 @@ import { Search, SlidersHorizontal, Plus, Sun, Sunrise, Sunset, Moon, MoreVertic
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { useState } from "react";
-import { FOODS } from "@/data/foods";
 import { foodDisplayName } from "@/lib/i18n";
 
 export const Route = createFileRoute("/meals")({

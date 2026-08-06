@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { OnboardingForm } from "@/components/nw/OnboardingForm";
 import { useApp } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
-import { FOODS } from "@/data/foods";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, PieChart, Pie, Cell } from "recharts";
 
 export const Route = createFileRoute("/insights")({
