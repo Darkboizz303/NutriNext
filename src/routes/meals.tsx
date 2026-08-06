@@ -8,7 +8,6 @@ import { Search, SlidersHorizontal, Plus, Sun, Sunrise, Sunset, Moon, MoreVertic
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { useState } from "react";
-import { FOODS } from "@/data/foods";
 import { foodDisplayName } from "@/lib/i18n";
 
 export const Route = createFileRoute("/meals")({
@@ -32,7 +31,7 @@ function Meals() {
   const [mealFilter, setMealFilter] = useState<MealFilter>("All");
 
   const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-  const yLogs = app.logs.filter((l) => l.date === yesterday).map((l) => ({ ...l, food: FOODS.find((f) => f.id === l.foodId)! })).filter((l) => l.food);
+  const yLogs = app.logs.filter((l) => l.date === yesterday).map((l) => ({ ...l, food: app.getFood(l.foodId)! })).filter((l) => l.food);
 
   const passesFilter = (l: any) => (mealFilter === "All" || l.meal === mealFilter) && (!q || l.food.name.toLowerCase().includes(q.toLowerCase()));
   const filteredToday = app.todayLogs.filter(passesFilter);

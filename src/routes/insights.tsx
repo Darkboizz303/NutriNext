@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { OnboardingForm } from "@/components/nw/OnboardingForm";
 import { useApp } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
-import { FOODS } from "@/data/foods";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, PieChart, Pie, Cell } from "recharts";
 
 export const Route = createFileRoute("/insights")({
@@ -20,7 +19,7 @@ function Insights() {
     const date = d.toISOString().slice(0, 10);
     const cals = app.logs
       .filter((l) => l.date === date)
-      .reduce((s, l) => s + (FOODS.find((f) => f.id === l.foodId)?.calories ?? 0), 0);
+      .reduce((s, l) => s + (app.getFood(l.foodId)?.calories ?? 0), 0);
     return { day: d.toLocaleDateString(undefined, { weekday: "short" }), cals };
   });
 
