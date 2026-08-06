@@ -38,6 +38,7 @@ type State = {
   avatar: string | null;
   background: string | null;
   cheatDates: string[]; // yyyy-mm-dd marked as cheat days (1/month)
+  customFoods: FoodItem[]; // user-added meals with AI-looked-up nutrition
   language: "English" | "Hindi";
 };
 
@@ -55,6 +56,7 @@ const defaultState: State = {
   avatar: null,
   background: null,
   cheatDates: [],
+  customFoods: [],
   language: "English",
 };
 
@@ -84,6 +86,8 @@ type Ctx = State & {
   setBackground: (dataUrl: string | null) => void;
   updateUser: (patch: Partial<UserProfile>) => void;
   useCheatDay: () => void;
+  undoCheatDay: () => void;
+  addCustomFood: (f: Omit<FoodItem, "id" | "category">) => FoodItem;
   setLanguage: (l: "English" | "Hindi") => void;
   // derived
   calorieTarget: number;
@@ -91,6 +95,8 @@ type Ctx = State & {
   carbsTarget: number;
   fatTarget: number;
   waterTarget: number;
+  allFoods: FoodItem[];
+  getFood: (id: string) => FoodItem | undefined;
   todayLogs: (LoggedFood & { food: FoodItem })[];
   totals: { calories: number; protein: number; carbs: number; fat: number };
   todayStr: string;
@@ -195,12 +201,15 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [s.user, calorieTarget]);
 
   const t = today();
+  const allFoods = useMemo(() => [...FOODS, ...s.customFoods], [s.customFoods]);
+  const getFood = (id: string) => allFoods.find((f) => f.id === id);
+
   const todayLogs = useMemo(() => {
     return s.logs
       .filter((l) => l.date === t)
-      .map((l) => ({ ...l, food: FOODS.find((f) => f.id === l.foodId)! }))
+      .map((l) => ({ ...l, food: allFoods.find((f) => f.id === l.foodId)! }))
       .filter((l) => l.food);
-  }, [s.logs, t]);
+  }, [s.logs, t, allFoods]);
 
   const totals = useMemo(() => {
     return todayLogs.reduce(
@@ -218,7 +227,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const dailyTotals = useMemo(() => {
     const map = new Map<string, { calories: number; protein: number; carbs: number; fat: number }>();
     for (const l of s.logs) {
-      const food = FOODS.find((f) => f.id === l.foodId);
+      const food = allFoods.find((f) => f.id === l.foodId);
       if (!food) continue;
       const cur = map.get(l.date) ?? { calories: 0, protein: 0, carbs: 0, fat: 0 };
       cur.calories += food.calories;
@@ -228,7 +237,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       map.set(l.date, cur);
     }
     return map;
-  }, [s.logs]);
+  }, [s.logs, allFoods]);
 
   // A day is "broken" when limits exceeded (and not a cheat day)
   const isBroken = (date: string) => {
@@ -302,7 +311,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         if (p.cheatDates.some((d) => d.startsWith(mp))) return p; // already used this month
         return { ...p, cheatDates: [...p.cheatDates, today_] };
       }),
+    undoCheatDay: () =>
+      update((p) => ({ ...p, cheatDates: p.cheatDates.filter((d) => d !== today()) })),
+    addCustomFood: (f) => {
+      const food: FoodItem = { ...f, id: `custom-${crypto.randomUUID().slice(0, 8)}`, category: "veg", tag: "Custom" };
+      update((p) => ({ ...p, customFoods: [...p.customFoods, food] }));
+      return food;
+    },
     setLanguage: (language) => update({ language }),
+    allFoods,
+    getFood,
     calorieTarget,
     proteinTarget,
     carbsTarget,
