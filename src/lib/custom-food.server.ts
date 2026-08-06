@@ -1,0 +1,82 @@
+import { generateText, Output, NoObjectGeneratedError } from "ai";
+import { z } from "zod";
+import { createLovableAiGatewayProvider } from "./ai-gateway.server";
+
+export type CustomFoodLookup =
+  | { exists: false; reason: string }
+  | {
+      exists: true;
+      food: {
+        name: string;
+        serving: string;
+        calories: number;
+        protein: number;
+        carbs: number;
+        fat: number;
+        emoji: string;
+      };
+    };
+
+const Schema = z.object({
+  exists: z.boolean(),
+  name: z.string(),
+  serving: z.string(),
+  calories: z.number(),
+  protein: z.number(),
+  carbs: z.number(),
+  fat: z.number(),
+  emoji: z.string(),
+});
+
+export async function lookupFoodNutrition(query: string): Promise<CustomFoodLookup> {
+  const key = process.env["LOVABLE_API_KEY"];
+  if (!key) return { exists: false, reason: "Nutrition lookup is unavailable right now." };
+
+  const gateway = createLovableAiGatewayProvider(key);
+
+  const prompt = [
+    `A user typed this as a food/meal they ate: "${query}".`,
+    "Decide whether this is a real, recognizable food, dish, drink or meal (any cuisine, especially Indian).",
+    "If it is NOT a real food (gibberish, random letters, an object, a person, etc.), set exists=false and leave the other fields empty/zero.",
+    "If it IS a real food, set exists=true and give realistic per-serving nutrition values based on standard nutrition data.",
+    "Use a common household serving (e.g. '1 bowl', '1 plate', '1 piece', '250 ml glass') in `serving`.",
+    "calories in kcal; protein, carbs, fat in grams (numbers only, may be decimals).",
+    "`name` = properly capitalized food name. `emoji` = one food emoji.",
+  ].join("\n");
+
+  try {
+    const { output } = await generateText({
+      model: gateway("google/gemini-3.5-flash"),
+      output: Output.object({ schema: Schema }),
+      prompt,
+    });
+
+    if (!output?.exists || !output.name) {
+      return { exists: false, reason: "No such meal exists." };
+    }
+
+    const num = (n: unknown) => {
+      const v = Number(n);
+      return Number.isFinite(v) && v >= 0 ? Math.round(v * 10) / 10 : 0;
+    };
+
+    return {
+      exists: true,
+      food: {
+        name: output.name.trim().slice(0, 60),
+        serving: output.serving?.trim() || "1 serving",
+        calories: Math.round(num(output.calories)),
+        protein: num(output.protein),
+        carbs: num(output.carbs),
+        fat: num(output.fat),
+        emoji: output.emoji?.trim().slice(0, 4) || "🍽️",
+      },
+    };
+  } catch (error) {
+    if (NoObjectGeneratedError.isInstance(error)) {
+      return { exists: false, reason: "Could not read nutrition data for that meal." };
+    }
+    const message = error instanceof Error ? error.message : "Unknown error";
+    return { exists: false, reason: message.includes("429") ? "Too many requests — try again in a moment." : "Nutrition lookup failed. Please try again." };
+  }
+}
