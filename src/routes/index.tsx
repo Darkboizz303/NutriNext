@@ -116,6 +116,12 @@ function Home() {
               <div className="text-sm font-bold text-purple-800">Cheat Day Active 🎉</div>
               <div className="text-[11px] text-purple-700/80">Enjoy whatever you want — your streak is safe today.</div>
             </div>
+            <button
+              onClick={() => { app.undoCheatDay(); toast.success("Cheat day undone — it's available again this month."); }}
+              className="shrink-0 rounded-xl border border-purple-300 bg-white text-purple-700 text-xs font-semibold px-3 py-2 active:scale-95 transition"
+            >
+              Undo
+            </button>
           </>
         ) : app.streakBrokenToday ? (
           <>

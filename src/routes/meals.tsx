@@ -32,7 +32,7 @@ function Meals() {
   const [mealFilter, setMealFilter] = useState<MealFilter>("All");
 
   const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-  const yLogs = app.logs.filter((l) => l.date === yesterday).map((l) => ({ ...l, food: FOODS.find((f) => f.id === l.foodId)! })).filter((l) => l.food);
+  const yLogs = app.logs.filter((l) => l.date === yesterday).map((l) => ({ ...l, food: app.getFood(l.foodId)! })).filter((l) => l.food);
 
   const passesFilter = (l: any) => (mealFilter === "All" || l.meal === mealFilter) && (!q || l.food.name.toLowerCase().includes(q.toLowerCase()));
   const filteredToday = app.todayLogs.filter(passesFilter);

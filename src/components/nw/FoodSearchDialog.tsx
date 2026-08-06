@@ -3,7 +3,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { foodsForDiet, FOODS } from "@/data/foods";
 import { useApp, type MealType } from "@/state/AppState";
-import { Plus, Search, Droplet, Star, Utensils } from "lucide-react";
+import { Plus, Search, Droplet, Star, Utensils, Sparkles, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useServerFn } from "@tanstack/react-start";
+import { lookupCustomMeal } from "@/lib/custom-food.functions";
 import { toast } from "sonner";
 import type { ReactNode } from "react";
 import { t, foodName, foodDisplayName, foodMatches } from "@/lib/i18n";
@@ -26,9 +29,12 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [meal, setMeal] = useState<MealType>(defaultMeal);
-  const { addLog, addWater, diet, logs, language } = useApp();
+  const { addLog, addWater, diet, logs, language, addCustomFood, customFoods } = useApp();
+  const lookup = useServerFn(lookupCustomMeal);
+  const [customLoading, setCustomLoading] = useState(false);
+  const [customError, setCustomError] = useState<string | null>(null);
 
-  const available = foodsForDiet(diet);
+  const available = useMemo(() => [...foodsForDiet(diet), ...customFoods], [diet, customFoods]);
 
   // User's most-eaten foods for THIS meal (across all history).
   const mostEatenForMeal = useMemo(() => {
@@ -63,7 +69,6 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
       onClick={() => {
         addLog(f.id, meal);
         toast.success(`${foodName(language, f.name)} added to ${t(language, meal)}`);
-        setOpen(false);
       }}
       className="w-full flex items-center justify-between gap-3 py-2.5 text-left hover:bg-muted/50 px-2 rounded-lg"
     >
@@ -77,6 +82,28 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
       <Plus className="h-4 w-4 text-leaf" />
     </button>
   );
+
+  const handleCustomMeal = async () => {
+    const name = q.trim();
+    if (!name) return;
+    setCustomLoading(true);
+    setCustomError(null);
+    try {
+      const res = await lookup({ data: { name } });
+      if (!res.exists) {
+        setCustomError(res.reason || "No such meal exists.");
+        return;
+      }
+      const food = addCustomFood(res.food);
+      addLog(food.id, meal);
+      toast.success(`${food.name} (${food.calories} kcal) added to ${t(language, meal)}`);
+      setQ("");
+    } catch {
+      setCustomError("Could not look that up. Please try again.");
+    } finally {
+      setCustomLoading(false);
+    }
+  };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -114,7 +141,6 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
                       onClick={() => {
                         for (let i = 0; i < w.glasses; i++) addWater();
                         toast.success(`Added ${t(language, w.label)}`);
-                        setOpen(false);
                       }}
                       className="w-full flex items-center justify-between gap-3 py-2.5 text-left hover:bg-muted/50 px-2 rounded-lg"
                     >
@@ -156,7 +182,24 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
             )}
             {q !== "" && filtered.map(renderFoodButton)}
             {q !== "" && filtered.length === 0 && (
-              <div className="py-8 text-center text-sm text-muted-foreground">No foods found.</div>
+              <div className="py-6 px-2 text-center space-y-3">
+                <div className="text-sm text-muted-foreground">No foods found for “{q}”.</div>
+                <Button
+                  onClick={handleCustomMeal}
+                  disabled={customLoading}
+                  className="w-full rounded-xl bg-leaf text-primary-foreground hover:bg-leaf/90"
+                >
+                  {customLoading ? (
+                    <><Loader2 className="h-4 w-4 animate-spin" /> Looking up nutrition…</>
+                  ) : (
+                    <><Sparkles className="h-4 w-4" /> Add “{q}” as a custom meal</>
+                  )}
+                </Button>
+                <div className="text-[11px] text-muted-foreground">
+                  We&apos;ll look up its nutrition values online and add them for you.
+                </div>
+                {customError && <div className="text-xs font-medium text-red-600">{customError}</div>}
+              </div>
             )}
           </div>
         </div>

@@ -20,7 +20,7 @@ function Insights() {
     const date = d.toISOString().slice(0, 10);
     const cals = app.logs
       .filter((l) => l.date === date)
-      .reduce((s, l) => s + (FOODS.find((f) => f.id === l.foodId)?.calories ?? 0), 0);
+      .reduce((s, l) => s + (app.getFood(l.foodId)?.calories ?? 0), 0);
     return { day: d.toLocaleDateString(undefined, { weekday: "short" }), cals };
   });
 
