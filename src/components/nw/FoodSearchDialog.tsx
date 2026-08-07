@@ -3,10 +3,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { foodsForDiet, FOODS } from "@/data/foods";
 import { useApp, type MealType } from "@/state/AppState";
-import { Plus, Search, Droplet, Star, Utensils, Sparkles, Loader2 } from "lucide-react";
+import { Plus, Search, Droplet, Star, Utensils, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useServerFn } from "@tanstack/react-start";
-import { lookupCustomMeal } from "@/lib/custom-food.functions";
+import { CustomMealDialog } from "./CustomMealDialog";
 import { toast } from "sonner";
 import type { ReactNode } from "react";
 import { t, foodName, foodDisplayName, foodMatches } from "@/lib/i18n";
@@ -29,10 +28,8 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [meal, setMeal] = useState<MealType>(defaultMeal);
-  const { addLog, addWater, diet, logs, language, addCustomFood, customFoods } = useApp();
-  const lookup = useServerFn(lookupCustomMeal);
-  const [customLoading, setCustomLoading] = useState(false);
-  const [customError, setCustomError] = useState<string | null>(null);
+  const { addLog, addWater, diet, logs, language, customFoods } = useApp();
+  const [customOpen, setCustomOpen] = useState(false);
 
   const available = useMemo(() => [...foodsForDiet(diet), ...customFoods], [diet, customFoods]);
 
@@ -83,27 +80,8 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
     </button>
   );
 
-  const handleCustomMeal = async () => {
-    const name = q.trim();
-    if (!name) return;
-    setCustomLoading(true);
-    setCustomError(null);
-    try {
-      const res = await lookup({ data: { name } });
-      if (!res.exists) {
-        setCustomError(res.reason || "No such meal exists.");
-        return;
-      }
-      const food = addCustomFood(res.food);
-      addLog(food.id, meal);
-      toast.success(`${food.name} (${food.calories} kcal) added to ${t(language, meal)}`);
-      setQ("");
-    } catch {
-      setCustomError("Could not look that up. Please try again.");
-    } finally {
-      setCustomLoading(false);
-    }
-  };
+
+
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -185,25 +163,28 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
               <div className="py-6 px-2 text-center space-y-3">
                 <div className="text-sm text-muted-foreground">No foods found for “{q}”.</div>
                 <Button
-                  onClick={handleCustomMeal}
-                  disabled={customLoading}
+                  onClick={() => setCustomOpen(true)}
                   className="w-full rounded-xl bg-leaf text-primary-foreground hover:bg-leaf/90"
                 >
-                  {customLoading ? (
-                    <><Loader2 className="h-4 w-4 animate-spin" /> Looking up nutrition…</>
-                  ) : (
-                    <><Sparkles className="h-4 w-4" /> Add “{q}” as a custom meal</>
-                  )}
+                  <Sparkles className="h-4 w-4" /> Add “{q}” as a custom meal
                 </Button>
                 <div className="text-[11px] text-muted-foreground">
-                  We&apos;ll look up its nutrition values online and add them for you.
+                  We&apos;ll ask for the amount you ate, look up its nutrition online, and save it to your food list.
                 </div>
-                {customError && <div className="text-xs font-medium text-red-600">{customError}</div>}
               </div>
             )}
           </div>
+          <Button
+            variant="outline"
+            onClick={() => setCustomOpen(true)}
+            className="w-full rounded-xl border-leaf/40 text-leaf hover:bg-leaf/10"
+          >
+            <Sparkles className="h-4 w-4" /> Add a custom meal
+          </Button>
         </div>
       </DialogContent>
+      <CustomMealDialog key={customOpen ? q.trim() : "closed"} open={customOpen} onOpenChange={setCustomOpen} meal={meal} initialName={q.trim()} />
     </Dialog>
   );
 }
+
