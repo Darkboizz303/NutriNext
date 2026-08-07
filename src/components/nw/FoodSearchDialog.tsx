@@ -29,10 +29,8 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [meal, setMeal] = useState<MealType>(defaultMeal);
-  const { addLog, addWater, diet, logs, language, addCustomFood, customFoods } = useApp();
-  const lookup = useServerFn(lookupCustomMeal);
-  const [customLoading, setCustomLoading] = useState(false);
-  const [customError, setCustomError] = useState<string | null>(null);
+  const { addLog, addWater, diet, logs, language, customFoods } = useApp();
+  const [customOpen, setCustomOpen] = useState(false);
 
   const available = useMemo(() => [...foodsForDiet(diet), ...customFoods], [diet, customFoods]);
 
