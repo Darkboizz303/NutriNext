@@ -175,8 +175,17 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
               </div>
             )}
           </div>
+          <Button
+            variant="outline"
+            onClick={() => setCustomOpen(true)}
+            className="w-full rounded-xl border-leaf/40 text-leaf hover:bg-leaf/10"
+          >
+            <Sparkles className="h-4 w-4" /> Add a custom meal
+          </Button>
         </div>
       </DialogContent>
+      <CustomMealDialog open={customOpen} onOpenChange={setCustomOpen} meal={meal} initialName={q.trim()} />
     </Dialog>
   );
 }
+
