@@ -28,21 +28,24 @@ const Schema = z.object({
   emoji: z.string(),
 });
 
-export async function lookupFoodNutrition(query: string): Promise<CustomFoodLookup> {
+export async function lookupFoodNutrition(query: string, amount?: string): Promise<CustomFoodLookup> {
   const key = process.env["LOVABLE_API_KEY"];
   if (!key) return { exists: false, reason: "Nutrition lookup is unavailable right now." };
 
   const gateway = createLovableAiGatewayProvider(key);
 
+  const portion = amount?.trim();
+
   const prompt = [
     `A user typed this as a food/meal they ate: "${query}".`,
+    portion ? `They ate this amount: "${portion}". Base ALL nutrition values on exactly that amount and set \`serving\` to it.` : "",
     "Decide whether this is a real, recognizable food, dish, drink or meal (any cuisine, especially Indian).",
     "If it is NOT a real food (gibberish, random letters, an object, a person, etc.), set exists=false and leave the other fields empty/zero.",
-    "If it IS a real food, set exists=true and give realistic per-serving nutrition values based on standard nutrition data.",
-    "Use a common household serving (e.g. '1 bowl', '1 plate', '1 piece', '250 ml glass') in `serving`.",
+    "If it IS a real food, set exists=true and give realistic nutrition values based on standard nutrition data.",
+    portion ? "" : "Use a common household serving (e.g. '1 bowl', '1 plate', '1 piece', '250 ml glass') in `serving`.",
     "calories in kcal; protein, carbs, fat in grams (numbers only, may be decimals).",
     "`name` = properly capitalized food name. `emoji` = one food emoji.",
-  ].join("\n");
+  ].filter(Boolean).join("\n");
 
   try {
     const { output } = await generateText({
