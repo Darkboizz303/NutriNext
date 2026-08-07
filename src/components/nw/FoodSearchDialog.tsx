@@ -185,20 +185,14 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
               <div className="py-6 px-2 text-center space-y-3">
                 <div className="text-sm text-muted-foreground">No foods found for “{q}”.</div>
                 <Button
-                  onClick={handleCustomMeal}
-                  disabled={customLoading}
+                  onClick={() => setCustomOpen(true)}
                   className="w-full rounded-xl bg-leaf text-primary-foreground hover:bg-leaf/90"
                 >
-                  {customLoading ? (
-                    <><Loader2 className="h-4 w-4 animate-spin" /> Looking up nutrition…</>
-                  ) : (
-                    <><Sparkles className="h-4 w-4" /> Add “{q}” as a custom meal</>
-                  )}
+                  <Sparkles className="h-4 w-4" /> Add “{q}” as a custom meal
                 </Button>
                 <div className="text-[11px] text-muted-foreground">
-                  We&apos;ll look up its nutrition values online and add them for you.
+                  We&apos;ll ask for the amount you ate, look up its nutrition online, and save it to your food list.
                 </div>
-                {customError && <div className="text-xs font-medium text-red-600">{customError}</div>}
               </div>
             )}
           </div>
