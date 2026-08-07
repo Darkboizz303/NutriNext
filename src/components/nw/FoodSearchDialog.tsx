@@ -183,7 +183,7 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
           </Button>
         </div>
       </DialogContent>
-      <CustomMealDialog open={customOpen} onOpenChange={setCustomOpen} meal={meal} initialName={q.trim()} />
+      <CustomMealDialog key={customOpen ? q.trim() : "closed"} open={customOpen} onOpenChange={setCustomOpen} meal={meal} initialName={q.trim()} />
     </Dialog>
   );
 }
