@@ -67,7 +67,7 @@ export async function lookupFoodNutrition(query: string, amount?: string): Promi
       exists: true,
       food: {
         name: output.name.trim().slice(0, 60),
-        serving: output.serving?.trim() || "1 serving",
+        serving: portion || output.serving?.trim() || "1 serving",
         calories: Math.round(num(output.calories)),
         protein: num(output.protein),
         carbs: num(output.carbs),
