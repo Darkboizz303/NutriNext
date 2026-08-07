@@ -81,27 +81,8 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
     </button>
   );
 
-  const handleCustomMeal = async () => {
-    const name = q.trim();
-    if (!name) return;
-    setCustomLoading(true);
-    setCustomError(null);
-    try {
-      const res = await lookup({ data: { name } });
-      if (!res.exists) {
-        setCustomError(res.reason || "No such meal exists.");
-        return;
-      }
-      const food = addCustomFood(res.food);
-      addLog(food.id, meal);
-      toast.success(`${food.name} (${food.calories} kcal) added to ${t(language, meal)}`);
-      setQ("");
-    } catch {
-      setCustomError("Could not look that up. Please try again.");
-    } finally {
-      setCustomLoading(false);
-    }
-  };
+
+
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
