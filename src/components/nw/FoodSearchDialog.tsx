@@ -3,10 +3,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { foodsForDiet, FOODS } from "@/data/foods";
 import { useApp, type MealType } from "@/state/AppState";
-import { Plus, Search, Droplet, Star, Utensils, Sparkles, Loader2 } from "lucide-react";
+import { Plus, Search, Droplet, Star, Utensils, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useServerFn } from "@tanstack/react-start";
-import { lookupCustomMeal } from "@/lib/custom-food.functions";
+import { CustomMealDialog } from "./CustomMealDialog";
 import { toast } from "sonner";
 import type { ReactNode } from "react";
 import { t, foodName, foodDisplayName, foodMatches } from "@/lib/i18n";
