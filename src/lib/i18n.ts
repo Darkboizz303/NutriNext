@@ -12,6 +12,8 @@ const UI_HINDI: Record<string, string> = {
   "Nutritional Status": "पोषण स्थिति",
   "Status": "स्थिति",
   "Ranks": "रैंक",
+  "Leaderboards": "लीडरबोर्ड",
+
 
   "Profile": "प्रोफ़ाइल",
   "Settings": "सेटिंग्स",
