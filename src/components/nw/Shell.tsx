@@ -63,7 +63,9 @@ export function TopTabs() {
     { to: "/", label: t(language, "Daily Nutrition"), icon: PieChartIcon },
     { to: "/meals", label: t(language, "Daily Meal"), icon: UtensilsCrossed },
     { to: "/insights", label: t(language, "Nutritional Status"), icon: Activity },
+    { to: "/leaderboard", label: t(language, "Leaderboards"), icon: Trophy },
   ] as const;
+
   return (
     <div className="px-4">
       <div className="flex gap-1 rounded-2xl border bg-card p-1 shadow-sm">
