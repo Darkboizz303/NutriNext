@@ -18,16 +18,37 @@ const DIETS: { key: Diet; label: string; icon: any }[] = [
   { key: "Eggetarian", label: "Eggetarian", icon: Egg },
 ];
 
-const MAX_IMG_BYTES = 1_500_000; // 1.5MB cap so localStorage stays healthy
+const MAX_IMG_BYTES = 8_000_000; // 8MB source cap — images are downscaled before storing
 
-function readImage(file: File): Promise<string> {
+// Downscale + re-encode so bigger uploads still fit comfortably in localStorage
+function compress(dataUrl: string, maxSide: number): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const w = Math.round(img.width * scale);
+      const h = Math.round(img.height * scale);
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return resolve(dataUrl);
+      ctx.drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+function readImage(file: File, maxSide = 720): Promise<string> {
   return new Promise((resolve, reject) => {
     if (file.size > MAX_IMG_BYTES) {
-      reject(new Error("Image too large. Please pick one under 1.5 MB."));
+      reject(new Error("Image too large. Please pick one under 8 MB."));
       return;
     }
     const r = new FileReader();
-    r.onload = () => resolve(String(r.result));
+    r.onload = async () => resolve(await compress(String(r.result), maxSide));
     r.onerror = () => reject(new Error("Could not read file"));
     r.readAsDataURL(file);
   });
