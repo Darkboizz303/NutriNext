@@ -105,7 +105,7 @@ export function CustomMealDialog({
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Sabudana khichdi"
+              placeholder="Enter the food or dish name"
               className="rounded-xl"
             />
           </div>
@@ -140,7 +140,7 @@ export function CustomMealDialog({
             <Input
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. cooked in ghee, medium bowl"
+              placeholder="Any extra details"
               className="rounded-xl"
             />
           </div>
