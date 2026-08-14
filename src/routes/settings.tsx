@@ -74,7 +74,7 @@ function SettingsPage() {
     e.target.value = "";
     if (!file) return;
     try {
-      const url = await readImage(file);
+      const url = await readImage(file, kind === "avatar" ? 720 : 1280);
       if (kind === "avatar") app.setAvatar(url);
       else app.setBackground(url);
       toast.success(kind === "avatar" ? "Profile picture updated" : "Background updated");
