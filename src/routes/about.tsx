@@ -64,7 +64,7 @@ function AboutPage() {
        <section className="rounded-2xl border bg-card p-4 space-y-2">
         <div className="text-leaf font-semibold flex items-center gap-2"><Heart className="h-4 w-4" /> About the Manager</div>
         <p className="text-sm text-muted-foreground leading-relaxed">
-    q       Athang Kamble, a creative student aspiring to be an architect. Your passions blend design and mechanics,customizing Royal Enfield bikes and designing car graphics. A dynamic learner, you are now expanding your skills into programming while staying rooted in your love for family and automotive aesthetics. 
+        Athang Kamble, a creative student aspiring to be an architect. Your passions blend design and mechanics,customizing Royal Enfield bikes and designing car graphics. A dynamic learner, you are now expanding your skills into programming while staying rooted in your love for family and automotive aesthetics. 
          
         </p>
       </section>
