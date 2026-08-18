@@ -55,6 +55,17 @@ function AboutPage() {
           and hopes to contribute toward building a healthier India for future generations.
         </p>
       </section>
+      
+      <section className="rounded-2xl border bg-card p-4 space-y-2">
+        <div className="text-leaf font-semibold flex items-center gap-2"><Heart className="h-4 w-4" /> About the Developer</div>
+        <p className="text-sm text-muted-foreground leading-relaxed">
+          Arham Chhajed is a 14-year-old student at Sanjivani Academy, India, with a passion for coding, robotics,
+          soccer, and sketching. Driven by a desire to address the growing challenges of overweight and other
+          health-related issues in India, he created NutriNext to promote healthier eating habits through simple
+          and effective nutrition tracking. He believes that technology can inspire positive lifestyle changes
+          and hopes to contribute toward building a healthier India for future generations.
+        </p>
+      </section>
 
       <p className="text-xs text-center text-muted-foreground pb-2">Made with 💚 for a healthier India</p>
     </PhoneFrame>
