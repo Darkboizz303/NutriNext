@@ -47,7 +47,7 @@ function AboutPage() {
 
       {/* Added Team Heading */}
       <div className="pt-2">
-        <h2 className="font-display text-2xl font-bold text-leaf">The NutriNext Team❤️</h2>
+        <h2 className="font-display text-2xl font-bold text-leaf">The NutriNext Team💚</h2>
       </div>
 
       <section className="rounded-2xl border bg-card p-4 space-y-2">
@@ -64,8 +64,15 @@ function AboutPage() {
        <section className="rounded-2xl border bg-card p-4 space-y-2">
         <div className="text-leaf font-semibold flex items-center gap-2"><Heart className="h-4 w-4" /> About the Manager</div>
         <p className="text-sm text-muted-foreground leading-relaxed">
-        Athang Kamble, a creative student aspiring to be an architect. Your passions blend design and mechanics,customizing Royal Enfield bikes and designing car graphics. A dynamic learner, you are now expanding your skills into programming while staying rooted in your love for family and automotive aesthetics. 
+        Athang Kamble, a creative student aspiring to be an architect. Your passions blend design and mechanics,customizing Royal Enfield bikes and designing car graphics. A dynamic learner, who is now expanding your skills into programming while staying rooted in your love for family and automotive aesthetics. 
          
+        </p>
+      </section>
+
+      <section className="rounded-2xl border bg-card p-4 space-y-2">
+        <div className="text-leaf font-semibold flex items-center gap-2"><Heart className="h-4 w-4" /> About the Technical Manager</div>
+        <p className="text-sm text-muted-foreground leading-relaxed">
+        Daksh Narang, a 14 year old who has insane coding skills and loves technical programming. He is a cyber security analyst. (https://guns.lol/airbornite).  
         </p>
       </section>
 
