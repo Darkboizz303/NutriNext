@@ -271,7 +271,7 @@ function Home() {
           {recommendedIds.map((id: string) => {
             const f = FOODS.find((x) => x.id === id)!;
             return (
-              <button key={id} onClick={() => quickAddRecommended(id)} className="shrink-0 w-28 text-left active:scale-95 transition">
+              <button key={id} onClick={() => setPreviewId(id)} className="shrink-0 w-28 text-left active:scale-95 transition">
                 <div className="h-24 w-28 rounded-xl bg-card border-2 border-leaf/20 flex items-center justify-center text-4xl shadow-sm">{f.emoji}</div>
                 <div className="mt-1.5 text-sm font-semibold leading-tight">{f.name}</div>
                 <div className="text-[11px] text-leaf">{f.tag ?? "Healthy pick"}</div>
@@ -281,6 +281,46 @@ function Home() {
         </div>
       </section>
       )}
+
+      {/* Nutrition preview before logging a recommended food */}
+      <Dialog open={!!previewId} onOpenChange={(o) => !o && setPreviewId(null)}>
+        <DialogContent className="max-w-sm">
+          {(() => {
+            const f = FOODS.find((x) => x.id === previewId);
+            if (!f) return null;
+            return (
+              <>
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2">
+                    <span className="text-2xl">{f.emoji}</span> {f.name}
+                  </DialogTitle>
+                  <DialogDescription>Serving: {f.serving} · {f.tag ?? "Healthy pick"}</DialogDescription>
+                </DialogHeader>
+                <div className="grid grid-cols-4 gap-2 text-center mt-1">
+                  {[
+                    { k: "Cal", v: f.calories, u: "kcal", c: "var(--calorie)" },
+                    { k: "Protein", v: f.protein, u: "g", c: "var(--protein)" },
+                    { k: "Carbs", v: f.carbs, u: "g", c: "var(--carbs)" },
+                    { k: "Fat", v: f.fat, u: "g", c: "var(--fat)" },
+                  ].map((m) => (
+                    <div key={m.k} className="rounded-xl bg-muted/50 py-2">
+                      <div className="text-[10px] text-muted-foreground">{m.k}</div>
+                      <div className="font-display font-bold text-base" style={{ color: m.c }}>{m.v}</div>
+                      <div className="text-[9px] text-muted-foreground">{m.u}</div>
+                    </div>
+                  ))}
+                </div>
+                <button
+                  onClick={() => { quickAddRecommended(f.id); setPreviewId(null); }}
+                  className="mt-3 w-full rounded-xl bg-leaf text-primary-foreground text-sm font-semibold py-2.5 active:scale-95 transition"
+                >
+                  + Add this meal
+                </button>
+              </>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
 
       {!app.isCheatToday && recommendedIds.length === 0 && app.todayLogs.length > 0 && (
         <section className="rounded-2xl border border-leaf/30 bg-leaf-soft/30 p-4 flex items-center gap-3">
