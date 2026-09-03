@@ -26,13 +26,15 @@ export const Route = createFileRoute("/")({
 function Home() {
   const app = useApp();
   const [trophy, setTrophy] = useState(false);
+  const [previewId, setPreviewId] = useState<string | null>(null);
   const { user: authUser, loading: authLoading } = useSession();
+  const { restoring } = useCloudProfile();
   const [guest, setGuest] = useState(() => {
     try { return localStorage.getItem("nn_guest") === "1"; } catch { return false; }
   });
 
   if (!app.user) {
-    if (authLoading) return <div className="min-h-screen bg-muted/40" />;
+    if (authLoading || restoring) return <div className="min-h-screen bg-muted/40" />;
     if (!authUser && !guest) {
       return (
         <SignInGate
