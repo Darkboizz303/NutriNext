@@ -89,6 +89,8 @@ type Ctx = State & {
   undoCheatDay: () => void;
   addCustomFood: (f: Omit<FoodItem, "id" | "category">) => FoodItem;
   setLanguage: (l: "English" | "Hindi") => void;
+  exportState: () => State;
+  importState: (next: Partial<State>) => void;
   // derived
   calorieTarget: number;
   proteinTarget: number;
