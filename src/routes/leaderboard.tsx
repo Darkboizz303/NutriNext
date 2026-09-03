@@ -166,6 +166,7 @@ function LeaderboardPage() {
         title="Top Daily Scores"
         icon={<Medal className="h-4 w-4 text-leaf" />}
         rows={byScore}
+        admins={admins}
         meIsMe={(r) => r.user_id === user?.id}
         value={(r) => `${r.best_score}/100`}
         loading={isLoading}
@@ -175,6 +176,7 @@ function LeaderboardPage() {
         title="Longest Streaks"
         icon={<Flame className="h-4 w-4 text-orange-500" />}
         rows={byStreak}
+        admins={admins}
         meIsMe={(r) => r.user_id === user?.id}
         value={(r) => `${r.best_streak} days`}
         loading={isLoading}
