@@ -3,6 +3,7 @@ import { useState } from "react";
 import { OnboardingForm } from "@/components/nw/OnboardingForm";
 import { SignInGate } from "@/components/nw/SignInGate";
 import { useSession } from "@/hooks/use-session";
+import { useCloudProfile } from "@/hooks/use-cloud-profile";
 
 import { useApp } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
