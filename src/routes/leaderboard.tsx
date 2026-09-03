@@ -61,7 +61,15 @@ function LeaderboardPage() {
   });
 
   const allRows = data ?? [];
-  const admins = useMemo(() => allRows.filter((r) => isAdmin(r.display_name)), [allRows]);
+  // Admin entries always sit above the board with an unlimited score and rank 0.
+  const admins = useMemo(
+    () =>
+      ADMIN_NAMES.map((name) => {
+        const row = allRows.find((r) => r.display_name.toLowerCase().includes(name.toLowerCase()));
+        return row ?? { user_id: `admin-${name}`, display_name: name, best_score: 0, best_streak: 0 };
+      }),
+    [allRows],
+  );
   const rows = useMemo(() => allRows.filter((r) => !isAdmin(r.display_name)), [allRows]);
   const byStreak = useMemo(
     () => [...rows].sort((a, b) => b.best_streak - a.best_streak || b.best_score - a.best_score).slice(0, 10),
