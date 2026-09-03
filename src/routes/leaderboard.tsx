@@ -37,6 +37,14 @@ type Row = {
   best_streak: number;
 };
 
+// App creators — shown above everyone with an unlimited score.
+const ADMIN_NAMES = ["Athang", "Arham"];
+
+function isAdmin(name: string) {
+  const n = (name ?? "").toLowerCase();
+  return ADMIN_NAMES.some((a) => n.includes(a.toLowerCase()));
+}
+
 function LeaderboardPage() {
   const app = useApp();
   const { user, loading } = useSession();
