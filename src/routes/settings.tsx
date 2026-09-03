@@ -152,8 +152,13 @@ function SettingsPage() {
                   onKeyDown={(e) => e.key === "Enter" && saveName()}
                   className="flex-1 rounded-lg border bg-background px-3 py-1.5 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-leaf"
                 />
-                <button onClick={saveName} className="text-xs font-semibold text-leaf">Save</button>
-                <button onClick={() => { setEditingName(false); setNameDraft(app.user?.name ?? ""); }} className="text-xs text-muted-foreground">Cancel</button>
+                <button
+                  onClick={saveName}
+                  className="shrink-0 rounded-xl bg-leaf text-primary-foreground text-xs font-bold px-4 py-2 shadow-md shadow-leaf/30 ring-2 ring-leaf/30 active:scale-95 transition flex items-center gap-1"
+                >
+                  <Check className="h-3.5 w-3.5" /> Save
+                </button>
+                <button onClick={() => { setEditingName(false); setNameDraft(app.user?.name ?? ""); }} className="shrink-0 rounded-xl border px-3 py-2 text-xs text-muted-foreground">Cancel</button>
               </div>
             ) : (
               <div className="flex items-center gap-2">

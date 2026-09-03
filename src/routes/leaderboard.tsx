@@ -37,6 +37,14 @@ type Row = {
   best_streak: number;
 };
 
+// App creators — shown above everyone with an unlimited score.
+const ADMIN_NAMES = ["Athang", "Arham"];
+
+function isAdmin(name: string) {
+  const n = (name ?? "").toLowerCase();
+  return ADMIN_NAMES.some((a) => n.includes(a.toLowerCase()));
+}
+
 function LeaderboardPage() {
   const app = useApp();
   const { user, loading } = useSession();
@@ -60,13 +68,23 @@ function LeaderboardPage() {
     },
   });
 
-  const rows = data ?? [];
+  const allRows = data ?? [];
+  // Admin entries always sit above the board with an unlimited score and rank 0.
+  const admins = useMemo(
+    () =>
+      ADMIN_NAMES.map((name) => {
+        const row = allRows.find((r) => r.display_name.toLowerCase().includes(name.toLowerCase()));
+        return row ?? { user_id: `admin-${name}`, display_name: name, best_score: 0, best_streak: 0 };
+      }),
+    [allRows],
+  );
+  const rows = useMemo(() => allRows.filter((r) => !isAdmin(r.display_name)), [allRows]);
   const byStreak = useMemo(
     () => [...rows].sort((a, b) => b.best_streak - a.best_streak || b.best_score - a.best_score).slice(0, 10),
     [rows],
   );
   const byScore = useMemo(() => rows.slice(0, 10), [rows]);
-  const mine = rows.find((r) => r.user_id === user?.id);
+  const mine = allRows.find((r) => r.user_id === user?.id);
 
   async function sync(silent = false) {
     if (!user) return;
@@ -164,6 +182,7 @@ function LeaderboardPage() {
         title="Top Daily Scores"
         icon={<Medal className="h-4 w-4 text-leaf" />}
         rows={byScore}
+        admins={admins}
         meIsMe={(r) => r.user_id === user?.id}
         value={(r) => `${r.best_score}/100`}
         loading={isLoading}
@@ -173,6 +192,7 @@ function LeaderboardPage() {
         title="Longest Streaks"
         icon={<Flame className="h-4 w-4 text-orange-500" />}
         rows={byStreak}
+        admins={admins}
         meIsMe={(r) => r.user_id === user?.id}
         value={(r) => `${r.best_streak} days`}
         loading={isLoading}
@@ -185,6 +205,7 @@ function Board({
   title,
   icon,
   rows,
+  admins = [],
   value,
   meIsMe,
   loading,
@@ -192,6 +213,7 @@ function Board({
   title: string;
   icon: React.ReactNode;
   rows: Row[];
+  admins?: Row[];
   value: (r: Row) => string;
   meIsMe: (r: Row) => boolean;
   loading: boolean;
@@ -202,6 +224,24 @@ function Board({
         {icon}
         <h2 className="text-sm font-semibold text-leaf">{title}</h2>
       </div>
+      {!loading && admins.length > 0 && (
+        <ul className="divide-y border-b bg-leaf-soft/30">
+          {admins.map((a) => (
+            <li key={a.user_id} className="flex items-center gap-3 px-4 py-2.5">
+              <span className="h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold bg-leaf text-primary-foreground">
+                0
+              </span>
+              <span className="flex-1 min-w-0 truncate text-sm font-medium">
+                {a.display_name}
+                <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wide text-leaf bg-leaf/15 rounded-full px-1.5 py-0.5">
+                  admin
+                </span>
+              </span>
+              <span className="text-base font-semibold text-leaf leading-none">♾️</span>
+            </li>
+          ))}
+        </ul>
+      )}
       {loading ? (
         <div className="p-4 text-sm text-muted-foreground">Loading…</div>
       ) : rows.length === 0 ? (

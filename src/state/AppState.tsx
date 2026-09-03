@@ -89,6 +89,8 @@ type Ctx = State & {
   undoCheatDay: () => void;
   addCustomFood: (f: Omit<FoodItem, "id" | "category">) => FoodItem;
   setLanguage: (l: "English" | "Hindi") => void;
+  exportState: () => State;
+  importState: (next: Partial<State>) => void;
   // derived
   calorieTarget: number;
   proteinTarget: number;
@@ -319,6 +321,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       return food;
     },
     setLanguage: (language) => update({ language }),
+    exportState: () => s,
+    importState: (next) => update((p) => ({ ...p, ...next })),
     allFoods,
     getFood,
     calorieTarget,
