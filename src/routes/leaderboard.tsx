@@ -60,13 +60,15 @@ function LeaderboardPage() {
     },
   });
 
-  const rows = data ?? [];
+  const allRows = data ?? [];
+  const admins = useMemo(() => allRows.filter((r) => isAdmin(r.display_name)), [allRows]);
+  const rows = useMemo(() => allRows.filter((r) => !isAdmin(r.display_name)), [allRows]);
   const byStreak = useMemo(
     () => [...rows].sort((a, b) => b.best_streak - a.best_streak || b.best_score - a.best_score).slice(0, 10),
     [rows],
   );
   const byScore = useMemo(() => rows.slice(0, 10), [rows]);
-  const mine = rows.find((r) => r.user_id === user?.id);
+  const mine = allRows.find((r) => r.user_id === user?.id);
 
   async function sync(silent = false) {
     if (!user) return;
