@@ -136,7 +136,6 @@ export function PhoneFrame({ children, showClose }: { children: ReactNode; showC
     <div className="min-h-screen bg-muted/40 flex justify-center">
       <div className="w-full max-w-[480px] min-h-screen bg-background flex flex-col shadow-xl">
         <NutriHeader showClose={showClose} />
-        <TopTabs />
         <main className="flex-1 px-4 py-4 space-y-4">{children}</main>
         <BottomNav />
       </div>
