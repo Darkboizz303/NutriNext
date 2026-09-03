@@ -321,6 +321,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       return food;
     },
     setLanguage: (language) => update({ language }),
+    exportState: () => s,
+    importState: (next) => update((p) => ({ ...p, ...next })),
     allFoods,
     getFood,
     calorieTarget,
