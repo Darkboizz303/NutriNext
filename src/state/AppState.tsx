@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { FOODS, type FoodItem } from "@/data/foods";
+import { isAdminName } from "@/lib/admin";
 
 export type Gender = "Male" | "Female";
 export type Activity = "Sedentary" | "Lightly Active" | "Moderately Active" | "Very Active" | "Extra Active";
@@ -106,6 +107,7 @@ type Ctx = State & {
   isCheatToday: boolean;
   cheatUsedThisMonth: boolean;
   streakBrokenToday: boolean;
+  isAdminUser: boolean;
 };
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -259,7 +261,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const monthPrefix = t.slice(0, 7);
   const cheatUsedThisMonth = s.cheatDates.some((d) => d.startsWith(monthPrefix));
 
-  // Walk backwards from today counting consecutive successful days.
+  // Walk backwards from today counting successful days.
+  // A single missed day (no logs at all) is forgiven — it does not add to the
+  // streak but keeps it alive. Two missed days in a row end the streak.
   const streak = useMemo(() => {
     let count = 0;
     const d = new Date(t);
@@ -268,12 +272,18 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     // Count today only if user logged something or marked cheat.
     if (dailyTotals.has(t) || s.cheatDates.includes(t)) count++;
     // Step back day by day.
+    let missed = 0;
     for (let i = 1; i < 400; i++) {
       d.setDate(d.getDate() - 1);
       const key = d.toISOString().slice(0, 10);
-      if (s.cheatDates.includes(key)) { count++; continue; }
-      if (!dailyTotals.has(key)) break; // gap
+      if (s.cheatDates.includes(key)) { missed = 0; count++; continue; }
+      if (!dailyTotals.has(key)) {
+        missed++;
+        if (missed > 1) break; // two blank days in a row ends it
+        continue; // one-day gap forgiven
+      }
       if (isBroken(key)) break;
+      missed = 0;
       count++;
     }
     return count;
@@ -337,6 +347,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     isCheatToday,
     cheatUsedThisMonth,
     streakBrokenToday,
+    isAdminUser: isAdminName(s.user?.name),
   };
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
