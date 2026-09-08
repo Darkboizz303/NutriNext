@@ -5,11 +5,13 @@ import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 import { StreakDialog } from "@/components/nw/StreakDialog";
 import { t } from "@/lib/i18n";
+import { ADMIN_INFINITY } from "@/lib/admin";
 
 export function NutriHeader({ showClose }: { showClose?: boolean }) {
-  const { streak, avatar, streakBrokenToday, language } = useApp();
+  const { streak, avatar, streakBrokenToday, language, isAdminUser } = useApp();
   let flameColor = "text-orange-500 fill-orange-500";
-  if (streakBrokenToday) flameColor = "text-muted-foreground fill-muted-foreground/40";
+  if (isAdminUser) flameColor = "text-green-500 fill-green-500";
+  else if (streakBrokenToday) flameColor = "text-muted-foreground fill-muted-foreground/40";
   else if (streak >= 100) flameColor = "text-green-500 fill-green-500";
   else if (streak >= 50) flameColor = "text-blue-500 fill-blue-500";
   return (
@@ -18,8 +20,8 @@ export function NutriHeader({ showClose }: { showClose?: boolean }) {
         trigger={
           <button className="flex items-center gap-2 text-leaf transition-transform active:scale-90 hover:opacity-80">
             <span className="relative inline-flex">
-              <Flame className={cn("h-5 w-5", flameColor)} strokeWidth={!streakBrokenToday && streak >= 7 ? 3 : 2} />
-              {streakBrokenToday && (
+              <Flame className={cn("h-5 w-5", flameColor)} strokeWidth={isAdminUser || (!streakBrokenToday && streak >= 7) ? 3 : 2} />
+              {!isAdminUser && streakBrokenToday && (
                 <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
                   {/* diagonal gap dividing the flame in two */}
                   <span className="block h-[2px] w-[130%] rotate-[35deg] bg-background" />
@@ -27,8 +29,8 @@ export function NutriHeader({ showClose }: { showClose?: boolean }) {
               )}
             </span>
             <div className="leading-tight text-left">
-              <div className={cn("text-sm font-semibold", streakBrokenToday ? "text-muted-foreground line-through" : "text-leaf")}>{streak}</div>
-              <div className={cn("text-xs -mt-0.5", streakBrokenToday ? "text-muted-foreground" : "text-leaf")}>{t(language, "Day Streak")}</div>
+              <div className={cn("text-sm font-semibold", !isAdminUser && streakBrokenToday ? "text-muted-foreground line-through" : "text-leaf")}>{isAdminUser ? ADMIN_INFINITY : streak}</div>
+              <div className={cn("text-xs -mt-0.5", !isAdminUser && streakBrokenToday ? "text-muted-foreground" : "text-leaf")}>{t(language, "Day Streak")}</div>
             </div>
           </button>
         }

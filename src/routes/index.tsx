@@ -13,6 +13,7 @@ import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { computeScore } from "@/lib/score";
+import { ADMIN_INFINITY } from "@/lib/admin";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -374,12 +375,12 @@ function Home() {
             <p className="text-[11px] text-muted-foreground">Weighted across 7 nutrients (max 100)</p>
           </div>
           <div className="flex items-center gap-2">
-            <RingScore value={healthScore} color={scoreBreakdown.rating.color} />
+            <RingScore value={healthScore} color={scoreBreakdown.rating.color} unlimited={app.isAdminUser} />
             <div className="text-right">
               <div className="text-sm font-bold" style={{ color: scoreBreakdown.rating.color }}>
                 {scoreBreakdown.rating.emoji} {scoreBreakdown.rating.label}
               </div>
-              <div className="text-[10px] text-muted-foreground">{healthScore} / 100</div>
+              <div className="text-[10px] text-muted-foreground">{app.isAdminUser ? ADMIN_INFINITY : `${healthScore} / 100`}</div>
             </div>
           </div>
         </div>
@@ -418,10 +419,10 @@ function Home() {
   );
 }
 
-function RingScore({ value, color = "var(--leaf)" }: { value: number; color?: string }) {
+function RingScore({ value, color = "var(--leaf)", unlimited = false }: { value: number; color?: string; unlimited?: boolean }) {
   const r = 18;
   const c = 2 * Math.PI * r;
-  const off = c - (value / 100) * c;
+  const off = unlimited ? 0 : c - (value / 100) * c;
   return (
     <svg width="44" height="44" viewBox="0 0 44 44">
       <circle cx="22" cy="22" r={r} stroke="var(--leaf-soft)" strokeWidth="4" fill="none" />
@@ -431,7 +432,7 @@ function RingScore({ value, color = "var(--leaf)" }: { value: number; color?: st
         transform="rotate(-90 22 22)"
       />
 
-      <text x="22" y="26" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--leaf)">{value}%</text>
+      <text x="22" y="26" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--leaf)">{unlimited ? ADMIN_INFINITY : `${value}%`}</text>
     </svg>
   );
 }
