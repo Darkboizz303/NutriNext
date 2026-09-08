@@ -291,11 +291,21 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dailyTotals, s.cheatDates, t, calorieTarget, carbsTarget, fatTarget]);
 
+  // Celebrate with the winners sound whenever the streak goes up.
+  const prevStreak = useRef<number | null>(null);
+  useEffect(() => {
+    if (prevStreak.current !== null && streak > prevStreak.current) {
+      playWinners();
+    }
+    prevStreak.current = streak;
+  }, [streak]);
+
   const value: Ctx = {
     ...s,
     saveUser: (user) => update({ user }),
     resetUser: () => update({ user: null, logs: [], water: 0, cheatDates: [] }),
     addLog: (foodId, meal) => {
+      playPop();
       const now = new Date();
       const log: LoggedFood = {
         id: crypto.randomUUID(),
@@ -308,7 +318,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       update((p) => ({ ...p, logs: [...p.logs, log] }));
     },
     removeLog: (id) => update((p) => ({ ...p, logs: p.logs.filter((l) => l.id !== id) })),
-    addWater: () => update((p) => ({ ...p, water: p.water + 1 })),
+    addWater: () => {
+      playWater();
+      update((p) => ({ ...p, water: p.water + 1 }));
+    },
     setDiet: (diet) => update({ diet }),
     setCalorieGoal: (n) => update({ calorieGoalOverride: n }),
     toggleDark: () => update((p) => ({ ...p, darkMode: !p.darkMode })),
