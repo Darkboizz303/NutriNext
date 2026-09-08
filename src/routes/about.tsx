@@ -21,7 +21,7 @@ function AboutPage() {
         </div>
         <div>
           <h1 className="font-display text-3xl font-bold">About NutriNext</h1>
-          <p className="text-sm text-muted-foreground">Version 1.0.0</p>
+          <p className="text-sm text-muted-foreground">Version 1.1.0</p>
         </div>
       </div>
 
