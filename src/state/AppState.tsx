@@ -320,7 +320,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       };
       update((p) => ({ ...p, logs: [...p.logs, log] }));
     },
-    removeLog: (id) => update((p) => ({ ...p, logs: p.logs.filter((l) => l.id !== id) })),
+    removeLog: (id) => {
+      playRemove();
+      update((p) => ({ ...p, logs: p.logs.filter((l) => l.id !== id) }));
+    },
     addWater: () => {
       playWater();
       update((p) => ({ ...p, water: p.water + 1 }));
@@ -333,13 +336,15 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setAvatar: (avatar) => update({ avatar }),
     setBackground: (background) => update({ background }),
     updateUser: (patch) => update((p) => ({ ...p, user: p.user ? { ...p.user, ...patch } : p.user })),
-    useCheatDay: () =>
+    useCheatDay: () => {
+      playCheat();
       update((p) => {
         const today_ = today();
         const mp = today_.slice(0, 7);
         if (p.cheatDates.some((d) => d.startsWith(mp))) return p; // already used this month
         return { ...p, cheatDates: [...p.cheatDates, today_] };
-      }),
+      });
+    },
     undoCheatDay: () =>
       update((p) => ({ ...p, cheatDates: p.cheatDates.filter((d) => d !== today()) })),
     addCustomFood: (f) => {
@@ -348,6 +353,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       return food;
     },
     setLanguage: (language) => update({ language }),
+    setPantry: (pantry) => update({ pantry }),
     exportState: () => s,
     importState: (next) => update((p) => ({ ...p, ...next })),
     allFoods,
