@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FOODS, type FoodItem } from "@/data/foods";
 import { isAdminName } from "@/lib/admin";
-import { playPop, playWater, playWinners } from "@/lib/sounds";
+import { playPop, playWater, playWinners, playRemove, playCheat } from "@/lib/sounds";
 
 export type Gender = "Male" | "Female";
 export type Activity = "Sedentary" | "Lightly Active" | "Moderately Active" | "Very Active" | "Extra Active";
@@ -42,6 +42,7 @@ type State = {
   cheatDates: string[]; // yyyy-mm-dd marked as cheat days (1/month)
   customFoods: FoodItem[]; // user-added meals with AI-looked-up nutrition
   language: "English" | "Hindi";
+  pantry: string[]; // items the user has available at home (for meal planning)
 };
 
 const KEY = "nutriwise.v1";
@@ -60,6 +61,7 @@ const defaultState: State = {
   cheatDates: [],
   customFoods: [],
   language: "English",
+  pantry: [],
 };
 
 function load(): State {
@@ -91,6 +93,7 @@ type Ctx = State & {
   undoCheatDay: () => void;
   addCustomFood: (f: Omit<FoodItem, "id" | "category">) => FoodItem;
   setLanguage: (l: "English" | "Hindi") => void;
+  setPantry: (items: string[]) => void;
   exportState: () => State;
   importState: (next: Partial<State>) => void;
   // derived
