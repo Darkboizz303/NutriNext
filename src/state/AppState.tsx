@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FOODS, type FoodItem } from "@/data/foods";
 import { isAdminName } from "@/lib/admin";
-import { playPop, playWater, playWinners } from "@/lib/sounds";
+import { playPop, playWater, playWinners, playRemove, playCheat } from "@/lib/sounds";
 
 export type Gender = "Male" | "Female";
 export type Activity = "Sedentary" | "Lightly Active" | "Moderately Active" | "Very Active" | "Extra Active";
@@ -42,6 +42,7 @@ type State = {
   cheatDates: string[]; // yyyy-mm-dd marked as cheat days (1/month)
   customFoods: FoodItem[]; // user-added meals with AI-looked-up nutrition
   language: "English" | "Hindi";
+  pantry: string[]; // items the user has available at home (for meal planning)
 };
 
 const KEY = "nutriwise.v1";
@@ -60,6 +61,7 @@ const defaultState: State = {
   cheatDates: [],
   customFoods: [],
   language: "English",
+  pantry: [],
 };
 
 function load(): State {
@@ -91,6 +93,7 @@ type Ctx = State & {
   undoCheatDay: () => void;
   addCustomFood: (f: Omit<FoodItem, "id" | "category">) => FoodItem;
   setLanguage: (l: "English" | "Hindi") => void;
+  setPantry: (items: string[]) => void;
   exportState: () => State;
   importState: (next: Partial<State>) => void;
   // derived
@@ -317,7 +320,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       };
       update((p) => ({ ...p, logs: [...p.logs, log] }));
     },
-    removeLog: (id) => update((p) => ({ ...p, logs: p.logs.filter((l) => l.id !== id) })),
+    removeLog: (id) => {
+      playRemove();
+      update((p) => ({ ...p, logs: p.logs.filter((l) => l.id !== id) }));
+    },
     addWater: () => {
       playWater();
       update((p) => ({ ...p, water: p.water + 1 }));
@@ -330,13 +336,15 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setAvatar: (avatar) => update({ avatar }),
     setBackground: (background) => update({ background }),
     updateUser: (patch) => update((p) => ({ ...p, user: p.user ? { ...p.user, ...patch } : p.user })),
-    useCheatDay: () =>
+    useCheatDay: () => {
+      playCheat();
       update((p) => {
         const today_ = today();
         const mp = today_.slice(0, 7);
         if (p.cheatDates.some((d) => d.startsWith(mp))) return p; // already used this month
         return { ...p, cheatDates: [...p.cheatDates, today_] };
-      }),
+      });
+    },
     undoCheatDay: () =>
       update((p) => ({ ...p, cheatDates: p.cheatDates.filter((d) => d !== today()) })),
     addCustomFood: (f) => {
@@ -345,6 +353,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       return food;
     },
     setLanguage: (language) => update({ language }),
+    setPantry: (pantry) => update({ pantry }),
     exportState: () => s,
     importState: (next) => update((p) => ({ ...p, ...next })),
     allFoods,

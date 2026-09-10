@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as PlanRouteImport } from './routes/plan'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as MealsRouteImport } from './routes/meals'
 import { Route as McpRouteImport } from './routes/mcp'
@@ -25,6 +26,11 @@ import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanRoute = PlanRouteImport.update({
+  id: '/plan',
+  path: '/plan',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/mcp': typeof McpRoute
   '/meals': typeof MealsRoute
   '/onboarding': typeof OnboardingRoute
+  '/plan': typeof PlanRoute
   '/settings': typeof SettingsRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/mcp': typeof McpRoute
   '/meals': typeof MealsRoute
   '/onboarding': typeof OnboardingRoute
+  '/plan': typeof PlanRoute
   '/settings': typeof SettingsRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   '/mcp': typeof McpRoute
   '/meals': typeof MealsRoute
   '/onboarding': typeof OnboardingRoute
+  '/plan': typeof PlanRoute
   '/settings': typeof SettingsRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -140,6 +149,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/meals'
     | '/onboarding'
+    | '/plan'
     | '/settings'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
@@ -154,6 +164,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/meals'
     | '/onboarding'
+    | '/plan'
     | '/settings'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
@@ -168,6 +179,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/meals'
     | '/onboarding'
+    | '/plan'
     | '/settings'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
@@ -183,6 +195,7 @@ export interface RootRouteChildren {
   McpRoute: typeof McpRoute
   MealsRoute: typeof MealsRoute
   OnboardingRoute: typeof OnboardingRoute
+  PlanRoute: typeof PlanRoute
   SettingsRoute: typeof SettingsRoute
   Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -196,6 +209,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/plan': {
+      id: '/plan'
+      path: '/plan'
+      fullPath: '/plan'
+      preLoaderRoute: typeof PlanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -287,6 +307,7 @@ const rootRouteChildren: RootRouteChildren = {
   McpRoute: McpRoute,
   MealsRoute: MealsRoute,
   OnboardingRoute: OnboardingRoute,
+  PlanRoute: PlanRoute,
   SettingsRoute: SettingsRoute,
   Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:

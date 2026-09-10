@@ -14,6 +14,25 @@ const UI_HINDI: Record<string, string> = {
   "Ranks": "रैंक",
   "Leaderboards": "लीडरबोर्ड",
 
+  // Meal planner
+  "Plan": "योजना",
+  "Meal Plan": "भोजन योजना",
+  "Item List": "सामग्री सूची",
+  "Items you have": "आपके पास मौजूद सामग्री",
+  "Add": "जोड़ें",
+  "Done": "पूर्ण",
+  "No items yet.": "अभी कोई सामग्री नहीं।",
+  "Separate several items with a comma.": "कई सामग्री कॉमा से अलग करें।",
+  "e.g. rice, moong dal, curd, tomato": "उदा. चावल, मूंग दाल, दही, टमाटर",
+  "Create Meal Plan": "भोजन योजना बनाएँ",
+  "Building your plan...": "आपकी योजना बन रही है...",
+  "Add the items you have first.": "पहले अपनी सामग्री जोड़ें।",
+  "Meal planning failed. Please try again.": "भोजन योजना नहीं बन सकी। पुनः प्रयास करें।",
+  "Tell us what you have at home and we'll build a healthy day of meals from it.": "बताइए घर में क्या उपलब्ध है, हम उसी से पूरे दिन की सेहतमंद भोजन योजना बनाएँगे।",
+  "YOUR PLAN FOR TODAY": "आज की आपकी योजना",
+  "YOUR ITEMS — HEALTHIEST FIRST": "आपकी सामग्री — सबसे सेहतमंद पहले",
+  "WORTH BUYING NEXT": "अगली बार खरीदने योग्य",
+
 
   "Profile": "प्रोफ़ाइल",
   "Settings": "सेटिंग्स",
