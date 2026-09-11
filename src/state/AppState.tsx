@@ -112,6 +112,7 @@ type Ctx = State & {
   cheatUsedThisMonth: boolean;
   streakBrokenToday: boolean;
   isAdminUser: boolean;
+  bmi: number;
 };
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -206,6 +207,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     const water = clamp(Math.round(waterMl / 250), 6, 16);
 
     return { proteinTarget: protein, fatTarget: fat, carbsTarget: carbs, waterTarget: water };
+  const bmi = useMemo(() => {
+    if (!s.user || !s.user.height || !s.user.weight) return 0;
+    return Math.round((s.user.weight / Math.pow(s.user.height / 100, 2)) * 10) / 10;
+  }, [s.user]);
   }, [s.user, calorieTarget]);
 
   const t = today();
@@ -352,6 +357,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       update((p) => ({ ...p, customFoods: [...p.customFoods, food] }));
       return food;
     },
+    bmi,
     setLanguage: (language) => update({ language }),
     setPantry: (pantry) => update({ pantry }),
     exportState: () => s,
