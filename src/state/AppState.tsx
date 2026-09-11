@@ -96,6 +96,10 @@ type Ctx = State & {
   setPantry: (items: string[]) => void;
   exportState: () => State;
   importState: (next: Partial<State>) => void;
+  // true while a signed-in user's cloud profile is being restored — routes must
+  // wait for this before deciding to show onboarding.
+  cloudRestoring: boolean;
+  setCloudRestoring: (v: boolean) => void;
   // derived
   calorieTarget: number;
   proteinTarget: number;
@@ -124,6 +128,7 @@ function today() {
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [s, setS] = useState<State>(defaultState);
   const [hydrated, setHydrated] = useState(false);
+  const [cloudRestoring, setCloudRestoring] = useState(false);
 
   useEffect(() => {
     setS(load());
@@ -362,6 +367,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setPantry: (pantry) => update({ pantry }),
     exportState: () => s,
     importState: (next) => update((p) => ({ ...p, ...next })),
+    cloudRestoring,
+    setCloudRestoring,
     allFoods,
     getFood,
     calorieTarget,
