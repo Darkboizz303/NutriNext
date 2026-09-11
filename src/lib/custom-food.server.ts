@@ -49,7 +49,7 @@ export async function lookupFoodNutrition(query: string, amount?: string): Promi
 
   try {
     const { output } = await generateText({
-      model: gateway("google/gemini-3.5-flash"),
+      model: gateway("google/gemini-1.5-flash"),
       output: Output.object({ schema: Schema }),
       prompt,
     });

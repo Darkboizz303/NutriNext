@@ -65,6 +65,7 @@ export type PlanContext = {
   proteinTarget: number;
   carbsTarget: number;
   fatTarget: number;
+  bmi: number;
   language: string;
 };
 
@@ -81,6 +82,7 @@ export async function buildMealPlan(input: PlanContext): Promise<MealPlanResult>
     "You are a careful Indian nutritionist building a one-day meal plan from ONLY the ingredients a user has at home.",
     `Available items: ${items.join(", ")}.`,
     `Diet preference: ${input.diet}. Never use ingredients that break this diet.`,
+    `User BMI: ${input.bmi}.`,
     `Goal: ${input.goal}.`,
     `Daily targets — calories ${input.calorieTarget} kcal, protein ${input.proteinTarget} g, carbs ${input.carbsTarget} g, fat ${input.fatTarget} g.`,
     "",
@@ -96,7 +98,7 @@ export async function buildMealPlan(input: PlanContext): Promise<MealPlanResult>
 
   try {
     const { output } = await generateText({
-      model: gateway("google/gemini-3.5-flash"),
+      model: gateway("google/gemini-1.5-flash"),
       output: Output.object({ schema: Schema }),
       prompt,
     });
