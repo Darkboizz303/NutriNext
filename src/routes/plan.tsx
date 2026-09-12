@@ -44,7 +44,10 @@ function scoreColor(score: number) {
 
 function PlanPage() {
   const app = useApp();
-  if (!app.user) return <OnboardingForm />;
+  if (!app.user) {
+    if (app.cloudRestoring) return <div className="min-h-screen bg-muted/40" />;
+    return <OnboardingForm />;
+  }
 
   const { language, pantry, setPantry } = app;
   const [open, setOpen] = useState(false);
