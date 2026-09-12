@@ -9,7 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Leaf, Lightbulb, Mail, CheckCircle2, UserRound } from "lucide-react";
 import { useSession } from "@/hooks/use-session";
 import { lovable } from "@/integrations/lovable/index";
-import { playSaved, playSuccess } from "@/lib/sounds";
 
 const TIPS = [
   "You can use your cheat day to eat anything you want and your streak won't be affected — but use it wisely!",
@@ -75,11 +74,8 @@ export function OnboardingForm() {
     });
     setDiet(diet);
     if (isEditing) {
-      playSaved();
       toast.success("Profile updated");
       nav({ to: "/settings" });
-    } else {
-      playSuccess();
     }
   }
 

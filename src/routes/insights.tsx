@@ -11,10 +11,7 @@ export const Route = createFileRoute("/insights")({
 
 function Insights() {
   const app = useApp();
-  if (!app.user) {
-    if (app.cloudRestoring) return <div className="min-h-screen bg-muted/40" />;
-    return <OnboardingForm />;
-  }
+  if (!app.user) return <OnboardingForm />;
 
   const days = Array.from({ length: 7 }).map((_, i) => {
     const d = new Date();

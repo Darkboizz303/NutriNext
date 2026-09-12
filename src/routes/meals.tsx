@@ -26,10 +26,7 @@ type MealFilter = MealType | "All";
 
 function Meals() {
   const app = useApp();
-  if (!app.user) {
-    if (app.cloudRestoring) return <div className="min-h-screen bg-muted/40" />;
-    return <OnboardingForm />;
-  }
+  if (!app.user) return <OnboardingForm />;
   const [q, setQ] = useState("");
   const [mealFilter, setMealFilter] = useState<MealFilter>("All");
 

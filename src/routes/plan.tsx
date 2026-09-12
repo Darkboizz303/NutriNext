@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { playTap, playSuccess, playError, playRemove } from "@/lib/sounds";
-import { createMealPlan, checkPantryItem } from "@/lib/meal-plan.functions";
+import { createMealPlan } from "@/lib/meal-plan.functions";
 import type { MealPlanResult } from "@/lib/meal-plan.server";
 import { ListPlus, Loader2, Sparkles, X, ShoppingBasket, Trophy } from "lucide-react";
 
@@ -44,51 +44,29 @@ function scoreColor(score: number) {
 
 function PlanPage() {
   const app = useApp();
-  if (!app.user) {
-    if (app.cloudRestoring) return <div className="min-h-screen bg-muted/40" />;
-    return <OnboardingForm />;
-  }
+  if (!app.user) return <OnboardingForm />;
 
   const { language, pantry, setPantry } = app;
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
-  const [checking, setChecking] = useState(false);
   const [result, setResult] = useState<MealPlanResult | null>(null);
   const run = useServerFn(createMealPlan);
-  const checkItem = useServerFn(checkPantryItem);
 
-  const addDraft = async () => {
+  const addDraft = () => {
     const parts = draft
       .split(/[,\n]/)
       .map((p) => p.trim())
       .filter(Boolean);
-    if (!parts.length || checking) return;
-    setChecking(true);
-    try {
-      const next = [...pantry];
-      for (const p of parts) {
-        if (next.length >= 60) break;
-        if (next.some((n) => n.toLowerCase() === p.toLowerCase())) continue;
-        // Verify the item is a real food before adding it to the list.
-        const verdict = await checkItem({ data: { name: p } });
-        if (verdict?.valid) next.push(p);
-        else {
-          playError();
-          toast.error(verdict?.reason ?? `"${p}" doesn't look like a real food item.`);
-        }
-      }
-      if (next.length !== pantry.length) {
-        setPantry(next);
-        playTap();
-      }
-      setDraft("");
-    } catch {
-      playError();
-      toast.error(t(language, "Could not verify that item. Try again."));
-    } finally {
-      setChecking(false);
+    if (!parts.length) return;
+    const next = [...pantry];
+    for (const p of parts) {
+      if (next.length >= 60) break;
+      if (!next.some((n) => n.toLowerCase() === p.toLowerCase())) next.push(p);
     }
+    setPantry(next);
+    setDraft("");
+    playTap();
   };
 
   const remove = (item: string) => {
@@ -114,12 +92,8 @@ function PlanPage() {
           proteinTarget: app.proteinTarget,
           carbsTarget: app.carbsTarget,
           fatTarget: app.fatTarget,
+          bmi: app.bmi,
           language,
-          age: app.user!.age,
-          gender: app.user!.gender,
-          heightCm: app.user!.height,
-          weightKg: app.user!.weight,
-          activity: app.user!.activityLevel,
         },
       })) as MealPlanResult;
       setResult(res);

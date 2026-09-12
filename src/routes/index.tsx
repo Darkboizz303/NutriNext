@@ -3,7 +3,7 @@ import { useState } from "react";
 import { OnboardingForm } from "@/components/nw/OnboardingForm";
 import { SignInGate } from "@/components/nw/SignInGate";
 import { useSession } from "@/hooks/use-session";
-
+import { useCloudProfile } from "@/hooks/use-cloud-profile";
 
 import { useApp } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
@@ -30,14 +30,13 @@ function Home() {
   const [trophy, setTrophy] = useState(false);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const { user: authUser, loading: authLoading } = useSession();
+  const { restoring } = useCloudProfile();
   const [guest, setGuest] = useState(() => {
     try { return localStorage.getItem("nn_guest") === "1"; } catch { return false; }
   });
 
   if (!app.user) {
-    // Wait for the cloud restore to finish before deciding — a returning
-    // signed-in user's profile may still be downloading.
-    if (authLoading || app.cloudRestoring) return <div className="min-h-screen bg-muted/40" />;
+    if (authLoading || restoring) return <div className="min-h-screen bg-muted/40" />;
     if (!authUser && !guest) {
       return (
         <SignInGate
