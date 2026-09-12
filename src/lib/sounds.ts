@@ -100,3 +100,20 @@ export const playCheat = () =>
     { freq: 784, start: 0.2, dur: 0.14, gain: 0.06 },
     { freq: 1046, start: 0.32, dur: 0.22, gain: 0.06 },
   ]);
+
+/** Gentle single chime for small saves — name change, settings toggles. */
+export const playSaved = () =>
+  tones([
+    { freq: 740, start: 0, dur: 0.1, gain: 0.06 },
+    { freq: 1180, start: 0.07, dur: 0.14, gain: 0.05 },
+  ]);
+
+/** Subtle click for selecting options (diet, units, language). */
+export const playSelect = () => tones([{ freq: 620, start: 0, dur: 0.07, gain: 0.05, type: "triangle" }]);
+
+/** Quick shutter-like blip for photo/background updates. */
+export const playCamera = () =>
+  tones([
+    { freq: 1320, start: 0, dur: 0.05, gain: 0.06, type: "square" },
+    { freq: 880, start: 0.06, dur: 0.09, gain: 0.05, type: "triangle" },
+  ]);

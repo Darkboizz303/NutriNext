@@ -14,6 +14,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppStateProvider } from "@/state/AppState";
 import { Toaster } from "@/components/ui/sonner";
 import { registerServiceWorker } from "@/lib/register-sw";
+import { useCloudProfile } from "@/hooks/use-cloud-profile";
 
 function NotFoundComponent() {
   return (
@@ -127,6 +128,13 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function CloudSync({ children }: { children: ReactNode }) {
+  // Restore + mirror the signed-in user's profile on every route, so
+  // returning users never see onboarding again after signing in.
+  useCloudProfile();
+  return <>{children}</>;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
@@ -137,7 +145,9 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AppStateProvider>
-        <Outlet />
+        <CloudSync>
+          <Outlet />
+        </CloudSync>
         <Toaster richColors position="top-center" />
       </AppStateProvider>
     </QueryClientProvider>
