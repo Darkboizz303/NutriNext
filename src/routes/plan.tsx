@@ -114,8 +114,12 @@ function PlanPage() {
           proteinTarget: app.proteinTarget,
           carbsTarget: app.carbsTarget,
           fatTarget: app.fatTarget,
-          bmi: app.bmi,
           language,
+          age: app.user!.age,
+          gender: app.user!.gender,
+          heightCm: app.user!.height,
+          weightKg: app.user!.weight,
+          activity: app.user!.activityLevel,
         },
       })) as MealPlanResult;
       setResult(res);
