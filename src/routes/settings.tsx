@@ -78,6 +78,7 @@ function SettingsPage() {
       const url = await readImage(file, kind === "avatar" ? 720 : 1280);
       if (kind === "avatar") app.setAvatar(url);
       else app.setBackground(url);
+      playCamera();
       toast.success(kind === "avatar" ? "Profile picture updated" : "Background updated");
     } catch (err: any) {
       toast.error(err.message ?? "Failed to load image");
@@ -201,7 +202,7 @@ function SettingsPage() {
             return (
               <button
                 key={d.key}
-                onClick={() => app.setDiet(d.key)}
+                onClick={() => { playSelect(); app.setDiet(d.key); }}
                 className={`relative rounded-2xl border p-2 flex flex-col items-center gap-1 text-[11px] ${active ? "border-leaf bg-leaf-soft/50" : "border-border"}`}
               >
                 <Icon className={`h-6 w-6 ${active ? "text-leaf" : "text-muted-foreground"}`} />
@@ -219,12 +220,13 @@ function SettingsPage() {
       <section className="rounded-2xl border bg-card divide-y">
         <Row icon={Target} title="Daily Calorie Goal" sub="Set your daily calorie target" value={`${app.calorieTarget} kcal`} onClick={() => {
           const v = prompt("Daily calorie goal", String(app.calorieTarget));
-          if (v) app.setCalorieGoal(parseInt(v));
+          if (v) { app.setCalorieGoal(parseInt(v)); playSaved(); }
+          else playTap();
         }} />
-        <Row icon={Ruler} title="Units" sub="Choose your preferred units" value={app.units === "Metric" ? "Metric (kg, cm)" : "Imperial (lb, in)"} onClick={() => app.setUnits(app.units === "Metric" ? "Imperial" : "Metric")} />
-        <Row icon={Sun} title="Theme" sub="Choose app appearance" value={app.darkMode ? "Dark Mode" : "Light Mode"} onClick={app.toggleDark} />
-        <Row icon={Bell} title="Notifications" sub="Manage reminders and alerts" right={<Switch checked={app.notifications} onCheckedChange={app.toggleNotifications} />} />
-        <Row icon={Languages} title="Language" sub="Choose app language" value={app.language === "Hindi" ? "हिन्दी" : "English"} onClick={() => app.setLanguage(app.language === "Hindi" ? "English" : "Hindi")} />
+        <Row icon={Ruler} title="Units" sub="Choose your preferred units" value={app.units === "Metric" ? "Metric (kg, cm)" : "Imperial (lb, in)"} onClick={() => { playSelect(); app.setUnits(app.units === "Metric" ? "Imperial" : "Metric"); }} />
+        <Row icon={Sun} title="Theme" sub="Choose app appearance" value={app.darkMode ? "Dark Mode" : "Light Mode"} onClick={() => { playSelect(); app.toggleDark(); }} />
+        <Row icon={Bell} title="Notifications" sub="Manage reminders and alerts" right={<Switch checked={app.notifications} onCheckedChange={() => { playSelect(); app.toggleNotifications(); }} />} />
+        <Row icon={Languages} title="Language" sub="Choose app language" value={app.language === "Hindi" ? "हिन्दी" : "English"} onClick={() => { playSelect(); app.setLanguage(app.language === "Hindi" ? "English" : "Hindi"); }} />
         <Row icon={User} title="Profile" sub="Manage your personal details" onClick={() => nav({ to: "/onboarding" })} />
         <Row icon={Info} title="About NutriNext" sub="App version and info" onClick={() => nav({ to: "/about" })} />
       </section>
