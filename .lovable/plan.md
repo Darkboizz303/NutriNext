@@ -1,39 +1,40 @@
-# Reliable Account Restore, Valid Pantry, and BMI Meal Plans
 
-## What will change
+# NutriWise Web App
 
-- Fix signed-in startup so NutriNext waits for cloud restoration before deciding whether onboarding is needed.
-- Save and restore the complete user state for each signed-in account, including profile, meals, water, streak history, preferences, custom foods, pantry, language, images, and goals.
-- Ensure a returning signed-in user with saved profile data goes directly into the app rather than seeing onboarding again.
-- Validate each pantry entry before adding it. Known foods are accepted immediately; unfamiliar entries are checked by AI against nutrition knowledge and rejected with a clear message when they are not real foods.
-- Repair customized meal-plan generation using a supported Lovable AI model, streaming-safe server execution, stronger error messages, and the user’s BMI, body details, diet, goal, activity, and nutrition targets.
-- Keep plans based only on available pantry ingredients, while allowing a separate shopping suggestion list.
-- Expand the About page into a detailed guide covering every main screen and usable option, and remove the Technical Manager section entirely.
-- Complete unique social metadata for the content pages touched by this work.
+Port the Flutter NutriWise app to this React/TanStack Start project, styled to match the three uploaded mockups (Daily Nutrition dashboard, Daily Meal tracker, Settings). Local-only first (localStorage) — no backend needed unless you want sync.
 
-## User experience
+## Pages & routes
+- `/` — Onboarding (name, age, gender, height, weight, activity, goal). Redirects to `/home` once completed.
+- `/home` — Daily Nutrition dashboard (matches `n3.png`): daily overview cards (Calories / Protein / Carbs / Fat with progress bars), Deficiencies Today, Recommended For You carousel, Foods Eaten Today, Health Score footer.
+- `/meals` — Daily Meal (matches `n.png`): search bar, Add a Meal CTA, meal-type chips (Breakfast/Lunch/Evening/Dinner), Recently Consumed grouped by Today/Yesterday, totals footer.
+- `/insights` — Nutritional Insights (simple charts of last 7 days using recharts).
+- `/settings` — Settings (matches `n2.png`): Diet Preference, Calorie Goal, Units, Theme, Notifications, Profile, Privacy, About, Log Out.
 
-1. A signed-in returning user sees a short restore state while their saved data loads.
-2. If cloud data exists, NutriNext restores it and opens the app immediately.
-3. Only a genuinely new user without a saved profile sees onboarding.
-4. In Item List, each new entry is checked before it appears in the pantry.
-5. Create Meal Plan uses the saved body profile and calculated BMI to prepare a personalized, diet-compatible day plan.
-6. About NutriNext becomes the complete in-app explanation of tracking, scoring, streaks, meals, water, custom foods, planner, leaderboard, settings, accounts, guest mode, language, and offline installation.
+Shared layout: NutriWise header with day-streak chip + settings icon, tab bar (Daily Nutrition / Daily Meal / Nutritional Insights), bottom nav on mobile.
 
-## Technical details
+## Design system (in `src/styles.css`)
+- Primary green `#2E7D32` + light green tints; accent colors blue/orange/purple for macros; red for deficiencies.
+- Fonts: Fredoka (display, "NutriWise" wordmark) + Poppins (body), loaded via `<link>` in `__root.tsx`.
+- Card style: rounded-3xl, subtle border, soft shadow; pill chips for meal types.
 
-- Move cloud-profile synchronization to the app root so restoration works on every screen, not only the home page.
-- Prevent the empty local profile from overwriting cloud data during the restore race; push only after the initial cloud read finishes.
-- Include pantry and all remaining state fields in synchronization dependencies.
-- Add a validated server function for pantry-item recognition and reuse the existing food database before making an AI request.
-- Update meal-plan input with age, gender, height, weight, activity, and calculated BMI/category.
-- Replace the unavailable planner model and consume generation through a streaming call before returning structured data.
-- Surface Lovable AI’s real billing, policy, rate-limit, configuration, and service messages instead of hiding failures.
+## State & persistence
+- React Context `AppStateProvider` mirroring the Dart `AppState`: user profile, logged foods (with date), water glasses, diet preference, calorie goal override, theme.
+- Persist to `localStorage`; reset daily logs when date changes.
+- Calorie/macro math: Mifflin-St Jeor BMR × activity multiplier ± 500 for goal; macros 25/50/25.
 
-## Verification
+## Food database
+- Static `src/data/foods.ts` seeded with the Indian foods from the Flutter list (Aloo Sabzi, Paneer Bhurji, Moong Dal, Chapati, Rice, Dosa, Guava, etc.) — each with serving, kcal, protein, carbs, fat. Easy to extend.
+- Food search modal (Dialog) filters by name.
 
-- Check signed-in restoration with a persisted cloud profile and verify onboarding is skipped.
-- Check that valid and invalid pantry items produce the correct result.
-- Invoke the meal planner through the real app endpoint and confirm a structured plan is returned.
-- Verify the About page and planner at phone and desktop widths.
-- Confirm the final preview build has no errors.
+## Components
+`Header`, `TabBar`, `BottomNav`, `MacroCard`, `DeficiencyChip`, `RecommendedCard`, `FoodRow`, `MealCard`, `OnboardingForm`, `FoodSearchDialog`, `SettingsRow`.
+
+## Out of scope (ask later)
+- Cloud sync / multi-device (would need Lovable Cloud auth)
+- Real nutrition API
+- Push notifications
+
+## Technical notes
+- No backend; pure client. Skip Lovable Cloud unless you want logins/sync.
+- Use `recharts` (already in shadcn chart) for insights.
+- Charts and food list grouping handled with date-fns.

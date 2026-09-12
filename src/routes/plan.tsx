@@ -92,7 +92,6 @@ function PlanPage() {
           proteinTarget: app.proteinTarget,
           carbsTarget: app.carbsTarget,
           fatTarget: app.fatTarget,
-          bmi: app.bmi,
           language,
         },
       })) as MealPlanResult;

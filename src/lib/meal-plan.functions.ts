@@ -10,7 +10,6 @@ const Input = z.object({
   proteinTarget: z.number().min(10).max(400),
   carbsTarget: z.number().min(10).max(800),
   fatTarget: z.number().min(5).max(300),
-  bmi: z.number().min(10).max(60),
   language: z.string().max(20),
 });
 
