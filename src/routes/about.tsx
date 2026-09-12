@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PhoneFrame } from "@/components/nw/Shell";
-import { Leaf, Heart, Sparkles, Target, Flame, UtensilsCrossed, Droplet, ShoppingBasket, Trophy, BarChart3, Settings2, Globe, PartyPopper, LogIn, UserRound, Info } from "lucide-react";
+import { Leaf, Heart, Sparkles, Target, Flame, UtensilsCrossed, ShoppingBasket, Trophy, BarChart3, Settings2, Globe } from "lucide-react";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -142,6 +142,3 @@ function AboutPage() {
     </PhoneFrame>
   );
 }
-
-// keep icon imports used
-void PartyPopper; void LogIn; void UserRound; void Info;

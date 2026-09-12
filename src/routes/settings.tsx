@@ -5,6 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import { Leaf, Drumstick, Sprout, Egg, Target, Ruler, Sun, Bell, User, Info, LogOut, ChevronRight, Check, Camera, Image as ImageIcon, Pencil, X, Languages } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { playSaved, playSelect, playCamera, playError, playTap } from "@/lib/sounds";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({ meta: [{ title: "Settings — NutriNext" }] }),
@@ -85,9 +86,13 @@ function SettingsPage() {
 
   function saveName() {
     const v = nameDraft.trim();
-    if (!v) return toast.error("Name can't be empty");
+    if (!v) {
+      playError();
+      return toast.error("Name can't be empty");
+    }
     app.updateUser({ name: v });
     setEditingName(false);
+    playSaved();
     toast.success("Name updated");
   }
 
