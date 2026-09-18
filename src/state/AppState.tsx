@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FOODS, type FoodItem } from "@/data/foods";
-import { isAdminName } from "@/lib/admin";
 import { playPop, playWater, playWinners, playRemove, playCheat } from "@/lib/sounds";
 
 export type Gender = "Male" | "Female";
@@ -111,7 +110,6 @@ type Ctx = State & {
   isCheatToday: boolean;
   cheatUsedThisMonth: boolean;
   streakBrokenToday: boolean;
-  isAdminUser: boolean;
 };
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -370,7 +368,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     isCheatToday,
     cheatUsedThisMonth,
     streakBrokenToday,
-    isAdminUser: isAdminName(s.user?.name),
   };
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;

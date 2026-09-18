@@ -2,7 +2,6 @@ import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle } from 
 import { Flame } from "lucide-react";
 import { useApp } from "@/state/AppState";
 import { cn } from "@/lib/utils";
-import { ADMIN_INFINITY } from "@/lib/admin";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 
@@ -26,15 +25,13 @@ function dayOfYear(d: Date) {
 }
 
 export function StreakDialog({ trigger }: { trigger: ReactNode }) {
-  const { streak, streakBrokenToday: broken, isAdminUser } = useApp();
-  const streakBrokenToday = broken && !isAdminUser;
+  const { streak, streakBrokenToday } = useApp();
 
   const slogan = useMemo(() => SLOGANS[dayOfYear(new Date()) % SLOGANS.length], []);
 
   let flameColor = "#fb923c"; // default orange
   let strokeW = 2;
-  if (isAdminUser) { flameColor = "#22c55e"; strokeW = 3; }
-  else if (streakBrokenToday) flameColor = "#9ca3af"; // muted gray
+  if (streakBrokenToday) flameColor = "#9ca3af"; // muted gray
   else if (streak >= 100) flameColor = "#22c55e"; // green
   else if (streak >= 50) flameColor = "#3b82f6"; // blue
   else if (streak >= 7) strokeW = 3; // bolder orange
@@ -63,10 +60,10 @@ export function StreakDialog({ trigger }: { trigger: ReactNode }) {
           </span>
           <div className="text-center">
             <div className={cn("font-display text-4xl font-bold", streakBrokenToday && "text-muted-foreground line-through")} style={{ color: streakBrokenToday ? undefined : flameColor }}>
-              {isAdminUser ? ADMIN_INFINITY : streak}
+              {streak}
             </div>
             <div className="text-sm text-muted-foreground">
-              {isAdminUser ? "Days Streak" : streak === 1 ? "Day Streak" : "Days Streak"}
+              {streak === 1 ? "Day Streak" : "Days Streak"}
             </div>
           </div>
           {streakBrokenToday ? (
