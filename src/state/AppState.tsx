@@ -111,7 +111,6 @@ type Ctx = State & {
   isCheatToday: boolean;
   cheatUsedThisMonth: boolean;
   streakBrokenToday: boolean;
-  isAdminUser: boolean;
 };
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -370,7 +369,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     isCheatToday,
     cheatUsedThisMonth,
     streakBrokenToday,
-    isAdminUser: isAdminName(s.user?.name),
   };
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
