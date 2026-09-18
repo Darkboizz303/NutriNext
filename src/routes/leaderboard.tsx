@@ -204,24 +204,6 @@ function Board({
         {icon}
         <h2 className="text-sm font-semibold text-leaf">{title}</h2>
       </div>
-      {!loading && admins.length > 0 && (
-        <ul className="divide-y border-b bg-leaf-soft/30">
-          {admins.map((a) => (
-            <li key={a.user_id} className="flex items-center gap-3 px-4 py-2.5">
-              <span className="h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold bg-leaf text-primary-foreground">
-                0
-              </span>
-              <span className="flex-1 min-w-0 truncate text-sm font-medium">
-                {a.display_name}
-                <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wide text-leaf bg-leaf/15 rounded-full px-1.5 py-0.5">
-                  admin
-                </span>
-              </span>
-              <span className="text-base font-semibold text-leaf leading-none">♾️</span>
-            </li>
-          ))}
-        </ul>
-      )}
       {loading ? (
         <div className="p-4 text-sm text-muted-foreground">Loading…</div>
       ) : rows.length === 0 ? (
