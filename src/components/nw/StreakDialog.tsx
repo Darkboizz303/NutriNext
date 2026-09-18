@@ -60,10 +60,10 @@ export function StreakDialog({ trigger }: { trigger: ReactNode }) {
           </span>
           <div className="text-center">
             <div className={cn("font-display text-4xl font-bold", streakBrokenToday && "text-muted-foreground line-through")} style={{ color: streakBrokenToday ? undefined : flameColor }}>
-              {isAdminUser ? ADMIN_INFINITY : streak}
+              {streak}
             </div>
             <div className="text-sm text-muted-foreground">
-              {isAdminUser ? "Days Streak" : streak === 1 ? "Day Streak" : "Days Streak"}
+              {streak === 1 ? "Day Streak" : "Days Streak"}
             </div>
           </div>
           {streakBrokenToday ? (

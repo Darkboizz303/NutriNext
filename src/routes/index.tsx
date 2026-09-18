@@ -375,12 +375,12 @@ function Home() {
             <p className="text-[11px] text-muted-foreground">Weighted across 7 nutrients (max 100)</p>
           </div>
           <div className="flex items-center gap-2">
-            <RingScore value={healthScore} color={scoreBreakdown.rating.color} unlimited={app.isAdminUser} />
+            <RingScore value={healthScore} color={scoreBreakdown.rating.color} />
             <div className="text-right">
               <div className="text-sm font-bold" style={{ color: scoreBreakdown.rating.color }}>
                 {scoreBreakdown.rating.emoji} {scoreBreakdown.rating.label}
               </div>
-              <div className="text-[10px] text-muted-foreground">{app.isAdminUser ? ADMIN_INFINITY : `${healthScore} / 100`}</div>
+              <div className="text-[10px] text-muted-foreground">{`${healthScore} / 100`}</div>
             </div>
           </div>
         </div>
@@ -419,10 +419,10 @@ function Home() {
   );
 }
 
-function RingScore({ value, color = "var(--leaf)", unlimited = false }: { value: number; color?: string; unlimited?: boolean }) {
+function RingScore({ value, color = "var(--leaf)" }: { value: number; color?: string }) {
   const r = 18;
   const c = 2 * Math.PI * r;
-  const off = unlimited ? 0 : c - (value / 100) * c;
+  const off = c - (value / 100) * c;
   return (
     <svg width="44" height="44" viewBox="0 0 44 44">
       <circle cx="22" cy="22" r={r} stroke="var(--leaf-soft)" strokeWidth="4" fill="none" />
