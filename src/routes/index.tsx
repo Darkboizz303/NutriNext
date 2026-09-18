@@ -13,7 +13,6 @@ import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { computeScore } from "@/lib/score";
-import { ADMIN_INFINITY } from "@/lib/admin";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -432,7 +431,7 @@ function RingScore({ value, color = "var(--leaf)" }: { value: number; color?: st
         transform="rotate(-90 22 22)"
       />
 
-      <text x="22" y="26" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--leaf)">{unlimited ? ADMIN_INFINITY : `${value}%`}</text>
+      <text x="22" y="26" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--leaf)">{`${value}%`}</text>
     </svg>
   );
 }

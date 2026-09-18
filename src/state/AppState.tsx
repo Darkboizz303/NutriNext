@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FOODS, type FoodItem } from "@/data/foods";
-import { isAdminName } from "@/lib/admin";
 import { playPop, playWater, playWinners, playRemove, playCheat } from "@/lib/sounds";
 
 export type Gender = "Male" | "Female";
