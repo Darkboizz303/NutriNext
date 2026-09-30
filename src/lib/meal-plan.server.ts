@@ -45,7 +45,7 @@ const ItemSchema = z.object({
 });
 
 export async function verifyItem(raw: string): Promise<ItemCheck> {
-  const key = process.env.LOVABLE_API_KEY;
+  const key = process.env.GROQ_API_KEY;
 
   if (!key) {
     return {
