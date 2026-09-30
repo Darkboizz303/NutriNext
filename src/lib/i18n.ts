@@ -30,7 +30,8 @@ const UI_HINDI: Record<string, string> = {
   "Meal planning failed. Please try again.": "भोजन योजना नहीं बन सकी। पुनः प्रयास करें।",
   "Tell us what you have at home and we'll build a healthy day of meals from it.": "बताइए घर में क्या उपलब्ध है, हम उसी से पूरे दिन की सेहतमंद भोजन योजना बनाएँगे।",
   "YOUR PLAN FOR TODAY": "आज की आपकी योजना",
-  "YOUR ITEMS — HEALTHIEST FIRST": "आपकी सामग्री — सबसे सेहतमंद पहले",
+  "YOUR ITEMS — HEALTHIEST FIRST": "आपकी सामग्री — सबसे सेहतमंद पहले",  "Add at least 4 items for a full plan.": "पूरी योजना के लिए कम से कम 4 सामग्री जोड़ें।",
+  "DAY TOTAL VS TARGET": "आज का कुल बनाम लक्ष्य",
   "WORTH BUYING NEXT": "अगली बार खरीदने योग्य",
 
 
