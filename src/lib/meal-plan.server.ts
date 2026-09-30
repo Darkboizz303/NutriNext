@@ -597,7 +597,7 @@ async function callModel(
 }
 
 export async function buildMealPlan(input: PlanContext): Promise<MealPlanResult> {
-  const key = process.env.LOVABLE_API_KEY;
+  const key = process.env.GROQ_API_KEY;
   if (!key) return { ok: false, reason: "Meal planning is unavailable right now." };
 
   // 1. Clean + dedupe the pantry.
@@ -751,7 +751,7 @@ export async function getRecipeSteps(
   items: string[],
   language: string,
 ): Promise<RecipeResult> {
-  const key = process.env.LOVABLE_API_KEY;
+  const key = process.env.GROQ_API_KEY;
 
   if (!key) {
     return {
