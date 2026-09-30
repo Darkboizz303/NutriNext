@@ -2,7 +2,7 @@ import { generateText, Output, NoObjectGeneratedError } from "ai";
 import { z } from "zod";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
 
-const MODEL = "google/gemini-3.5-flash";
+const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
 function num(n: unknown) {
   const v = Number(n);
