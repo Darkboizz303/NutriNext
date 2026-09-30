@@ -39,9 +39,9 @@ export type ItemCheck =
   | { exists: true; name: string; note: string };
 
 const ItemSchema = z.object({
-  exists: z.boolean().default(false),
-  name: z.string().default(""),
-  note: z.string().default(""),
+  exists: z.boolean(),
+  name: z.string(),
+  note: z.string(),
 });
 
 export async function verifyItem(raw: string): Promise<ItemCheck> {
@@ -300,34 +300,34 @@ function sum(meals: Macros[]): Macros {
 
 // Defaults keep the schema tolerant of small omissions from the model.
 const MealSchema = z.object({
-  meal: z.string().default(""),
-  dish: z.string().default(""),
-  portion: z.string().default(""),
-  uses: z.array(z.string()).default([]),
-  calories: z.coerce.number().default(0),
-  protein: z.coerce.number().default(0),
-  carbs: z.coerce.number().default(0),
-  fat: z.coerce.number().default(0),
-  note: z.string().default(""),
+  meal: z.string(),
+  dish: z.string(),
+  portion: z.string(),
+  uses: z.array(z.string()),
+  calories: z.coerce.number(),
+  protein: z.coerce.number(),
+  carbs: z.coerce.number(),
+  fat: z.coerce.number(),
+  note: z.string(),
 });
 
 const RankSchema = z.object({
-  name: z.string().default(""),
-  healthScore: z.coerce.number().default(0),
-  calories: z.coerce.number().default(0),
-  protein: z.coerce.number().default(0),
-  carbs: z.coerce.number().default(0),
-  fat: z.coerce.number().default(0),
-  why: z.string().default(""),
+  name: z.string(),
+  healthScore: z.coerce.number(),
+  calories: z.coerce.number(),
+  protein: z.coerce.number(),
+  carbs: z.coerce.number(),
+  fat: z.coerce.number(),
+  why: z.string(),
 });
 
 const PlanSchema = z.object({
-  possible: z.boolean().default(true),
-  problem: z.string().default(""),
-  summary: z.string().default(""),
-  meals: z.array(MealSchema).default([]),
-  ranked: z.array(RankSchema).default([]),
-  missing: z.array(z.string()).default([]),
+  possible: z.boolean(),
+  problem: z.string(),
+  summary: z.string(),
+  meals: z.array(MealSchema),
+  ranked: z.array(RankSchema),
+  missing: z.array(z.string()),
 });
 
 type RawPlan = z.infer<typeof PlanSchema>;
@@ -742,8 +742,8 @@ export type RecipeResult =
     };
 
 const RecipeSchema = z.object({
-  time: z.string().default("20 min"),
-  steps: z.array(z.string()).default([]),
+  time: z.string(),
+  steps: z.array(z.string()),
 });
 
 export async function getRecipeSteps(
