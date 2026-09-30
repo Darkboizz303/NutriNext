@@ -120,12 +120,40 @@ Keep the user's language where possible.
 
 /* ---------------------------------------------------------------- meal plan */
 
-export type PlannedDish = {
-  rank: number;
+export type MealSlot = "Breakfast" | "Lunch" | "Evening" | "Dinner";
+const SLOTS: MealSlot[] = ["Breakfast", "Lunch", "Evening", "Dinner"];
+
+// Share of the daily targets each slot should carry.
+const SLOT_SHARE: Record<MealSlot, number> = {
+  Breakfast: 0.25,
+  Lunch: 0.35,
+  Evening: 0.1,
+  Dinner: 0.3,
+};
+
+const SLOT_TIME: Record<MealSlot, string> = {
+  Breakfast: "8:00 AM",
+  Lunch: "1:00 PM",
+  Evening: "5:00 PM",
+  Dinner: "8:00 PM",
+};
+
+export type PlanMeal = {
+  meal: MealSlot;
+  dish: string;
+  portion: string;
+  uses: string[];
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  time: string;
+  note: string;
+};
+
+export type RankedItem = {
   name: string;
   healthScore: number;
-  meal: string;
-  uses: string[];
   calories: number;
   protein: number;
   carbs: number;
@@ -133,16 +161,24 @@ export type PlannedDish = {
   why: string;
 };
 
+export type Macros = {
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+};
+
 export type MealPlanResult =
-  | {
-      ok: false;
-      reason: string;
-    }
+  | { ok: false; reason: string }
   | {
       ok: true;
-      dishes: PlannedDish[];
+      plan: PlanMeal[];
+      ranked: RankedItem[];
       missing: string[];
       summary: string;
+      totals: Macros;
+      targets: Macros;
+      warnings: string[];
     };
 
 export type PlanContext = {
@@ -159,16 +195,125 @@ export type PlanContext = {
   language: string;
 };
 
-/*
- * IMPORTANT:
- * AI structured output can fail when every field is mandatory.
- * Defaults make the schema much more tolerant of incomplete model output.
- */
-const DishSchema = z.object({
+/* ------------------------------------------------------------ diet rules */
+
+const MEAT =
+  /\b(chicken|mutton|lamb|goat|beef|pork|ham|bacon|sausage|salami|turkey|duck|fish|prawns?|shrimp|crab|lobster|salmon|tuna|sardines?|pomfret|rohu|hilsa|keema|meat|liver|squid|oyster)\b/i;
+const EGG = /\b(eggs?|anda|omelette|omelet)\b/i;
+const DAIRY =
+  /\b(milk|curd|dahi|yogh?urt|paneer|ghee|butter|buttermilk|chaas|lassi|cheese|cream|khoa|mawa|whey|malai|raita|honey)\b/i;
+const NOT_DAIRY = /\b(peanut|almond|cashew|soy|soya|coconut|cocoa|shea|apple|nut|oat|rice|cashew)\b/i;
+
+function violatesDiet(text: string, diet: string): boolean {
+  const d = diet.toLowerCase();
+  if (d.includes("non")) return false;
+  if (MEAT.test(text)) return true;
+  if (d.includes("vegan")) {
+    if (EGG.test(text)) return true;
+    if (DAIRY.test(text) && !NOT_DAIRY.test(text)) return true;
+  }
+  if (d.includes("vegetarian") && !d.includes("egg") && EGG.test(text)) return true;
+  return false;
+}
+
+// Things every kitchen has — the model may use these without them being in the pantry.
+const STAPLES =
+  /\b(salt|water|oil|turmeric|haldi|cumin|jeera|mustard|rai|hing|asafoetida|chilli|chili|pepper|coriander powder|dhania|garam masala|masala|curry leaves|lemon|ice|spices?|tadka|tempering|sugar|jaggery|ghee)\b/i;
+
+/* --------------------------------------------------------------- helpers */
+
+function norm(s: string) {
+  return s
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function stem(w: string) {
+  return w.length > 3 ? w.replace(/(es|s)$/, "") : w;
+}
+
+function tokens(s: string) {
+  return norm(s)
+    .split(" ")
+    .filter((w) => w.length > 1)
+    .map(stem);
+}
+
+/** Map any free-text ingredient to the closest pantry item, or null. */
+function matchPantry(text: string, pantry: string[]): string | null {
+  const n = norm(text);
+  if (!n) return null;
+  const exact = pantry.find((p) => norm(p) === n);
+  if (exact) return exact;
+
+  const tt = new Set(tokens(text));
+  let best: string | null = null;
+  let bestScore = 0;
+  for (const p of pantry) {
+    const pt = tokens(p);
+    if (!pt.length) continue;
+    const hit = pt.filter((w) => tt.has(w)).length;
+    if (!hit) continue;
+    // fraction of the pantry item's words that appear in the text
+    const score = hit / pt.length;
+    if (score > bestScore || (score === bestScore && best && p.length < best.length)) {
+      best = p;
+      bestScore = score;
+    }
+  }
+  return bestScore >= 0.5 ? best : null;
+}
+
+function slotOf(raw: string): MealSlot | null {
+  const s = raw.toLowerCase();
+  if (s.includes("break") || s.includes("morning")) return "Breakfast";
+  if (s.includes("lunch") || s.includes("noon")) return "Lunch";
+  if (s.includes("even") || s.includes("snack") || s.includes("tea")) return "Evening";
+  if (s.includes("dinner") || s.includes("supper") || s.includes("night")) return "Dinner";
+  return null;
+}
+
+const kcalFromMacros = (m: { protein: number; carbs: number; fat: number }) =>
+  m.protein * 4 + m.carbs * 4 + m.fat * 9;
+
+function sum(meals: Macros[]): Macros {
+  const t = meals.reduce(
+    (a, m) => ({
+      calories: a.calories + m.calories,
+      protein: a.protein + m.protein,
+      carbs: a.carbs + m.carbs,
+      fat: a.fat + m.fat,
+    }),
+    { calories: 0, protein: 0, carbs: 0, fat: 0 },
+  );
+  return {
+    calories: Math.round(t.calories),
+    protein: Math.round(t.protein * 10) / 10,
+    carbs: Math.round(t.carbs * 10) / 10,
+    fat: Math.round(t.fat * 10) / 10,
+  };
+}
+
+/* ---------------------------------------------------------------- schema */
+
+// Defaults keep the schema tolerant of small omissions from the model.
+const MealSchema = z.object({
+  meal: z.string().default(""),
+  dish: z.string().default(""),
+  portion: z.string().default(""),
+  uses: z.array(z.string()).default([]),
+  calories: z.coerce.number().default(0),
+  protein: z.coerce.number().default(0),
+  carbs: z.coerce.number().default(0),
+  fat: z.coerce.number().default(0),
+  note: z.string().default(""),
+});
+
+const RankSchema = z.object({
   name: z.string().default(""),
   healthScore: z.coerce.number().default(0),
-  meal: z.string().default("Dinner"),
-  uses: z.array(z.string()).default([]),
   calories: z.coerce.number().default(0),
   protein: z.coerce.number().default(0),
   carbs: z.coerce.number().default(0),
@@ -180,182 +325,406 @@ const PlanSchema = z.object({
   possible: z.boolean().default(true),
   problem: z.string().default(""),
   summary: z.string().default(""),
+  meals: z.array(MealSchema).default([]),
+  ranked: z.array(RankSchema).default([]),
   missing: z.array(z.string()).default([]),
-  dishes: z.array(DishSchema).default([]),
 });
 
-export async function buildMealPlan(
-  input: PlanContext,
-): Promise<MealPlanResult> {
-  const key = process.env.LOVABLE_API_KEY;
+type RawPlan = z.infer<typeof PlanSchema>;
 
-  if (!key) {
-    return {
-      ok: false,
-      reason: "Meal planning is unavailable right now.",
-    };
-  }
+/* ---------------------------------------------------------------- prompts */
 
-  const items = input.items
-    .map((i) => String(i).trim())
+function goalGuidance(goal: string) {
+  const g = goal.toLowerCase();
+  if (g.includes("lose"))
+    return "Weight LOSS: favour high-volume, high-fibre, high-protein dishes (dal, sprouts, vegetables, curd/eggs/lean meat if allowed). Keep oil to 1 tsp per dish, avoid refined-carb-heavy plates, and never drop protein below target to save calories.";
+  if (g.includes("gain"))
+    return "Weight GAIN: make dishes calorie-dense and protein-rich (bigger portions of grains and pulses, nuts, seeds, milk products or eggs if allowed, 1–2 tsp oil/ghee where diet allows). Reach the calorie target — do not undershoot.";
+  return "Weight MAINTENANCE: balanced plates — roughly half vegetables/fibre, a quarter protein, a quarter whole grain.";
+}
+
+function budgetTable(t: Macros) {
+  return SLOTS.map((s) => {
+    const f = SLOT_SHARE[s];
+    return `- ${s}: ~${Math.round(t.calories * f)} kcal, ~${Math.round(t.protein * f)} g protein, ~${Math.round(t.carbs * f)} g carbs, ~${Math.round(t.fat * f)} g fat`;
+  }).join("\n");
+}
+
+function buildPrompt(ctx: PlanContext, pantry: string[], targets: Macros) {
+  const body = [
+    ctx.bmi !== undefined ? `BMI ${ctx.bmi.toFixed(1)}` : "",
+    ctx.age !== undefined ? `age ${ctx.age}` : "",
+    ctx.gender ? `gender ${ctx.gender}` : "",
+  ]
     .filter(Boolean)
-    .slice(0, 60);
+    .join(", ");
 
-  if (items.length < 4) {
-    return {
-      ok: false,
-      reason: "Add 4 or more items to create a customized plan.",
-    };
+  return `
+You are a registered Indian dietitian. Build ONE realistic day of eating (Breakfast, Lunch, Evening snack, Dinner) using ONLY the pantry below.
+
+PANTRY (the only main ingredients allowed):
+${pantry.join(", ")}
+
+Always-available extras: salt, water, cooking oil, common dry spices, curry leaves, lemon.${
+    /vegan/i.test(ctx.diet) ? " No ghee/butter (vegan)." : ""
   }
 
-  const gateway = createLovableAiGatewayProvider(key);
+PERSON: ${ctx.diet}, goal: ${ctx.goal}${body ? `, ${body}` : ""}.
+${goalGuidance(ctx.goal)}
 
-  const prompt = `
-You are a careful Indian nutritionist.
+DAILY TARGETS: ${targets.calories} kcal, ${targets.protein} g protein, ${targets.carbs} g carbs, ${targets.fat} g fat.
+PER-MEAL BUDGET (stay within ±15%):
+${budgetTable(targets)}
 
-Create a customized meal plan using ONLY the food items supplied by the user.
+HARD RULES
+1. Exactly 4 meals, one each for Breakfast, Lunch, Evening, Dinner.
+2. Every main ingredient must come from the pantry. Put ONLY pantry items in "uses", spelled as in the pantry. Never invent paneer, chicken, eggs, potatoes, etc. that are not listed.
+3. Strictly respect the diet (${ctx.diet}). Vegetarian = no meat/fish/egg. Vegan = also no dairy/honey/ghee. Eggetarian = eggs OK, no meat/fish.
+4. Cook real dishes people actually eat (e.g. dal-rice, vegetable khichdi, chilla, poha, sabzi-roti, sprout salad, raita). Sensible pairings only (not rice AND roti in one plate). Evening = a light snack or drink.
+5. "portion" must give concrete quantities with household measures, e.g. "80 g dry rice (1 cup cooked) + 40 g dry moong dal + 150 g mixed veg + 1 tsp oil". Work out calories/protein/carbs/fat FROM these quantities using standard Indian food-composition values (IFCT/USDA), and make calories ≈ 4×protein + 4×carbs + 9×fat.
+6. Vary the plan: do not repeat the same main dish or the same main ingredient in consecutive meals unless the pantry is tiny. Use as many different pantry items across the day as sensible, so protein and micronutrients are diverse.
+7. Daily totals must land within ±10% of the calorie target and reach ≥90% of the protein target. If the pantry truly cannot do it, get as close as possible and say so in "summary".
+8. Do not present deep-fried or sugary items as healthy. Prefer steamed, boiled, roasted, sautéed.
+9. "note": one short practical tip (≤ 110 chars): cooking method, pairing, or why it fits the goal.
+10. "ranked": score EVERY pantry item 0–100 for healthiness for THIS person's goal (whole, fibre/protein/micronutrient-rich, minimally processed = high; refined, sugary, high sat-fat = low). Give calories/protein/carbs/fat for a typical single serving and a ≤ 90 char reason. Order best first.
+11. "missing": up to 4 cheap, diet-compliant items (not already in the pantry) that would most improve this plan — prioritise whatever the plan is short on (protein, fibre, greens).
+12. If the pantry cannot make 4 sensible meals even with staples, set possible=false and explain in "problem".
+13. "summary": 1–2 sentences on how the day meets the goal.
 
-Available items:
-${items.join(", ")}
-
-Diet preference:
-${input.diet}
-
-Goal:
-${input.goal}
-
-${
-  input.bmi !== undefined
-    ? `BMI: ${input.bmi.toFixed(1)}`
-    : ""
-}
-
-${
-  input.age !== undefined
-    ? `Age: ${input.age}`
-    : ""
-}
-
-${
-  input.gender
-    ? `Gender: ${input.gender}`
-    : ""
-}
-
-Daily nutrition targets:
-Calories: ${input.calorieTarget} kcal
-Protein: ${input.proteinTarget} g
-Carbs: ${input.carbsTarget} g
-Fat: ${input.fatTarget} g
-
-Rules:
-
-1. Only use the supplied food items.
-2. Basic salt, water and reasonable cooking oil may be assumed.
-3. Respect the diet preference.
-4. Create at least 3 sensible dishes if possible.
-5. If the items cannot reasonably produce 3 dishes, set possible=false.
-6. Create 4-8 dishes when possible.
-7. Each dish must have:
-   - name
-   - healthScore from 0 to 100
-   - meal: Breakfast, Lunch, Evening, or Dinner
-   - uses: supplied items used
-   - realistic calories
-   - realistic protein
-   - realistic carbs
-   - realistic fat
-   - short explanation
-8. Do not invent unavailable major ingredients.
-9. Do not recommend deep-fried junk food as a healthy option.
-10. missing should contain up to 4 useful inexpensive items the user could buy.
-11. summary should be short.
+${ctx.language === "Hindi" ? "Write dish names, notes, summary, reasons and portions in Hindi (Devanagari). Keep every entry in \"uses\" and \"ranked.name\" EXACTLY as written in the pantry." : ""}
 
 Return ONLY the structured object.
 `.trim();
+}
 
-  try {
-    const { output } = await generateText({
-      model: gateway(MODEL),
-      output: Output.object({
-        schema: PlanSchema,
-      }),
-      prompt,
-    });
+function repairPrompt(
+  ctx: PlanContext,
+  pantry: string[],
+  targets: Macros,
+  previous: PlanMeal[],
+  issues: string[],
+) {
+  return `
+${buildPrompt(ctx, pantry, targets)}
 
-    if (!output) {
-      return {
-        ok: false,
-        reason: "Could not build a plan. Please try again.",
-      };
+--- REVISION REQUIRED ---
+Your previous plan had these problems:
+${issues.map((i) => `- ${i}`).join("\n")}
+
+Previous plan:
+${JSON.stringify(
+  previous.map((m) => ({
+    meal: m.meal,
+    dish: m.dish,
+    portion: m.portion,
+    uses: m.uses,
+    calories: m.calories,
+    protein: m.protein,
+    carbs: m.carbs,
+    fat: m.fat,
+  })),
+)}
+
+Fix every problem. Keep dishes that were fine; change portions (and if needed the dish) so each meal and the day meet the budgets. Re-derive the numbers from the new quantities. Return the full corrected object (meals, ranked, missing, summary).
+`.trim();
+}
+
+/* ------------------------------------------------------------ validation */
+
+type Checked = {
+  meals: PlanMeal[];
+  issues: string[];
+  error: number; // 0 = perfect; used to pick the better attempt
+  totals: Macros;
+};
+
+function checkPlan(raw: RawPlan, pantry: string[], diet: string, targets: Macros): Checked {
+  const issues: string[] = [];
+  const bySlot = new Map<MealSlot, PlanMeal[]>();
+
+  for (const m of raw.meals) {
+    const slot = slotOf(m.meal);
+    const dish = m.dish.trim().slice(0, 80);
+    if (!slot || !dish) continue;
+
+    let protein = Math.max(0, num(m.protein));
+    let carbs = Math.max(0, num(m.carbs));
+    let fat = Math.max(0, num(m.fat));
+    let calories = Math.max(0, Math.round(num(m.calories)));
+
+    // Macros are what the model derives from quantities; make calories consistent with them.
+    const derived = kcalFromMacros({ protein, carbs, fat });
+    if (derived > 0 && (calories === 0 || Math.abs(calories - derived) / derived > 0.12)) {
+      calories = Math.round(derived);
+    }
+    if (calories === 0 || calories > 1600) {
+      issues.push(`${slot}: "${dish}" has unrealistic nutrition (${calories} kcal).`);
+      continue;
     }
 
-    const dishes: PlannedDish[] = (output.dishes ?? [])
-      .map((d) => ({
-        name: String(d.name ?? "").trim().slice(0, 80),
+    const uses: string[] = [];
+    let foreign = 0;
+    for (const u of m.uses) {
+      const hit = matchPantry(u, pantry);
+      if (hit) {
+        if (!uses.includes(hit)) uses.push(hit);
+      } else if (!STAPLES.test(u)) {
+        foreign++;
+      }
+    }
 
-        healthScore: Math.max(
-          0,
-          Math.min(100, Math.round(num(d.healthScore))),
-        ),
+    if (violatesDiet(`${dish} ${m.portion} ${m.uses.join(" ")}`, diet)) {
+      issues.push(`${slot}: "${dish}" breaks the ${diet} diet.`);
+      continue;
+    }
+    if (uses.length === 0 || foreign > 0) {
+      issues.push(
+        `${slot}: "${dish}" ${foreign > 0 ? "uses ingredients that are not in the pantry" : "uses no pantry items"}.`,
+      );
+      continue;
+    }
 
-        meal: String(d.meal ?? "Dinner").trim().slice(0, 20),
+    const meal: PlanMeal = {
+      meal: slot,
+      dish,
+      portion: m.portion.trim().slice(0, 200),
+      uses: uses.slice(0, 10),
+      calories,
+      protein: Math.round(protein * 10) / 10,
+      carbs: Math.round(carbs * 10) / 10,
+      fat: Math.round(fat * 10) / 10,
+      time: SLOT_TIME[slot],
+      note: m.note.trim().slice(0, 140),
+    };
+    bySlot.set(slot, [...(bySlot.get(slot) ?? []), meal]);
+  }
 
-        uses: (d.uses ?? [])
-          .map((u) => String(u).trim().slice(0, 60))
-          .filter(Boolean)
-          .slice(0, 10),
+  // One dish per slot: keep the one closest to that slot's calorie budget.
+  const meals: PlanMeal[] = [];
+  for (const slot of SLOTS) {
+    const list = bySlot.get(slot);
+    if (!list?.length) {
+      issues.push(`${slot} is missing.`);
+      continue;
+    }
+    const budget = targets.calories * SLOT_SHARE[slot];
+    list.sort((a, b) => Math.abs(a.calories - budget) - Math.abs(b.calories - budget));
+    const pick = list[0];
+    meals.push(pick);
 
-        calories: Math.round(num(d.calories)),
+    const dev = (pick.calories - budget) / budget;
+    if (Math.abs(dev) > 0.3) {
+      issues.push(
+        `${slot}: ${pick.calories} kcal vs budget ~${Math.round(budget)} kcal — ${dev > 0 ? "reduce" : "increase"} the portion.`,
+      );
+    }
+  }
 
-        protein: num(d.protein),
+  // Variety: same dish twice.
+  const seen = new Set<string>();
+  for (const m of meals) {
+    const k = norm(m.dish);
+    if (seen.has(k)) issues.push(`"${m.dish}" is repeated — vary the dishes.`);
+    seen.add(k);
+  }
 
-        carbs: num(d.carbs),
+  const totals = sum(meals);
+  const calErr = Math.abs(totals.calories - targets.calories) / targets.calories;
+  const proteinShort = Math.max(0, 1 - totals.protein / targets.protein);
+  if (meals.length === 4) {
+    if (calErr > 0.1) {
+      issues.push(
+        `Daily total is ${totals.calories} kcal vs target ${targets.calories} kcal — ${totals.calories > targets.calories ? "reduce" : "increase"} portions by about ${Math.round(Math.abs(totals.calories - targets.calories))} kcal.`,
+      );
+    }
+    if (proteinShort > 0.1) {
+      issues.push(
+        `Protein is ${totals.protein} g vs target ${targets.protein} g — add or increase protein-rich pantry items (dal, pulses, soy, curd, eggs, etc. as allowed).`,
+      );
+    }
+  }
 
-        fat: num(d.fat),
+  const error =
+    (4 - meals.length) * 2 +
+    calErr +
+    proteinShort +
+    issues.filter((i) => /breaks|not in the pantry|no pantry|unrealistic/.test(i)).length;
 
-        why: String(d.why ?? "").trim().slice(0, 140),
-      }))
-      .filter((d) => d.name.length > 0)
-      .sort((a, b) => b.healthScore - a.healthScore)
-      .map((d, index) => ({
-        ...d,
-        rank: index + 1,
-      }));
+  return { meals, issues, error, totals };
+}
 
-    if (!output.possible || dishes.length < 2) {
+function cleanRanked(raw: RawPlan, pantry: string[], diet: string): RankedItem[] {
+  const out = new Map<string, RankedItem>();
+  for (const r of raw.ranked) {
+    const name = matchPantry(r.name, pantry);
+    if (!name || out.has(name)) continue;
+    const protein = Math.max(0, num(r.protein));
+    const carbs = Math.max(0, num(r.carbs));
+    const fat = Math.max(0, num(r.fat));
+    const derived = kcalFromMacros({ protein, carbs, fat });
+    let calories = Math.max(0, Math.round(num(r.calories)));
+    if (derived > 0 && (calories === 0 || Math.abs(calories - derived) / derived > 0.25)) {
+      calories = Math.round(derived);
+    }
+    out.set(name, {
+      name,
+      healthScore: Math.max(0, Math.min(100, Math.round(num(r.healthScore)))),
+      calories,
+      protein: Math.round(protein * 10) / 10,
+      carbs: Math.round(carbs * 10) / 10,
+      fat: Math.round(fat * 10) / 10,
+      why: r.why.trim().slice(0, 100),
+    });
+  }
+  void diet;
+  return [...out.values()].sort((a, b) => b.healthScore - a.healthScore);
+}
+
+/* ------------------------------------------------------------- generation */
+
+async function callModel(
+  gateway: ReturnType<typeof createLovableAiGatewayProvider>,
+  prompt: string,
+): Promise<RawPlan | null> {
+  const { output } = await generateText({
+    model: gateway(MODEL),
+    output: Output.object({ schema: PlanSchema }),
+    temperature: 0.35,
+    abortSignal: AbortSignal.timeout(55_000),
+    prompt,
+  });
+  return output ?? null;
+}
+
+export async function buildMealPlan(input: PlanContext): Promise<MealPlanResult> {
+  const key = process.env.LOVABLE_API_KEY;
+  if (!key) return { ok: false, reason: "Meal planning is unavailable right now." };
+
+  // 1. Clean + dedupe the pantry.
+  const seen = new Set<string>();
+  const cleaned: string[] = [];
+  for (const i of input.items) {
+    const v = String(i).replace(/\s+/g, " ").trim().slice(0, 60);
+    const k = norm(v);
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    cleaned.push(v);
+  }
+  if (cleaned.length < 4) {
+    return { ok: false, reason: "Add 4 or more different items to create a customized plan." };
+  }
+
+  // 2. Drop pantry items that break the diet (and tell the user).
+  const warnings: string[] = [];
+  const pantry = cleaned.filter((i) => !violatesDiet(i, input.diet)).slice(0, 60);
+  const dropped = cleaned.filter((i) => !pantry.includes(i));
+  if (dropped.length) {
+    warnings.push(`Skipped for your ${input.diet} diet: ${dropped.slice(0, 6).join(", ")}.`);
+  }
+  if (pantry.length < 4) {
+    return {
+      ok: false,
+      reason: `Only ${pantry.length} of your items fit a ${input.diet} diet. Add at least 4 suitable items.`,
+    };
+  }
+
+  const targets: Macros = {
+    calories: Math.round(input.calorieTarget),
+    protein: Math.round(input.proteinTarget),
+    carbs: Math.round(input.carbsTarget),
+    fat: Math.round(input.fatTarget),
+  };
+
+  const gateway = createLovableAiGatewayProvider(key);
+
+  try {
+    // 3. First attempt (one quick retry on a transient failure).
+    let first: RawPlan | null = null;
+    try {
+      first = await callModel(gateway, buildPrompt(input, pantry, targets));
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (msg.includes("402") || msg.includes("429")) throw e;
+      console.warn("buildMealPlan first attempt failed, retrying:", e);
+      first = await callModel(gateway, buildPrompt(input, pantry, targets));
+    }
+    if (!first) return { ok: false, reason: "Could not build a plan. Please try again." };
+
+    if (!first.possible) {
       return {
         ok: false,
         reason:
-          String(output.problem ?? "").trim().slice(0, 200) ||
-          "A plan cannot be made from these items. Please add more items.",
+          first.problem.trim().slice(0, 200) ||
+          "A full day can't be made from these items. Please add more.",
       };
     }
 
+    let raw = first;
+    let checked = checkPlan(first, pantry, input.diet, targets);
+
+    // 4. Self-repair pass if the plan misses targets or breaks rules.
+    if (checked.issues.length > 0) {
+      try {
+        const fixedRaw = await callModel(
+          gateway,
+          repairPrompt(input, pantry, targets, checked.meals, checked.issues),
+        );
+        if (fixedRaw?.possible) {
+          const fixed = checkPlan(fixedRaw, pantry, input.diet, targets);
+          if (fixed.error < checked.error) {
+            raw = fixedRaw;
+            checked = fixed;
+          }
+        }
+      } catch (e) {
+        console.warn("buildMealPlan repair pass failed, using first plan:", e);
+      }
+    }
+
+    if (checked.meals.length < 2) {
+      return {
+        ok: false,
+        reason:
+          "Couldn't build reliable meals from these items. Try adding a few more (a grain, a pulse, a vegetable).",
+      };
+    }
+
+    // 5. Honest warnings about what the final plan doesn't achieve.
+    const { totals } = checked;
+    if (checked.meals.length < 4) {
+      warnings.push("Some meals couldn't be made from your items — add more variety to fill the day.");
+    } else {
+      const calErr = (totals.calories - targets.calories) / targets.calories;
+      if (Math.abs(calErr) > 0.1) {
+        warnings.push(
+          `Plan is ${Math.abs(Math.round(calErr * 100))}% ${calErr > 0 ? "above" : "below"} your calorie target — your items limit how close it can get.`,
+        );
+      }
+      if (totals.protein < targets.protein * 0.9) {
+        warnings.push(
+          `Protein reaches ${Math.round(totals.protein)} g of ${targets.protein} g — see “Worth buying next” for protein boosters.`,
+        );
+      }
+    }
+
+    const missing = raw.missing
+      .map((m) => String(m).trim().slice(0, 40))
+      .filter((m) => m && !matchPantry(m, pantry) && !violatesDiet(m, input.diet))
+      .slice(0, 4);
+
     return {
       ok: true,
-
-      dishes,
-
-      missing: (output.missing ?? [])
-        .map((m) => String(m).trim().slice(0, 40))
-        .filter(Boolean)
-        .slice(0, 4),
-
-      summary: String(output.summary ?? "")
-        .trim()
-        .slice(0, 400),
+      plan: checked.meals,
+      ranked: cleanRanked(raw, pantry, input.diet),
+      missing,
+      summary: raw.summary.trim().slice(0, 400),
+      totals,
+      targets,
+      warnings,
     };
   } catch (error) {
     console.error("buildMealPlan failed:", error);
-
-    return {
-      ok: false,
-      reason: failure(
-        error,
-        "Meal planning failed. Please try again.",
-      ),
-    };
+    return { ok: false, reason: failure(error, "Meal planning failed. Please try again.") };
   }
 }
 
@@ -463,66 +832,3 @@ Return ONLY the structured object.
     };
   }
 }
-
-Also make this small change
-
-Your server-function file is mostly fine, but I'd make the validators a little safer:
-
-const PlanInput = z.object({
-  items: z.array(z.string().trim().min(1).max(60)).min(1).max(60),
-  diet: z.string().trim().max(40),
-  goal: z.string().trim().max(40),
-
-  bmi: z.number().min(5).max(90).optional(),
-  age: z.number().int().min(5).max(120).optional(),
-  gender: z.string().trim().max(20).optional(),
-
-  calorieTarget: z.number().int().min(800).max(6000),
-  proteinTarget: z.number().min(10).max(400),
-  carbsTarget: z.number().min(10).max(800),
-  fatTarget: z.number().min(5).max(300),
-
-  language: z.string().trim().max(20),
-});
-
-
-And keep:
-
-export const createMealPlan = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => PlanInput.parse(data))
-  .handler(async ({ data }) => {
-    return buildMealPlan(data);
-  });
-
-Why your original was failing
-
-The important issue is here:
-
-const PlanSchema = z.object({
-  possible: z.boolean(),
-  problem: z.string(),
-  summary: z.string(),
-  missing: z.array(z.string()),
-  dishes: z.array(...)
-});
-
-
-You were requiring every single field from Gemini. If Gemini omitted even one field or returned a slightly different structured response, Output.object() could throw NoObjectGeneratedError, which then became:
-
-{
-  "ok": false,
-  "reason": "Meal planning failed. Please try again."
-}
-
-
-The replacement makes the schema much more resilient with:
-
-z.string().default("")
-z.boolean().default(true)
-z.array(...).default([])
-z.coerce.number().default(0)
-
-
-Also, the new console.error() will show the actual server-side exception instead of hiding it.
-
-One more thing: if console.error("buildMealPlan failed:", error) shows a 404/401/API-key error, then the problem is your LOVABLE_API_KEY or createLovableAiGatewayProvider() configuration rather than the Zod schema.
