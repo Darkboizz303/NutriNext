@@ -29,7 +29,7 @@ const Schema = z.object({
 });
 
 export async function lookupFoodNutrition(query: string, amount?: string): Promise<CustomFoodLookup> {
-  const key = process.env["LOVABLE_API_KEY"];
+  const key =  process.env.GROQ_API_KEY;
   if (!key) return { exists: false, reason: "Nutrition lookup is unavailable right now." };
 
   const gateway = createLovableAiGatewayProvider(key);
@@ -49,7 +49,7 @@ export async function lookupFoodNutrition(query: string, amount?: string): Promi
 
   try {
     const { output } = await generateText({
-      model: gateway("google/gemini-3.5-flash"),
+      model: gateway(process.env.GROQ_MODEL || "openai/gpt-oss-120b"),
       output: Output.object({ schema: Schema }),
       prompt,
     });
