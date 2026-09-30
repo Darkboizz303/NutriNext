@@ -44,14 +44,14 @@ function scoreColor(score: number) {
 
 function PlanPage() {
   const app = useApp();
-  if (!app.user) return <OnboardingForm />;
-
   const { language, pantry, setPantry } = app;
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<MealPlanResult | null>(null);
   const run = useServerFn(createMealPlan);
+
+  if (!app.user) return <OnboardingForm />;
 
   const addDraft = () => {
     const parts = draft
@@ -80,6 +80,13 @@ function PlanPage() {
       toast.error(t(language, "Add the items you have first."));
       return;
     }
+    if (pantry.length < 4) {
+      playError();
+      toast.error(t(language, "Add at least 4 items for a full plan."));
+      return;
+    }
+    const u = app.user!;
+    const bmi = u.height > 0 ? u.weight / Math.pow(u.height / 100, 2) : undefined;
     setLoading(true);
     setResult(null);
     try {
@@ -87,11 +94,14 @@ function PlanPage() {
         data: {
           items: pantry,
           diet: app.diet,
-          goal: app.user!.goal,
-          calorieTarget: app.calorieTarget,
-          proteinTarget: app.proteinTarget,
-          carbsTarget: app.carbsTarget,
-          fatTarget: app.fatTarget,
+          goal: u.goal,
+          bmi: bmi && bmi >= 5 && bmi <= 90 ? Math.round(bmi * 10) / 10 : undefined,
+          age: Number.isInteger(u.age) && u.age >= 5 && u.age <= 120 ? u.age : undefined,
+          gender: u.gender,
+          calorieTarget: Math.round(Math.min(6000, Math.max(800, app.calorieTarget))),
+          proteinTarget: Math.min(400, Math.max(10, Math.round(app.proteinTarget))),
+          carbsTarget: Math.min(800, Math.max(10, Math.round(app.carbsTarget))),
+          fatTarget: Math.min(300, Math.max(5, Math.round(app.fatTarget))),
           language,
         },
       })) as MealPlanResult;
@@ -195,6 +205,50 @@ function PlanPage() {
             <section className="rounded-2xl border bg-leaf-soft/50 p-4 text-sm">{result.summary}</section>
           )}
 
+          {result.warnings.length > 0 && (
+            <section className="space-y-1 rounded-2xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+              {result.warnings.map((w, i) => (
+                <p key={i}>⚠ {w}</p>
+              ))}
+            </section>
+          )}
+
+          <section className="rounded-2xl border bg-card p-4 shadow-sm">
+            <h2 className="text-xs font-semibold tracking-wide text-muted-foreground">
+              {t(language, "DAY TOTAL VS TARGET")}
+            </h2>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              {(
+                [
+                  ["Calories", "calories", "kcal"],
+                  ["Protein", "protein", "g"],
+                  ["Carbs", "carbs", "g"],
+                  ["Fat", "fat", "g"],
+                ] as const
+              ).map(([label, key, unit]) => {
+                const got = result.totals[key];
+                const want = result.targets[key];
+                const pct = want > 0 ? Math.round((got / want) * 100) : 0;
+                return (
+                  <div key={key}>
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">{t(language, label)}</span>
+                      <span className="font-medium">
+                        {Math.round(got)}/{Math.round(want)} {unit}
+                      </span>
+                    </div>
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
+                      <div
+                        className={cn("h-full rounded-full", pct > 115 ? "bg-amber-500" : "bg-leaf")}
+                        style={{ width: `${Math.min(100, pct)}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
           <section className="rounded-2xl border bg-card p-4 shadow-sm">
             <h2 className="text-xs font-semibold tracking-wide text-muted-foreground">
               {t(language, "YOUR PLAN FOR TODAY")}
@@ -203,12 +257,18 @@ function PlanPage() {
               {result.plan.map((p, i) => (
                 <div key={i} className="rounded-xl border p-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-leaf">{t(language, p.meal)}</span>
+                    <span className="text-xs font-medium text-leaf">
+                      {t(language, p.meal)} · {p.time}
+                    </span>
                     <span className="text-xs text-muted-foreground">
                       {p.calories} kcal · {p.protein} g {t(language, "Protein")}
                     </span>
                   </div>
                   <div className="mt-0.5 font-medium">{p.dish}</div>
+                  {p.portion && <div className="mt-0.5 text-xs">{p.portion}</div>}
+                  <div className="mt-0.5 text-[11px] text-muted-foreground">
+                    C {p.carbs}g · F {p.fat}g
+                  </div>
                   {p.uses.length > 0 && (
                     <div className="mt-1 text-xs text-muted-foreground">{p.uses.join(" · ")}</div>
                   )}
