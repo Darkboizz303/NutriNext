@@ -586,18 +586,7 @@ async function callModel(
   gateway: ReturnType<typeof createLovableAiGatewayProvider>,
   prompt: string,
 ): Promise<RawPlan | null> {
-  try {
-    const { output } = await generateText({
-      model: gateway(MODEL),
-      output: Output.object({ schema: PlanSchema }),
-      temperature: 0.35,
-      abortSignal: AbortSignal.timeout(55_000),
-      prompt,
-    });
-    if (output) return output;
-  } catch (error) {
-    console.warn("Structured plan failed, retrying as plain JSON:", error instanceof Error ? error.message : error);
-  }
+  // Groq strict JSON validation rejects this large object, so request raw JSON and validate it ourselves.
   // Fallback: Groq's strict JSON validation sometimes rejects long objects; ask for raw JSON and parse it ourselves.
   const { text } = await generateText({
     model: gateway(MODEL),
