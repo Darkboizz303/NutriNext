@@ -138,8 +138,9 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AppStateProvider>
+            <AppStateProvider>
         <Outlet />
+        <WhatsNewDialog />
         <Toaster richColors position="top-center" />
       </AppStateProvider>
     </QueryClientProvider>
