@@ -588,7 +588,7 @@ async function callModel(
 ): Promise<RawPlan | null> {
   // Groq strict JSON validation rejects this large object, so request raw JSON and validate it ourselves.
   // Fallback: Groq's strict JSON validation sometimes rejects long objects; ask for raw JSON and parse it ourselves.
-  const { text } = await generateText({
+  const { text, finishReason, usage } = await generateText({
     model: gateway(MODEL),
     temperature: 0.3,
     abortSignal: AbortSignal.timeout(55_000),
@@ -597,7 +597,7 @@ async function callModel(
   });
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
-  if (start < 0 || end <= start) { console.warn("Plan text had no JSON:", text.slice(0, 200)); return null; }
+  if (start < 0 || end <= start) { console.warn("Plan text had no JSON:", finishReason, JSON.stringify(usage), text.slice(0, 200)); return null; }
   const parsed = PlanSchema.safeParse(JSON.parse(text.slice(start, end + 1)));
   if (!parsed.success) console.warn("Plan JSON did not match:", parsed.error.issues.slice(0, 3));
   return parsed.success ? parsed.data : null;
