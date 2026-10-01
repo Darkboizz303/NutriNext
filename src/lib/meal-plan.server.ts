@@ -592,7 +592,7 @@ async function callModel(
     model: gateway(MODEL),
     temperature: 0.3,
     abortSignal: AbortSignal.timeout(55_000),
-    providerOptions: { groq: { reasoning_effort: "low" } },
+    providerOptions: { groq: { reasoningEffort: "low", max_completion_tokens: 6000 } },
     prompt: `${prompt}\n\nRespond with ONLY one JSON object with keys: possible (boolean), problem (string), summary (string), meals (array of {meal, dish, portion, uses (string[]), calories, protein, carbs, fat, note}), ranked (array of {name, healthScore, calories, protein, carbs, fat, why}), missing (string[]). No markdown.`,
   });
   const start = text.indexOf("{");
