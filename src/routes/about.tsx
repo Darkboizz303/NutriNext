@@ -1,3 +1,4 @@
+import { APP_VERSION } from "@/lib/version";
 import { createFileRoute } from "@tanstack/react-router";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { Leaf, Heart, Sparkles, Target } from "lucide-react";
@@ -21,7 +22,7 @@ function AboutPage() {
         </div>
         <div>
           <h1 className="font-display text-3xl font-bold">About NutriNext</h1>
-          <p className="text-sm text-muted-foreground">Version 1.1.0</p>
+          <p className="text-sm text-muted-foreground">Version {APP_VERSION}</p>
         </div>
       </div>
 
