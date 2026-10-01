@@ -609,6 +609,7 @@ async function callModel(
   const end = text.lastIndexOf("}");
   if (start < 0 || end <= start) return null;
   const parsed = PlanSchema.safeParse(JSON.parse(text.slice(start, end + 1)));
+  if (!parsed.success) console.warn("Plan JSON did not match:", parsed.error.issues.slice(0, 3));
   return parsed.success ? parsed.data : null;
 }
 
