@@ -187,8 +187,8 @@ function PlanPage() {
                 }}
                 placeholder={t(language, "e.g. rice, moong dal, curd, tomato")}
               />
-              <Button onClick={addDraft} disabled={!draft.trim()}>
-                {t(language, "Add")}
+              <Button onClick={addDraft} disabled={!draft.trim() || checking}>
+                {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : t(language, "Add")}
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
@@ -288,7 +288,7 @@ function PlanPage() {
             </h2>
             <div className="mt-3 space-y-3">
               {result.plan.map((p, i) => (
-                <div key={i} className="rounded-xl border p-3">
+                <button type="button" key={i} onClick={() => openRecipe(p.dish)} className="block w-full rounded-xl border p-3 text-left">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-leaf">
                       {t(language, p.meal)} · {p.time}
@@ -306,7 +306,8 @@ function PlanPage() {
                     <div className="mt-1 text-xs text-muted-foreground">{p.uses.join(" · ")}</div>
                   )}
                   {p.note && <p className="mt-1 text-xs text-muted-foreground">{p.note}</p>}
-                </div>
+                  <p className="mt-1 text-xs font-medium text-leaf">{t(language, "Tap to see how to make it")}</p>
+                </button>
               ))}
             </div>
           </section>
@@ -355,6 +356,27 @@ function PlanPage() {
           )}
         </>
       )}
+      <Dialog open={!!recipeDish} onOpenChange={(o) => !o && setRecipeDish(null)}>
+        <DialogContent className="max-w-[420px]">
+          <DialogHeader>
+            <DialogTitle>{recipeDish}</DialogTitle>
+          </DialogHeader>
+          {!recipe && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" /> {t(language, "Loading steps...")}
+            </div>
+          )}
+          {recipe && !recipe.ok && <p className="text-sm text-destructive">{recipe.reason}</p>}
+          {recipe?.ok && (
+            <div className="max-h-[60vh] space-y-2 overflow-y-auto">
+              {recipe.time && <p className="text-xs text-muted-foreground">⏱ {recipe.time}</p>}
+              <ol className="list-decimal space-y-1.5 pl-5 text-sm">
+                {recipe.steps.map((st, i) => <li key={i}>{st}</li>)}
+              </ol>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </PhoneFrame>
   );
 }
