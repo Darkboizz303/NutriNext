@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppStateProvider } from "@/state/AppState";
 import { Toaster } from "@/components/ui/sonner";
 import { registerServiceWorker } from "@/lib/register-sw";
+import { WhatsNewDialog } from "@/components/nw/WhatsNewDialog";
 
 function NotFoundComponent() {
   return (
