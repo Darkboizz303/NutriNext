@@ -11,8 +11,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { playTap, playSuccess, playError, playRemove } from "@/lib/sounds";
-import { createMealPlan } from "@/lib/meal-plan.functions";
-import type { MealPlanResult } from "@/lib/meal-plan.server";
+import { createMealPlan, checkPantryItem, fetchRecipe } from "@/lib/meal-plan.functions";
+import type { MealPlanResult, RecipeResult } from "@/lib/meal-plan.server";
 import { ListPlus, Loader2, Sparkles, X, ShoppingBasket, Trophy } from "lucide-react";
 
 export const Route = createFileRoute("/plan")({
@@ -48,25 +48,58 @@ function PlanPage() {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [result, setResult] = useState<MealPlanResult | null>(null);
+  const [recipeDish, setRecipeDish] = useState<string | null>(null);
+  const [recipe, setRecipe] = useState<RecipeResult | null>(null);
   const run = useServerFn(createMealPlan);
+  const check = useServerFn(checkPantryItem);
+  const getRecipe = useServerFn(fetchRecipe);
 
   if (!app.user) return <OnboardingForm />;
 
-  const addDraft = () => {
+  const addDraft = async () => {
     const parts = draft
       .split(/[,\n]/)
       .map((p) => p.trim())
       .filter(Boolean);
-    if (!parts.length) return;
+    if (!parts.length || checking) return;
+    setChecking(true);
     const next = [...pantry];
-    for (const p of parts) {
-      if (next.length >= 60) break;
-      if (!next.some((n) => n.toLowerCase() === p.toLowerCase())) next.push(p);
+    const rejected: string[] = [];
+    try {
+      for (const p of parts) {
+        if (next.length >= 60) break;
+        const res = await check({ data: { name: p.slice(0, 60) } });
+        if (!res.exists) {
+          rejected.push(res.reason);
+          continue;
+        }
+        if (!next.some((n) => n.toLowerCase() === res.name.toLowerCase())) next.push(res.name);
+      }
+    } catch {
+      rejected.push(t(language, "Could not check that item. Please try again."));
+    } finally {
+      setChecking(false);
     }
     setPantry(next);
     setDraft("");
+    if (rejected.length) {
+      playError();
+      rejected.forEach((r) => toast.error(r));
+    } else playTap();
+  };
+
+  const openRecipe = async (dish: string) => {
     playTap();
+    setRecipeDish(dish);
+    setRecipe(null);
+    try {
+      const res = await getRecipe({ data: { dish: dish.slice(0, 80), items: pantry, language } });
+      setRecipe(res);
+    } catch {
+      setRecipe({ ok: false, reason: t(language, "Could not load the recipe. Please try again.") });
+    }
   };
 
   const remove = (item: string) => {
@@ -154,8 +187,8 @@ function PlanPage() {
                 }}
                 placeholder={t(language, "e.g. rice, moong dal, curd, tomato")}
               />
-              <Button onClick={addDraft} disabled={!draft.trim()}>
-                {t(language, "Add")}
+              <Button onClick={addDraft} disabled={!draft.trim() || checking}>
+                {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : t(language, "Add")}
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
@@ -255,7 +288,7 @@ function PlanPage() {
             </h2>
             <div className="mt-3 space-y-3">
               {result.plan.map((p, i) => (
-                <div key={i} className="rounded-xl border p-3">
+                <button type="button" key={i} onClick={() => openRecipe(p.dish)} className="block w-full rounded-xl border p-3 text-left">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-leaf">
                       {t(language, p.meal)} · {p.time}
@@ -273,7 +306,8 @@ function PlanPage() {
                     <div className="mt-1 text-xs text-muted-foreground">{p.uses.join(" · ")}</div>
                   )}
                   {p.note && <p className="mt-1 text-xs text-muted-foreground">{p.note}</p>}
-                </div>
+                  <p className="mt-1 text-xs font-medium text-leaf">{t(language, "Tap to see how to make it")}</p>
+                </button>
               ))}
             </div>
           </section>
@@ -322,6 +356,27 @@ function PlanPage() {
           )}
         </>
       )}
+      <Dialog open={!!recipeDish} onOpenChange={(o) => !o && setRecipeDish(null)}>
+        <DialogContent className="max-w-[420px]">
+          <DialogHeader>
+            <DialogTitle>{recipeDish}</DialogTitle>
+          </DialogHeader>
+          {!recipe && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" /> {t(language, "Loading steps...")}
+            </div>
+          )}
+          {recipe && !recipe.ok && <p className="text-sm text-destructive">{recipe.reason}</p>}
+          {recipe?.ok && (
+            <div className="max-h-[60vh] space-y-2 overflow-y-auto">
+              {recipe.time && <p className="text-xs text-muted-foreground">⏱ {recipe.time}</p>}
+              <ol className="list-decimal space-y-1.5 pl-5 text-sm">
+                {recipe.steps.map((st, i) => <li key={i}>{st}</li>)}
+              </ol>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </PhoneFrame>
   );
 }

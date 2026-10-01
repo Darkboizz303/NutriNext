@@ -586,14 +586,21 @@ async function callModel(
   gateway: ReturnType<typeof createLovableAiGatewayProvider>,
   prompt: string,
 ): Promise<RawPlan | null> {
-  const { output } = await generateText({
+  // Groq strict JSON validation rejects this large object, so request raw JSON and validate it ourselves.
+  // Fallback: Groq's strict JSON validation sometimes rejects long objects; ask for raw JSON and parse it ourselves.
+  const { text, finishReason, usage } = await generateText({
     model: gateway(MODEL),
-    output: Output.object({ schema: PlanSchema }),
-    temperature: 0.35,
+    temperature: 0.3,
     abortSignal: AbortSignal.timeout(55_000),
-    prompt,
+    providerOptions: { groq: { reasoningEffort: "low", max_completion_tokens: 6000 } },
+    prompt: `${prompt}\n\nRespond with ONLY one JSON object with keys: possible (boolean), problem (string), summary (string), meals (array of {meal, dish, portion, uses (string[]), calories, protein, carbs, fat, note}), ranked (array of {name, healthScore, calories, protein, carbs, fat, why}), missing (string[]). No markdown.`,
   });
-  return output ?? null;
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) { console.warn("Plan text had no JSON:", finishReason, JSON.stringify(usage), text.slice(0, 200)); return null; }
+  const parsed = PlanSchema.safeParse(JSON.parse(text.slice(start, end + 1)));
+  if (!parsed.success) console.warn("Plan JSON did not match:", parsed.error.issues.slice(0, 3));
+  return parsed.success ? parsed.data : null;
 }
 
 export async function buildMealPlan(input: PlanContext): Promise<MealPlanResult> {
