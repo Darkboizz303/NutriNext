@@ -380,9 +380,9 @@ HARD RULES
 1. Exactly 4 meals, one each for Breakfast, Lunch, Evening, Dinner.
 2. Every main ingredient must come from the pantry. Put ONLY pantry items in "uses", spelled as in the pantry. Never invent paneer, chicken, eggs, potatoes, etc. that are not listed.
 3. Strictly respect the diet (${ctx.diet}). Vegetarian = no meat/fish/egg. Vegan = also no dairy/honey/ghee. Eggetarian = eggs OK, no meat/fish.
-4. Cook real dishes people actually eat (e.g. dal-rice, vegetable khichdi, chilla, poha, sabzi-roti, sprout salad, raita). Sensible pairings only (not rice AND roti in one plate). Evening = a light snack or drink.
+4. Every dish MUST be a real, well-known dish that people actually cook and eat (e.g. dal-rice, vegetable khichdi, chilla, poha, sabzi-roti, sprout salad, raita). NEVER invent or mash up made-up combinations just to use more items. Sensible pairings only (not rice AND roti in one plate). Evening = a light snack or drink.
 5. "portion" must give concrete quantities with household measures, e.g. "80 g dry rice (1 cup cooked) + 40 g dry moong dal + 150 g mixed veg + 1 tsp oil". Work out calories/protein/carbs/fat FROM these quantities using standard Indian food-composition values (IFCT/USDA), and make calories ≈ 4×protein + 4×carbs + 9×fat.
-6. Vary the plan: do not repeat the same main dish or the same main ingredient in consecutive meals unless the pantry is tiny. Use as many different pantry items across the day as sensible, so protein and micronutrients are diverse.
+6. You do NOT need to use every pantry item. Pick only the items that fit real, sensible dishes and leave the rest unused — an unused item is fine, a fake dish is not. Vary the plan: do not repeat the same main dish in consecutive meals unless the pantry is tiny.
 7. Daily totals must land within ±10% of the calorie target and reach ≥90% of the protein target. If the pantry truly cannot do it, get as close as possible and say so in "summary".
 8. Do not present deep-fried or sugary items as healthy. Prefer steamed, boiled, roasted, sautéed.
 9. "note": one short practical tip (≤ 110 chars): cooking method, pairing, or why it fits the goal.
