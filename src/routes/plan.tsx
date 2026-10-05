@@ -90,7 +90,7 @@ function PlanPage() {
     } else playTap();
   };
 
-  const openRecipe = async (dish: string) => {
+    const openRecipe = async (dish: string, uses?: string[], portion?: string) => {
     playTap();
     setRecipeDish(dish);
     setRecipe(null);
