@@ -95,7 +95,7 @@ function PlanPage() {
     setRecipeDish(dish);
     setRecipe(null);
     try {
-      const res = await getRecipe({ data: { dish: dish.slice(0, 80), items: pantry, language } });
+      const res = await getRecipe({         data: {           dish: dish.slice(0, 80),           items: pantry,           language,           uses: uses?.slice(0, 12),           portion: portion?.slice(0, 200),         },       });
       setRecipe(res);
     } catch {
       setRecipe({ ok: false, reason: t(language, "Could not load the recipe. Please try again.") });
