@@ -64,12 +64,7 @@ export async function verifyItem(raw: string): Promise<ItemCheck> {
   }
 
   const gateway = createLovableAiGatewayProvider(key);
-     const planInfo =
-     plan?.uses?.length || plan?.portion
-       ? `\nThis dish comes from the user's own meal plan. Make exactly this meal${
-           plan?.uses?.length ? ` using: ${plan.uses.join(", ")}` : ""
-         }${plan?.portion ? `. Planned portion: ${plan.portion}` : ""}.\n`
-       : "";
+
   const prompt = `
 A user typed this as a food ingredient or item they have at home:
 
@@ -749,7 +744,6 @@ export type RecipeResult =
   | { ok: true; steps: string[]; time: string; video: RecipeVideo };
 
 const RecipeSchema = z.object({
-  real: z.boolean(),
   time: z.string(),
   steps: z.array(z.string()),
 });
@@ -814,19 +808,16 @@ async function findRecipeVideo(dish: string, language: string): Promise<RecipeVi
   }
 }
 
-   export async function getRecipeSteps(
-     dish: string,
-     items: string[],
-     language: string,
-     plan?: { uses?: string[]; portion?: string },
-   ): Promise<RecipeResult>  {
+export async function getRecipeSteps(
+  dish: string,
+  items: string[],
+  language: string,
+  plan?: { uses?: string[]; portion?: string },
+): Promise<RecipeResult> {
   const key = process.env.GROQ_API_KEY;
 
   if (!key) {
-    return {
-      ok: false,
-      reason: "Recipes are unavailable right now.",
-    };
+    return { ok: false, reason: "Recipes are unavailable right now." };
   }
 
   const gateway = createLovableAiGatewayProvider(key);
@@ -836,31 +827,31 @@ async function findRecipeVideo(dish: string, language: string): Promise<RecipeVi
     .filter(Boolean)
     .slice(0, 60);
 
+  const planInfo =
+    plan?.uses?.length || plan?.portion
+      ? `\nIngredients chosen in the meal plan${plan?.uses?.length ? `: ${plan.uses.join(", ")}` : ""}${
+          plan?.portion ? `\nPlanned portion: ${plan.portion}` : ""
+        }\n`
+      : "";
+
   const prompt = `
-Give a short, accurate step-by-step cooking guide for:
+Write a short, practical cooking guide for this meal:
 
 "${dish.trim().slice(0, 80)}"
 
 Available ingredients:
 ${available.join(", ")}
-
+${planInfo}
 Rules:
-
-- First decide if this is a REAL, well-known dish people actually cook (field "real"). If invented or not a real dish, set real=false and steps=[].
-- Use the traditional, authentic method for the dish.
-- Stay within the available ingredients.
-- Basic salt, water and oil are allowed.
-- Give 5-8 short numbered cooking steps.
-- Include realistic quantities.
-- Include heat/time where useful.
+- This meal comes from the user's own meal plan, so ALWAYS give a recipe. Never refuse, and never judge whether it is a "real" or "well-known" dish.
+- If the meal has several parts (for example a curry, a salad and rotis, or a smoothie and a snack), cover every part in order and start each step with the part name, like "Roti: ...".
+- Use the traditional method where one exists; otherwise use a simple, sensible method.
+- Stay within the available ingredients. Salt, water and oil are allowed.
+- Give 6 to 10 short numbered steps with realistic quantities, heat and timing where useful.
 - Do not write an essay.
-- time should be the total cooking time.
+- "time" is the total cooking time.
 
-${
-  language === "Hindi"
-    ? "Write everything in Hindi using Devanagari."
-    : ""
-}
+${language === "Hindi" ? "Write everything in Hindi using Devanagari." : ""}
 
 Return ONLY the structured object.
 `.trim();
@@ -875,20 +866,13 @@ Return ONLY the structured object.
       findRecipeVideo(dish.trim().slice(0, 80), language),
     ]);
 
-    if (output && output.real === false) {
-      return { ok: false, reason: "This doesn't appear to be a real dish, so no recipe is shown." };
-    }
-
     const steps = (output?.steps ?? [])
-      .map((s) => String(s).trim().slice(0, 220))
+      .map((s) => String(s).trim().slice(0, 240))
       .filter(Boolean)
-      .slice(0, 10);
+      .slice(0, 12);
 
     if (!steps.length) {
-      return {
-        ok: false,
-        reason: "Could not load the cooking steps. Please try again.",
-      };
+      return { ok: false, reason: "Could not load the cooking steps. Please try again." };
     }
 
     return {
@@ -899,13 +883,9 @@ Return ONLY the structured object.
     };
   } catch (error) {
     console.error("getRecipeSteps failed:", error);
-
     return {
       ok: false,
-      reason: failure(
-        error,
-        "Could not load the steps. Please try again.",
-      ),
+      reason: failure(error, "Could not load the steps. Please try again."),
     };
   }
 }
