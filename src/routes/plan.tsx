@@ -288,7 +288,7 @@ function PlanPage() {
             </h2>
             <div className="mt-3 space-y-3">
               {result.plan.map((p, i) => (
-                <button type="button" key={i} onClick={() => openRecipe(p.dish)} className="block w-full rounded-xl border p-3 text-left">
+                <button type="button" key={i} onClick={() => openRecipe(p.dish, p.uses, p.portion)} className="block w-full rounded-xl border p-3 text-left">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-leaf">
                       {t(language, p.meal)} · {p.time}
