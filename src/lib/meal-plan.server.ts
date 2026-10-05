@@ -64,7 +64,12 @@ export async function verifyItem(raw: string): Promise<ItemCheck> {
   }
 
   const gateway = createLovableAiGatewayProvider(key);
-
+     const planInfo =
+     plan?.uses?.length || plan?.portion
+       ? `\nThis dish comes from the user's own meal plan. Make exactly this meal${
+           plan?.uses?.length ? ` using: ${plan.uses.join(", ")}` : ""
+         }${plan?.portion ? `. Planned portion: ${plan.portion}` : ""}.\n`
+       : "";
   const prompt = `
 A user typed this as a food ingredient or item they have at home:
 
