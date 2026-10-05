@@ -809,11 +809,12 @@ async function findRecipeVideo(dish: string, language: string): Promise<RecipeVi
   }
 }
 
-export async function getRecipeSteps(
-  dish: string,
-  items: string[],
-  language: string,
-): Promise<RecipeResult> {
+   export async function getRecipeSteps(
+     dish: string,
+     items: string[],
+     language: string,
+     plan?: { uses?: string[]; portion?: string },
+   ): Promise<RecipeResult>  {
   const key = process.env.GROQ_API_KEY;
 
   if (!key) {
