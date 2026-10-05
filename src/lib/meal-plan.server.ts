@@ -737,21 +737,77 @@ export async function buildMealPlan(input: PlanContext): Promise<MealPlanResult>
 
 /* ---------------------------------------------------------------- recipe */
 
+export type RecipeVideo = { url: string; title: string; channel: string } | null;
+
 export type RecipeResult =
-  | {
-      ok: false;
-      reason: string;
-    }
-  | {
-      ok: true;
-      steps: string[];
-      time: string;
-    };
+  | { ok: false; reason: string }
+  | { ok: true; steps: string[]; time: string; video: RecipeVideo };
 
 const RecipeSchema = z.object({
+  real: z.boolean(),
   time: z.string(),
   steps: z.array(z.string()),
 });
+
+/** Well-known, reliable cooking channels (lower-case match on channel name). */
+const TRUSTED_CHANNELS = [
+  "hebbars kitchen", "hebbar's kitchen", "ranveer brar", "sanjeev kapoor",
+  "kabita's kitchen", "kabitas kitchen", "nisha madhulika", "cookingshooking",
+  "your food lab", "kunal kapur", "masala kitchen", "rajshri food", "vahrehvah",
+  "get curried", "bharatzkitchen", "bharatz kitchen", "ministry of curry",
+  "manjula's kitchen", "dassana", "spice eats", "home cooking show",
+  "variety vlogs", "food fusion", "tasty", "joshua weissman", "babish",
+  "bon appétit", "bon appetit", "food wishes", "gordon ramsay", "jamie oliver",
+  "nyt cooking", "pooja's cookery", "shivesh bhatia", "meghna's food magic",
+  "cook with parul", "madhura's recipe", "chef harpal", "kitchen with amna",
+];
+
+function isTrusted(channel: string) {
+  const c = channel.toLowerCase().trim();
+  return c.length > 0 && TRUSTED_CHANNELS.some((t) => c.includes(t));
+}
+
+async function findRecipeVideo(dish: string, language: string): Promise<RecipeVideo> {
+  const q = `${dish} recipe ${language === "Hindi" ? "in hindi" : "in english"}`;
+  try {
+    const res = await fetch(
+      `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}&hl=en`,
+      { headers: { "Accept-Language": "en-US,en;q=0.9", "User-Agent": "Mozilla/5.0" } },
+    );
+    if (!res.ok) return null;
+    const html = await res.text();
+    const m = html.match(/var ytInitialData = (\{.+?\});<\/script>/s);
+    if (!m) return null;
+    const data = JSON.parse(m[1]);
+    const found: { id: string; title: string; channel: string }[] = [];
+    const walk = (n: unknown) => {
+      if (!n || typeof n !== "object" || found.length > 40) return;
+      const o = n as Record<string, any>;
+      if (o.videoRenderer?.videoId) {
+        const v = o.videoRenderer;
+        found.push({
+          id: String(v.videoId),
+          title: String(v.title?.runs?.[0]?.text ?? dish),
+          channel: String(v.ownerText?.runs?.[0]?.text ?? ""),
+        });
+        return;
+      }
+      for (const k in o) walk(o[k]);
+    };
+    walk(data);
+    const words = dish.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+    const hit = found.find(
+      (v) =>
+        isTrusted(v.channel) &&
+        (words.length === 0 || words.some((w) => v.title.toLowerCase().includes(w))),
+    );
+    if (!hit) return null;
+    return { url: `https://www.youtube.com/watch?v=${hit.id}`, title: hit.title, channel: hit.channel };
+  } catch (e) {
+    console.error("findRecipeVideo failed:", e);
+    return null;
+  }
+}
 
 export async function getRecipeSteps(
   dish: string,
@@ -784,6 +840,8 @@ ${available.join(", ")}
 
 Rules:
 
+- First decide if this is a REAL, well-known dish people actually cook (field "real"). If invented or not a real dish, set real=false and steps=[].
+- Use the traditional, authentic method for the dish.
 - Stay within the available ingredients.
 - Basic salt, water and oil are allowed.
 - Give 5-8 short numbered cooking steps.
@@ -802,13 +860,18 @@ Return ONLY the structured object.
 `.trim();
 
   try {
-    const { output } = await generateText({
-      model: gateway(MODEL),
-      output: Output.object({
-        schema: RecipeSchema,
+    const [{ output }, video] = await Promise.all([
+      generateText({
+        model: gateway(MODEL),
+        output: Output.object({ schema: RecipeSchema }),
+        prompt,
       }),
-      prompt,
-    });
+      findRecipeVideo(dish.trim().slice(0, 80), language),
+    ]);
+
+    if (output && output.real === false) {
+      return { ok: false, reason: "This doesn't appear to be a real dish, so no recipe is shown." };
+    }
 
     const steps = (output?.steps ?? [])
       .map((s) => String(s).trim().slice(0, 220))
@@ -826,6 +889,7 @@ Return ONLY the structured object.
       ok: true,
       steps,
       time: String(output?.time ?? "20 min").slice(0, 20),
+      video,
     };
   } catch (error) {
     console.error("getRecipeSteps failed:", error);
