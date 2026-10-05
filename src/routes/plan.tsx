@@ -373,6 +373,16 @@ function PlanPage() {
               <ol className="list-decimal space-y-1.5 pl-5 text-sm">
                 {recipe.steps.map((st, i) => <li key={i}>{st}</li>)}
               </ol>
+              <div className="rounded-lg border border-border p-2 text-sm">
+                <p className="text-xs font-medium text-muted-foreground">{t(language, "Video guide")}</p>
+                {recipe.video ? (
+                  <a href={recipe.video.url} target="_blank" rel="noopener noreferrer" className="text-primary underline hover:opacity-80">
+                    ▶ {recipe.video.title} — {recipe.video.channel}
+                  </a>
+                ) : (
+                  <p className="text-muted-foreground">{t(language, "Video not available")}</p>
+                )}
+              </div>
             </div>
           )}
         </DialogContent>
