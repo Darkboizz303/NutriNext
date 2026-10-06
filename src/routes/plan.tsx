@@ -384,7 +384,8 @@ function PlanPage() {
                       e.preventDefault();
                       e.stopPropagation();
                       const url = recipe.video!.url;
-                      const w = window.open(url, "_blank", "noopener,noreferrer");
+                      const w = window.open(url, "_blank");
+                      if (w) w.opener = null;
                       if (!w) {
                         try {
                           (window.top ?? window).location.href = url;
