@@ -376,7 +376,25 @@ function PlanPage() {
               <div className="rounded-lg border border-border p-2 text-sm">
                 <p className="text-xs font-medium text-muted-foreground">{t(language, "Video guide")}</p>
                 {recipe.video ? (
-                  <a href={recipe.video.url} target="_blank" rel="noopener noreferrer" className="text-primary underline hover:opacity-80">
+                  <a
+                    href={recipe.video.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      const url = recipe.video!.url;
+                      const w = window.open(url, "_blank", "noopener,noreferrer");
+                      if (!w) {
+                        try {
+                          (window.top ?? window).location.href = url;
+                        } catch {
+                          window.location.href = url;
+                        }
+                      }
+                    }}
+                    className="cursor-pointer text-primary underline hover:opacity-80"
+                  >
                     ▶ {recipe.video.title} — {recipe.video.channel}
                   </a>
                 ) : (
