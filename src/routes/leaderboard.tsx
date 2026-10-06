@@ -150,7 +150,7 @@ function LeaderboardPage() {
               <button
                 onClick={() => sync()}
                 disabled={syncing}
-                className="flex items-center gap-1 text-xs text-leaf font-semibold"
+                className="flex items-center gap-1 rounded-full bg-leaf px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm transition hover:opacity-90 disabled:opacity-60"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} /> Update
               </button>
