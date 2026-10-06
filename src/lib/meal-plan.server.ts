@@ -783,7 +783,10 @@ async function findRecipeVideo(dish: string, language: string): Promise<RecipeVi
   try {
     const res = await fetch(
       `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}&hl=en`,
-      { headers: { "Accept-Language": "en-US,en;q=0.9", "User-Agent": "Mozilla/5.0" } },
+          {
+        headers: { "Accept-Language": "en-US,en;q=0.9", "User-Agent": "Mozilla/5.0" },
+        signal: AbortSignal.timeout(4000),
+      },
     );
     if (!res.ok) return null;
     const html = await res.text();
