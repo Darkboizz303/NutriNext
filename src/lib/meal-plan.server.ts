@@ -875,7 +875,8 @@ Return ONLY the structured object.
     const [{ output }, video] = await Promise.all([
       generateText({
         model: gateway(MODEL),
-        output: Output.object({ schema: RecipeSchema }),
+                output: Output.object({ schema: RecipeSchema }),
+        abortSignal: AbortSignal.timeout(45_000),
         prompt,
       }),
       findRecipeVideo(dish.trim().slice(0, 80), language),
