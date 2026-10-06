@@ -376,28 +376,20 @@ function PlanPage() {
               <div className="rounded-lg border border-border p-2 text-sm">
                 <p className="text-xs font-medium text-muted-foreground">{t(language, "Video guide")}</p>
                 {recipe.video ? (
-                  <a
-                    href={recipe.video.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      const url = recipe.video!.url;
-                      const w = window.open(url, "_blank");
-                      if (w) w.opener = null;
-                      if (!w) {
-                        try {
-                          (window.top ?? window).location.href = url;
-                        } catch {
-                          window.location.href = url;
-                        }
-                      }
-                    }}
-                    className="cursor-pointer text-primary underline hover:opacity-80"
-                  >
-                    ▶ {recipe.video.title} — {recipe.video.channel}
-                  </a>
+                  <div className="space-y-1.5">
+                    <div className="overflow-hidden rounded-md border border-border">
+                      <iframe
+                        src={`https://www.youtube-nocookie.com/embed/${(recipe.video.url.match(/[?&]v=([\w-]{6,})/)?.[1]) ?? ""}`}
+                        title={recipe.video.title}
+                        className="aspect-video w-full"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {recipe.video.title} — {recipe.video.channel}
+                    </p>
+                  </div>
                 ) : (
                   <p className="text-muted-foreground">{t(language, "Video not available")}</p>
                 )}
