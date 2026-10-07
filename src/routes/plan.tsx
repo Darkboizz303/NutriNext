@@ -12,8 +12,8 @@ import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { playTap, playSuccess, playError, playRemove } from "@/lib/sounds";
 import { createMealPlan, checkPantryItem, fetchRecipe } from "@/lib/meal-plan.functions";
-import type { MealPlanResult, RecipeResult } from "@/lib/meal-plan.server";
-import { ListPlus, Loader2, Sparkles, X, ShoppingBasket, Trophy } from "lucide-react";
+import type { MealPlanResult, PlanMeal, RecipeResult } from "@/lib/meal-plan.server";
+import { ListPlus, Loader2, Plus, Sparkles, X, ShoppingBasket, Trophy } from "lucide-react";
 
 export const Route = createFileRoute("/plan")({
   head: () => ({
@@ -52,6 +52,7 @@ function PlanPage() {
   const [result, setResult] = useState<MealPlanResult | null>(null);
   const [recipeDish, setRecipeDish] = useState<string | null>(null);
   const [recipe, setRecipe] = useState<RecipeResult | null>(null);
+  const [recipePlanItem, setRecipePlanItem] = useState<PlanMeal | null>(null);
   const run = useServerFn(createMealPlan);
   const check = useServerFn(checkPantryItem);
   const getRecipe = useServerFn(fetchRecipe);
@@ -90,16 +91,35 @@ function PlanPage() {
     } else playTap();
   };
 
-    const openRecipe = async (dish: string, uses?: string[], portion?: string) => {
+    const openRecipe = async (dish: string, uses?: string[], portion?: string, planItem?: PlanMeal) => {
     playTap();
     setRecipeDish(dish);
     setRecipe(null);
+    setRecipePlanItem(planItem ?? null);
     try {
       const res = await getRecipe({         data: {           dish: dish.slice(0, 80),           items: pantry,           language,           uses: uses?.slice(0, 12),           portion: portion?.slice(0, 200),         },       });
       setRecipe(res);
     } catch {
       setRecipe({ ok: false, reason: t(language, "Could not load the recipe. Please try again.") });
     }
+  };
+
+  const addPlannedMeal = () => {
+    if (!recipePlanItem) return;
+    const p = recipePlanItem;
+    const food = app.addCustomFood({
+      name: p.dish,
+      serving: p.portion || "1 serving",
+      calories: Math.round(p.calories),
+      protein: Math.round(p.protein),
+      carbs: Math.round(p.carbs),
+      fat: Math.round(p.fat),
+    });
+    app.addLog(food.id, p.meal);
+    playSuccess();
+    toast.success(`${p.dish} ${t(language, "added to")} ${t(language, p.meal)}`);
+    setRecipeDish(null);
+    setRecipePlanItem(null);
   };
 
   const remove = (item: string) => {
@@ -288,7 +308,7 @@ function PlanPage() {
             </h2>
             <div className="mt-3 space-y-3">
               {result.plan.map((p, i) => (
-                <button type="button" key={i} onClick={() => openRecipe(p.dish, p.uses, p.portion)} className="block w-full rounded-xl border p-3 text-left">
+                <button type="button" key={i} onClick={() => openRecipe(p.dish, p.uses, p.portion, p)} className="block w-full rounded-xl border p-3 text-left">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-leaf">
                       {t(language, p.meal)} · {p.time}
@@ -356,7 +376,7 @@ function PlanPage() {
           )}
         </>
       )}
-      <Dialog open={!!recipeDish} onOpenChange={(o) => !o && setRecipeDish(null)}>
+      <Dialog open={!!recipeDish} onOpenChange={(o) => { if (!o) { setRecipeDish(null); setRecipePlanItem(null); } }}>
         <DialogContent className="max-w-[420px]">
           <DialogHeader>
             <DialogTitle>{recipeDish}</DialogTitle>
@@ -394,6 +414,14 @@ function PlanPage() {
                   <p className="text-muted-foreground">{t(language, "Video not available")}</p>
                 )}
               </div>
+              {recipePlanItem && (
+                <Button
+                  onClick={addPlannedMeal}
+                  className="w-full rounded-xl bg-leaf text-primary-foreground hover:bg-leaf/90"
+                >
+                  <Plus className="h-4 w-4" /> {t(language, "Add this meal to")} {t(language, recipePlanItem.meal)}
+                </Button>
+              )}
             </div>
           )}
         </DialogContent>
