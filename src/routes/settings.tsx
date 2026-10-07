@@ -5,6 +5,8 @@ import { Switch } from "@/components/ui/switch";
 import { Leaf, Drumstick, Sprout, Egg, Target, Ruler, Sun, Bell, User, Info, LogOut, ChevronRight, Check, Camera, Image as ImageIcon, Pencil, X, Languages } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { clearCloudMarkers, localResetState } from "@/hooks/use-cloud-profile";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({ meta: [{ title: "Settings — NutriNext" }] }),
@@ -225,7 +227,13 @@ function SettingsPage() {
       </section>
 
       <button
-        onClick={() => { app.resetUser(); nav({ to: "/onboarding" }); }}
+               onClick={async () => {
+          try { await supabase.auth.signOut(); } catch { /* offline: still clear this device */ }
+          clearCloudMarkers();
+          app.importState(localResetState({ darkMode: app.darkMode, language: app.language }) as never);
+          try { localStorage.removeItem("nn_guest"); } catch { /* ignore */ }
+          nav({ to: "/" });
+        }}
         className="w-full rounded-2xl bg-leaf-soft/60 py-3 text-destructive font-semibold flex items-center justify-center gap-2"
       >
         <LogOut className="h-4 w-4" /> Log Out
