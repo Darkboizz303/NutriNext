@@ -36,10 +36,23 @@ const RecipeInput = z.object({
   dish: z.string().min(1).max(80),
   items: z.array(z.string().min(1).max(60)).max(60),
   language: z.string().max(20),
+  uses: z.array(z.string().max(60)).max(12).optional(),
+  portion: z.string().max(200).optional(),
+  finder: z.boolean().optional(),
+  cheat: z.boolean().optional(),
+  diet: z.string().max(40).optional(),
+  meal: z.string().max(20).optional(),
 });
 
 export const fetchRecipe = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => RecipeInput.parse(data))
   .handler(async ({ data }) =>
-    getRecipeSteps(data.dish, data.items, data.language),
+    getRecipeSteps(data.dish, data.items, data.language, {
+      uses: data.uses,
+      portion: data.portion,
+      finder: data.finder,
+      cheat: data.cheat,
+      diet: data.diet,
+      meal: data.meal,
+    }),
   );
