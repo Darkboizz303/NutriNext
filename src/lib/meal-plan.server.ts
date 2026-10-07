@@ -749,18 +749,50 @@ export async function buildMealPlan(input: PlanContext): Promise<MealPlanResult>
 }
 
 /* ---------------------------------------------------------------- recipe */
+/* ---------------------------------------------------------------- recipe */
 
 export type RecipeVideo = { url: string; title: string; channel: string } | null;
 
+export type RecipeStep = { text: string; image: string | null };
+export type RecipePart = {
+  name: string;
+  image: string | null;
+  ingredients: string[];
+  steps: RecipeStep[];
+  video: RecipeVideo;
+};
 export type RecipeResult =
   | { ok: false; reason: string }
-  | { ok: true; steps: string[]; time: string; video: RecipeVideo };
+  | {
+      ok: true;
+      title: string;
+      image: string | null;
+      prep: string;
+      time: string;
+      difficulty: string;
+      calories: number | null;
+      parts: RecipePart[];
+      note: string;
+    };
 
 const RecipeSchema = z.object({
-  time: z.string(),
-  steps: z.array(z.string()),
+  real: z.boolean().optional(),
+  title: z.string().optional(),
+  imageQuery: z.string().optional(),
+  prep: z.string().optional(),
+  time: z.string().optional(),
+  difficulty: z.string().optional(),
+  calories: z.number().optional(),
+  note: z.string().optional(),
+  parts: z.array(
+    z.object({
+      name: z.string(),
+      imageQuery: z.string().optional(),
+      ingredients: z.array(z.string()).optional(),
+      steps: z.array(z.object({ text: z.string(), visual: z.string().optional() })),
+    }),
+  ),
 });
-
 /** Well-known, reliable cooking channels (lower-case match on channel name). */
 const TRUSTED_CHANNELS = [
   "hebbars kitchen", "hebbar's kitchen", "ranveer brar", "sanjeev kapoor",
@@ -824,85 +856,158 @@ async function findRecipeVideo(dish: string, language: string): Promise<RecipeVi
   }
 }
 
+const imageCache = new Map<string, string | null>();
+
+/** Finds a relevant photo on Wikipedia/Wikimedia for a dish, ingredient or cooking action. */
+async function findImage(query: string): Promise<string | null> {
+  const q = query.trim().slice(0, 60);
+  if (!q) return null;
+  const key = q.toLowerCase();
+  if (imageCache.has(key)) return imageCache.get(key)!;
+  try {
+    const url =
+      "https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=3&prop=pageimages&piprop=thumbnail&pithumbsize=640&gsrsearch=" +
+      encodeURIComponent(q);
+    const res = await fetch(url, {
+      headers: { "User-Agent": "NutriNext/1.1 (recipe images)" },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      query?: { pages?: Record<string, { index?: number; thumbnail?: { source?: string } }> };
+    };
+    const pages = Object.values(data.query?.pages ?? {}).sort((a, b) => (a.index ?? 9) - (b.index ?? 9));
+    const src = pages.find((p) => p.thumbnail?.source)?.thumbnail?.source ?? null;
+    imageCache.set(key, src);
+    return src;
+  } catch {
+    return null;
+  }
+}
+
 export async function getRecipeSteps(
   dish: string,
   items: string[],
   language: string,
-  plan?: { uses?: string[]; portion?: string },
+  plan?: { uses?: string[]; portion?: string; finder?: boolean; cheat?: boolean; diet?: string; meal?: string },
 ): Promise<RecipeResult> {
   const key = process.env.GROQ_API_KEY;
-
-  if (!key) {
-    return { ok: false, reason: "Recipes are unavailable right now." };
-  }
-
+  if (!key) return { ok: false, reason: "Recipes are unavailable right now." };
   const gateway = createLovableAiGatewayProvider(key);
 
-  const available = items
-    .map((i) => String(i).trim())
-    .filter(Boolean)
-    .slice(0, 60);
-
-  const planInfo =
-    plan?.uses?.length || plan?.portion
-      ? `\nIngredients chosen in the meal plan${plan?.uses?.length ? `: ${plan.uses.join(", ")}` : ""}${
-          plan?.portion ? `\nPlanned portion: ${plan.portion}` : ""
-        }\n`
-      : "";
+  const name = dish.trim().slice(0, 80);
+  const available = items.map((i) => String(i).trim()).filter(Boolean).slice(0, 60);
+  const finder = !!plan?.finder;
 
   const prompt = `
-Write a short, practical cooking guide for this meal:
+Write a practical, visual cooking guide for: "${name}".
+${finder
+    ? `The user searched for this dish in a recipe finder.${plan?.meal ? ` Meal: ${plan.meal}.` : ""}${plan?.diet ? ` Diet: ${plan.diet} — never use ingredients that break it.` : ""}
+${plan?.cheat ? "Today is the user's CHEAT DAY: indulgent dishes (burger, pizza, dessert...) are fine — give the classic recipe, do not make it 'healthy'." : "Prefer a home-style, balanced version."}
+${available.length ? `Ingredients the user has (use them where sensible, other common ingredients are allowed): ${available.join(", ")}` : ""}
+If "${name}" is not a real food or dish (gibberish, an object...), set real=false and parts=[].`
+    : `This meal comes from the user's own meal plan, so ALWAYS give a recipe (real=true).
+Available ingredients: ${available.join(", ")}${plan?.uses?.length ? `\nIngredients chosen: ${plan.uses.join(", ")}` : ""}${plan?.portion ? `\nPortion: ${plan.portion}` : ""}
+Stay within the available ingredients (salt, water, oil, basic spices allowed).`}
 
-"${dish.trim().slice(0, 80)}"
-
-Available ingredients:
-${available.join(", ")}
-${planInfo}
 Rules:
-- This meal comes from the user's own meal plan, so ALWAYS give a recipe. Never refuse, and never judge whether it is a "real" or "well-known" dish.
-- If the meal has several parts (for example a curry, a salad and rotis, or a smoothie and a snack), cover every part in order and start each step with the part name, like "Roti: ...".
-- Use the traditional method where one exists; otherwise use a simple, sensible method.
-- Stay within the available ingredients. Salt, water and oil are allowed.
-- Give 6 to 10 short numbered steps with realistic quantities, heat and timing where useful.
-- Do not write an essay.
-- "time" is the total cooking time.
+- Split the meal into its separate dishes as "parts" (e.g. "Moong Dal Tadka with Rice" -> parts "Moong Dal Tadka" and "Steamed Rice"). A single dish has exactly one part. Never merge unrelated instructions.
+- Each part: ingredients with clear measurements (e.g. "1 cup moong dal"), and 4 to 8 short steps with heat and timing.
+- For 1 to 3 key steps per part, set "visual" to a short ENGLISH photo search term showing that step's food or technique (e.g. "tadka tempering", "dosa batter"); otherwise "".
+- imageQuery fields: the common ENGLISH dish name, for photo search.
+- prep = preparation time, time = cooking time, difficulty = Easy / Medium / Hard, calories = approx kcal per serving.
+- note = one short friendly tip.
+${language === "Hindi" ? "- Write title, names, ingredients, steps and note in Hindi (Devanagari). Keep imageQuery and visual in English." : ""}
 
-${language === "Hindi" ? "Write everything in Hindi using Devanagari." : ""}
-
-Return ONLY the structured object.
+Respond with ONLY one JSON object: {"real": boolean, "title": string, "imageQuery": string, "prep": string, "time": string, "difficulty": string, "calories": number, "note": string, "parts": [{"name": string, "imageQuery": string, "ingredients": string[], "steps": [{"text": string, "visual": string}]}]}. No markdown.
 `.trim();
 
   try {
-    const [{ output }, video] = await Promise.all([
-      generateText({
-        model: gateway(MODEL),
-                output: Output.object({ schema: RecipeSchema }),
-        abortSignal: AbortSignal.timeout(45_000),
-        prompt,
-      }),
-      findRecipeVideo(dish.trim().slice(0, 80), language),
+    const { text } = await generateText({
+      model: gateway(MODEL),
+      temperature: 0.3,
+      abortSignal: AbortSignal.timeout(50_000),
+      providerOptions: {
+        groq: {
+          max_completion_tokens: 4000,
+          ...(MODEL.includes("gpt-oss") ? { reasoningEffort: "low" } : {}),
+        },
+      },
+      prompt,
+    });
+    const s = text.indexOf("{");
+    const e = text.lastIndexOf("}");
+    if (s < 0 || e <= s) return { ok: false, reason: "Could not load the recipe. Please try again." };
+    let json: unknown;
+    try {
+      json = JSON.parse(text.slice(s, e + 1));
+    } catch {
+      return { ok: false, reason: "Could not load the recipe. Please try again." };
+    }
+    const parsed = RecipeSchema.safeParse(json);
+    if (!parsed.success) return { ok: false, reason: "Could not load the recipe. Please try again." };
+    const out = parsed.data;
+    if (finder && out.real === false) {
+      return { ok: false, reason: `We couldn't find a real dish called "${name}". Try another name.` };
+    }
+
+    const rawParts = out.parts
+      .filter((p) => p.name?.trim() && p.steps?.length)
+      .slice(0, 5)
+      .map((p) => ({
+        name: p.name.trim().slice(0, 60),
+        imageQuery: (p.imageQuery || p.name).trim(),
+        ingredients: (p.ingredients ?? []).map((x) => String(x).trim().slice(0, 80)).filter(Boolean).slice(0, 16),
+        steps: p.steps
+          .map((st) => ({ text: String(st.text).trim().slice(0, 260), visual: (st.visual ?? "").trim() }))
+          .filter((st) => st.text)
+          .slice(0, 10),
+      }));
+    if (!rawParts.length) return { ok: false, reason: "Could not load the cooking steps. Please try again." };
+
+    const heroQuery = (out.imageQuery || name).trim();
+    const [image, parts] = await Promise.all([
+      findImage(heroQuery),
+      Promise.all(
+        rawParts.map(async (p) => {
+          let visuals = 0;
+          const [img, video, steps] = await Promise.all([
+            findImage(p.imageQuery),
+            findRecipeVideo(rawParts.length > 1 ? p.imageQuery : name, language),
+            Promise.all(
+              p.steps.map(async (st) => {
+                if (!st.visual || visuals >= 3) return { text: st.text, image: null };
+                visuals++;
+                return { text: st.text, image: await findImage(st.visual) };
+              }),
+            ),
+          ]);
+          return { name: p.name, image: img, ingredients: p.ingredients, steps, video } satisfies RecipePart;
+        }),
+      ),
     ]);
-
-    const steps = (output?.steps ?? [])
-      .map((s) => String(s).trim().slice(0, 240))
-      .filter(Boolean)
-      .slice(0, 12);
-
-    if (!steps.length) {
-      return { ok: false, reason: "Could not load the cooking steps. Please try again." };
+    // Avoid showing the same photo on every step.
+    const seen = new Set<string>([image ?? ""]);
+    for (const p of parts) {
+      for (const st of p.steps) {
+        if (st.image && seen.has(st.image)) st.image = null;
+        else if (st.image) seen.add(st.image);
+      }
     }
 
     return {
       ok: true,
-      steps,
-      time: String(output?.time ?? "20 min").slice(0, 20),
-      video,
+      title: (out.title || name).trim().slice(0, 80),
+      image: image ?? parts[0]?.image ?? null,
+      prep: String(out.prep ?? "").slice(0, 20),
+      time: String(out.time ?? "20 min").slice(0, 20),
+      difficulty: String(out.difficulty ?? "Easy").slice(0, 12),
+      calories: typeof out.calories === "number" && out.calories > 0 ? Math.round(out.calories) : null,
+      parts,
+      note: String(out.note ?? "").slice(0, 200),
     };
   } catch (error) {
     console.error("getRecipeSteps failed:", error);
-    return {
-      ok: false,
-      reason: failure(error, "Could not load the steps. Please try again."),
-    };
+    return { ok: false, reason: failure(error, "Could not load the steps. Please try again.") };
   }
 }
