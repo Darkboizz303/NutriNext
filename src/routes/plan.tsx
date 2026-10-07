@@ -104,6 +104,24 @@ function PlanPage() {
     }
   };
 
+  const addPlannedMeal = () => {
+    if (!recipePlanItem) return;
+    const p = recipePlanItem;
+    const food = app.addCustomFood({
+      name: p.dish,
+      serving: p.portion || "1 serving",
+      calories: Math.round(p.calories),
+      protein: Math.round(p.protein),
+      carbs: Math.round(p.carbs),
+      fat: Math.round(p.fat),
+    });
+    app.addLog(food.id, p.meal);
+    playSuccess();
+    toast.success(`${p.dish} ${t(language, "added to")} ${t(language, p.meal)}`);
+    setRecipeDish(null);
+    setRecipePlanItem(null);
+  };
+
   const remove = (item: string) => {
     playRemove();
     setPantry(pantry.filter((p) => p !== item));
