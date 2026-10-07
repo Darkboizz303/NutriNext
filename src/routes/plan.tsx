@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { playTap, playSuccess, playError, playRemove } from "@/lib/sounds";
 import { createMealPlan, checkPantryItem, fetchRecipe } from "@/lib/meal-plan.functions";
-import type { MealPlanResult, RecipeResult } from "@/lib/meal-plan.server";
+import type { MealPlanResult, PlanMeal, RecipeResult } from "@/lib/meal-plan.server";
 import { ListPlus, Loader2, Plus, Sparkles, X, ShoppingBasket, Trophy } from "lucide-react";
 
 export const Route = createFileRoute("/plan")({
@@ -52,7 +52,7 @@ function PlanPage() {
   const [result, setResult] = useState<MealPlanResult | null>(null);
   const [recipeDish, setRecipeDish] = useState<string | null>(null);
   const [recipe, setRecipe] = useState<RecipeResult | null>(null);
-  const [recipePlanItem, setRecipePlanItem] = useState<MealPlanResult["plan"][number] | null>(null);
+  const [recipePlanItem, setRecipePlanItem] = useState<PlanMeal | null>(null);
   const run = useServerFn(createMealPlan);
   const check = useServerFn(checkPantryItem);
   const getRecipe = useServerFn(fetchRecipe);
@@ -91,7 +91,7 @@ function PlanPage() {
     } else playTap();
   };
 
-    const openRecipe = async (dish: string, uses?: string[], portion?: string, planItem?: MealPlanResult["plan"][number]) => {
+    const openRecipe = async (dish: string, uses?: string[], portion?: string, planItem?: PlanMeal) => {
     playTap();
     setRecipeDish(dish);
     setRecipe(null);
