@@ -138,9 +138,10 @@ function RootComponent() {
   }, []);
 
   return (
-    <QueryClientProvider client={queryClient}>
             <AppStateProvider>
-        <Outlet />
+        <CloudSyncProvider>
+          <Outlet />
+        </CloudSyncProvider>
         <WhatsNewDialog />
         <Toaster richColors position="top-center" />
       </AppStateProvider>
