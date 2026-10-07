@@ -13,7 +13,7 @@ import { t } from "@/lib/i18n";
 import { playTap, playSuccess, playError, playRemove } from "@/lib/sounds";
 import { createMealPlan, checkPantryItem, fetchRecipe } from "@/lib/meal-plan.functions";
 import type { MealPlanResult, RecipeResult } from "@/lib/meal-plan.server";
-import { ListPlus, Loader2, Sparkles, X, ShoppingBasket, Trophy } from "lucide-react";
+import { ListPlus, Loader2, Plus, Sparkles, X, ShoppingBasket, Trophy } from "lucide-react";
 
 export const Route = createFileRoute("/plan")({
   head: () => ({
@@ -414,6 +414,14 @@ function PlanPage() {
                   <p className="text-muted-foreground">{t(language, "Video not available")}</p>
                 )}
               </div>
+              {recipePlanItem && (
+                <Button
+                  onClick={addPlannedMeal}
+                  className="w-full rounded-xl bg-leaf text-primary-foreground hover:bg-leaf/90"
+                >
+                  <Plus className="h-4 w-4" /> {t(language, "Add this meal to")} {t(language, recipePlanItem.meal)}
+                </Button>
+              )}
             </div>
           )}
         </DialogContent>
