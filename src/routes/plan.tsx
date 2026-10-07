@@ -52,6 +52,7 @@ function PlanPage() {
   const [result, setResult] = useState<MealPlanResult | null>(null);
   const [recipeDish, setRecipeDish] = useState<string | null>(null);
   const [recipe, setRecipe] = useState<RecipeResult | null>(null);
+  const [recipePlanItem, setRecipePlanItem] = useState<MealPlanResult["plan"][number] | null>(null);
   const run = useServerFn(createMealPlan);
   const check = useServerFn(checkPantryItem);
   const getRecipe = useServerFn(fetchRecipe);
@@ -90,10 +91,11 @@ function PlanPage() {
     } else playTap();
   };
 
-    const openRecipe = async (dish: string, uses?: string[], portion?: string) => {
+    const openRecipe = async (dish: string, uses?: string[], portion?: string, planItem?: MealPlanResult["plan"][number]) => {
     playTap();
     setRecipeDish(dish);
     setRecipe(null);
+    setRecipePlanItem(planItem ?? null);
     try {
       const res = await getRecipe({         data: {           dish: dish.slice(0, 80),           items: pantry,           language,           uses: uses?.slice(0, 12),           portion: portion?.slice(0, 200),         },       });
       setRecipe(res);
