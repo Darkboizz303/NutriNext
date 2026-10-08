@@ -6,8 +6,11 @@ import { useApp, type MealType } from "@/state/AppState";
 import { useServerFn } from "@tanstack/react-start";
 import { lookupCustomMeal } from "@/lib/custom-food.functions";
 import { toast } from "sonner";
-import { Loader2, Sparkles, Utensils } from "lucide-react";
-import { t } from "@/lib/i18n";
+import { Loader2, Sparkles, Utensils, Plus, Minus, Search } from "lucide-react";
+import { t, foodName, foodMatches } from "@/lib/i18n";
+import { useMemo } from "react";
+import { foodsForDiet } from "@/data/foods";
+import { MEAL_TYPICAL } from "@/data/meal-picks";
 
 const UNITS = [
   "spoon (teaspoon)",
@@ -33,7 +36,26 @@ export function CustomMealDialog({
   meal: MealType;
   initialName?: string;
 }) {
-  const { addLog, addCustomFood, language } = useApp();
+  const { addLog, addCustomFood, language, diet, customFoods } = useApp();
+  const [tray, setTray] = useState<Record<string, number>>({});
+  const [browse, setBrowse] = useState("");
+  const available = useMemo(() => [...customFoods, ...foodsForDiet(diet)], [diet, customFoods]);
+  const picks = useMemo(() => {
+    const q = (browse || name).trim();
+    const matches = q ? available.filter((f) => foodMatches(f.name, q)).slice(0, 6) : [];
+    const typical = MEAL_TYPICAL[meal].map((id) => available.find((f) => f.id === id)).filter((f): f is NonNullable<typeof f> => !!f);
+    const seen = new Set<string>();
+    return [...matches, ...typical].filter((f) => (seen.has(f.id) ? false : (seen.add(f.id), true))).slice(0, 14);
+  }, [available, browse, name, meal]);
+  const trayItems = Object.entries(tray).filter(([, n]) => n > 0).map(([id, n]) => ({ food: available.find((f) => f.id === id)!, n })).filter((x) => x.food);
+  const trayKcal = trayItems.reduce((a, x) => a + x.food.calories * x.n, 0);
+  const bump = (id: string, d: number) => setTray((tr) => ({ ...tr, [id]: Math.max(0, (tr[id] ?? 0) + d) }));
+  const addTray = () => {
+    trayItems.forEach(({ food, n }) => { for (let i = 0; i < n; i++) addLog(food.id, meal); });
+    toast.success(`${trayItems.length} item${trayItems.length > 1 ? "s" : ""} added to ${t(language, meal)}`);
+    setTray({});
+    onOpenChange(false);
+  };
   const lookup = useServerFn(lookupCustomMeal);
 
   const [name, setName] = useState(initialName);
@@ -48,12 +70,14 @@ export function CustomMealDialog({
     setUnit(UNITS[2]);
     setNotes("");
     setError(null);
+    setTray({});
+    setBrowse("");
   };
 
   const submit = async () => {
     const dish = name.trim();
     if (!dish) {
-      setError("Please enter the name of the food.");
+      setError("Type a dish name above, or just tap foods below to build your meal.");
       return;
     }
     const amount = `${qty || "1"} ${unit}${notes.trim() ? ` (${notes.trim()})` : ""}`;
@@ -62,7 +86,7 @@ export function CustomMealDialog({
     try {
       const res = await lookup({ data: { name: dish, amount } });
       if (!res.exists) {
-        setError(res.reason || "No such meal exists.");
+        setError(`We couldn't find "${dish}". Check the spelling, or pick something similar below.`);
         return;
       }
       const food = addCustomFood(res.food);
@@ -72,7 +96,7 @@ export function CustomMealDialog({
       setName("");
       onOpenChange(false);
     } catch {
-      setError("Could not look that up. Please try again.");
+      setError("We couldn't look that up right now. You can still tap foods below to add them.");
     } finally {
       setLoading(false);
     }
@@ -86,7 +110,7 @@ export function CustomMealDialog({
         onOpenChange(v);
       }}
     >
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-leaf flex items-center gap-2">
             <Utensils className="h-4 w-4" /> Add a custom meal
@@ -145,7 +169,12 @@ export function CustomMealDialog({
             />
           </div>
 
-          {error && <div className="text-xs font-medium text-red-600">{error}</div>}
+          {error && (
+            <div className="rounded-xl border border-leaf/30 bg-leaf-soft/60 p-3 text-xs">
+              <div className="font-semibold text-leaf">Let&apos;s complete your meal</div>
+              <div className="mt-0.5 text-muted-foreground">{error}</div>
+            </div>
+          )}
 
           <Button
             onClick={submit}
@@ -162,6 +191,51 @@ export function CustomMealDialog({
               </>
             )}
           </Button>
+
+          <div className="space-y-2 border-t pt-3">
+            <div className="text-sm font-semibold text-leaf">Add more foods</div>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input value={browse} onChange={(e) => setBrowse(e.target.value)} placeholder={t(language, "Search foods...")} className="rounded-xl pl-9" />
+            </div>
+            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Recommended for {t(language, meal)}</div>
+            <div className="max-h-56 space-y-1 overflow-y-auto">
+              {picks.map((f) => (
+                <div key={f.id} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-muted/50">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="text-lg">{f.emoji ?? "🍽️"}</span>
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-medium">{foodName(language, f.name)}</div>
+                      <div className="text-[11px] text-muted-foreground">{f.serving} • {f.calories} kcal</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {(tray[f.id] ?? 0) > 0 && (
+                      <>
+                        <button aria-label="Remove one" onClick={() => bump(f.id, -1)} className="flex h-7 w-7 items-center justify-center rounded-full border"><Minus className="h-3.5 w-3.5" /></button>
+                        <span className="w-5 text-center text-sm font-semibold">{tray[f.id]}</span>
+                      </>
+                    )}
+                    <button aria-label="Add one" onClick={() => bump(f.id, 1)} className="flex h-7 w-7 items-center justify-center rounded-full bg-leaf text-primary-foreground"><Plus className="h-3.5 w-3.5" /></button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {trayItems.length > 0 && (
+              <div className="space-y-2 rounded-xl border bg-muted/30 p-3">
+                <div className="text-xs font-semibold">Your meal · {Math.round(trayKcal)} kcal</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {trayItems.map(({ food, n }) => (
+                    <span key={food.id} className="rounded-full bg-leaf-soft px-2 py-0.5 text-xs text-leaf">{n}× {foodName(language, food.name)}</span>
+                  ))}
+                </div>
+                {trayItems.length < 2 && <div className="text-[11px] text-muted-foreground">Add another food to build a balanced meal.</div>}
+                <Button onClick={addTray} className="w-full rounded-xl bg-leaf text-primary-foreground hover:bg-leaf/90">
+                  <Plus className="h-4 w-4" /> Add {trayItems.length} item{trayItems.length > 1 ? "s" : ""} to {t(language, meal)}
+                </Button>
+              </div>
+            )}
+          </div>
         </div>
       </DialogContent>
     </Dialog>
