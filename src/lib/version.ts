@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.2.0";
+export const APP_VERSION = "1.31.0";
 
 type Bilingual = { en: string; hi: string };
 
@@ -15,51 +15,51 @@ export const RELEASE_TITLE: Bilingual = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    icon: "☁️",
+    title: { en: "Your data on every device", hi: "हर डिवाइस पर आपका डेटा" },
+    body: {
+      en: "Sign in with Google or email on any device and your profile, meals, streak and settings come right back. Changes sync automatically.",
+      hi: "किसी भी डिवाइस पर Google या ईमेल से साइन इन करें और आपकी प्रोफ़ाइल, मील, स्ट्रीक और सेटिंग्स वापस आ जाएँगी। बदलाव अपने-आप सिंक होते हैं।",
+    },
+  },
+  {
+    icon: "🔒",
+    title: { en: "Real log out", hi: "असली लॉग आउट" },
+    body: {
+      en: "Logging out now truly signs you out and clears the device, so your data stays private and never mixes with another account.",
+      hi: "अब लॉग आउट करने पर आप सच में साइन आउट होते हैं और डिवाइस साफ़ हो जाता है, ताकि आपका डेटा निजी रहे और किसी दूसरे अकाउंट से न मिले।",
+    },
+  },
+  {
+    icon: "🔎",
+    title: { en: "AI Recipe Finder", hi: "AI रेसिपी फ़ाइंडर" },
+    body: {
+      en: "Type any dish on the Plan page and get a complete recipe, even one that isn't in your meal plan.",
+      hi: "प्लान पेज पर कोई भी डिश लिखें और पूरी रेसिपी पाएँ, चाहे वह आपके मील प्लान में न हो।",
+    },
+  },
+  {
+    icon: "🎬",
+    title: { en: "Visual recipes with video", hi: "वीडियो के साथ विज़ुअल रेसिपी" },
+    body: {
+      en: "Photos, step-by-step pictures, a cooking video for each part of the meal, plus prep time, cook time, difficulty and calories.",
+      hi: "फ़ोटो, स्टेप-बाय-स्टेप तस्वीरें, मील के हर हिस्से का कुकिंग वीडियो, साथ में तैयारी और पकाने का समय, कठिनाई और कैलोरी।",
+    },
+  },
+  {
+    icon: "➕",
+    title: { en: "Add several foods at once", hi: "एक साथ कई खाने जोड़ें" },
+    body: {
+      en: "In Add a meal, pick typical foods for that meal, set quantities and log them all in one tap.",
+      hi: "मील जोड़ते समय उस मील के आम खाने चुनें, मात्रा सेट करें और एक टैप में सब लॉग करें।",
+    },
+  },
+  {
     icon: "🍽️",
-    title: { en: "Smarter meal plans", hi: "स्मार्ट मील प्लान" },
+    title: { en: "Real dish names in meal plans", hi: "मील प्लान में असली डिश के नाम" },
     body: {
-      en: "Your pantry now becomes a full day of meals — Breakfast, Lunch, Evening and Dinner — with exact portions, timings and nutrition.",
-      hi: "अब आपकी सामग्री से पूरे दिन का भोजन बनता है — नाश्ता, दोपहर, शाम और रात — सटीक मात्रा, समय और पोषण के साथ।",
-    },
-  },
-  {
-    icon: "📊",
-    title: { en: "Day total vs target", hi: "आज का कुल बनाम लक्ष्य" },
-    body: {
-      en: "See how your plan adds up against your calorie, protein, carb and fat goals, with honest tips when your items fall short.",
-      hi: "देखें कि आपका प्लान कैलोरी, प्रोटीन, कार्ब्स और फैट के लक्ष्य से कितना मेल खाता है, और कमी होने पर सुझाव पाएं।",
-    },
-  },
-  {
-    icon: "🥗",
-    title: { en: "Diet-safe plans", hi: "डाइट के अनुसार प्लान" },
-    body: {
-      en: "Vegetarian, Vegan and Eggetarian diets are strictly respected. Unsuitable items are skipped and you're told why.",
-      hi: "शाकाहारी, वीगन और एगेटेरियन डाइट का पूरा ध्यान रखा जाता है। अनुपयुक्त सामग्री छोड़ दी जाती है और कारण बताया जाता है।",
-    },
-  },
-  {
-    icon: "👩‍🍳",
-    title: { en: "Tap to cook", hi: "टैप करें और बनाएं" },
-    body: {
-      en: "Tap any dish in your plan to see step-by-step recipe instructions.",
-      hi: "अपने प्लान की किसी भी डिश पर टैप करें और रेसिपी के स्टेप देखें।",
-    },
-  },
-  {
-    icon: "✅",
-    title: { en: "Item check", hi: "सामग्री की जाँच" },
-    body: {
-      en: "Items you add are verified as real foods, so your plans stay accurate.",
-      hi: "आप जो सामग्री जोड़ते हैं उसकी जाँच होती है कि वह असली खाद्य पदार्थ है, ताकि प्लान सही रहें।",
-    },
-  },
-  {
-    icon: "⚡",
-    title: { en: "Faster and more reliable", hi: "तेज़ और भरोसेमंद" },
-    body: {
-      en: "Quicker AI responses and fixes for the Meal Plan page.",
-      hi: "AI के जवाब अब तेज़ हैं और मील प्लान पेज की समस्याएँ ठीक की गई हैं।",
+      en: "Plans now suggest well-known dishes with their proper names, so recipes and videos are easy to find.",
+      hi: "प्लान अब जानी-पहचानी डिश उनके सही नामों के साथ सुझाते हैं, ताकि रेसिपी और वीडियो आसानी से मिलें।",
     },
   },
 ];
