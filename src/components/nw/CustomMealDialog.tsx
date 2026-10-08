@@ -37,6 +37,7 @@ export function CustomMealDialog({
   initialName?: string;
 }) {
   const { addLog, addCustomFood, language, diet, customFoods } = useApp();
+  const [name, setName] = useState(initialName);
   const [tray, setTray] = useState<Record<string, number>>({});
   const [browse, setBrowse] = useState("");
   const available = useMemo(() => [...customFoods, ...foodsForDiet(diet)], [diet, customFoods]);
@@ -58,7 +59,6 @@ export function CustomMealDialog({
   };
   const lookup = useServerFn(lookupCustomMeal);
 
-  const [name, setName] = useState(initialName);
   const [qty, setQty] = useState("1");
   const [unit, setUnit] = useState(UNITS[2]);
   const [notes, setNotes] = useState("");
