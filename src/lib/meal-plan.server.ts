@@ -866,7 +866,7 @@ async function findImage(query: string): Promise<string | null> {
   if (imageCache.has(key)) return imageCache.get(key)!;
   try {
     const url =
-      "https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=3&prop=pageimages&piprop=thumbnail&pithumbsize=640&gsrsearch=" +
+      "https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=6&prop=pageimages&piprop=thumbnail&pithumbsize=640&gsrsearch=" +
       encodeURIComponent(q);
     const res = await fetch(url, {
       headers: { "User-Agent": "NutriNext/1.1 (recipe images)" },
@@ -874,10 +874,16 @@ async function findImage(query: string): Promise<string | null> {
     });
     if (!res.ok) return null;
     const data = (await res.json()) as {
-      query?: { pages?: Record<string, { index?: number; thumbnail?: { source?: string } }> };
+      query?: { pages?: Record<string, { index?: number; title?: string; thumbnail?: { source?: string } }> };
     };
     const pages = Object.values(data.query?.pages ?? {}).sort((a, b) => (a.index ?? 9) - (b.index ?? 9));
-    const src = pages.find((p) => p.thumbnail?.source)?.thumbnail?.source ?? null;
+    // Only accept a photo whose article title actually mentions the food/technique (no random images).
+    const words = key.split(/[^a-z]+/).filter((w) => w.length > 2 && !["with", "and", "the", "recipe"].includes(w));
+    const relevant = (title = "") => {
+      const tl = title.toLowerCase();
+      return words.length > 0 && words.some((w) => tl.includes(w.replace(/s$/, "")));
+    };
+    const src = pages.find((p) => p.thumbnail?.source && relevant(p.title))?.thumbnail?.source ?? null;
     imageCache.set(key, src);
     return src;
   } catch {
