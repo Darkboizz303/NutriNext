@@ -138,7 +138,8 @@ function RootComponent() {
   }, []);
 
   return (
-            <AppStateProvider>
+    <QueryClientProvider client={queryClient}>
+      <AppStateProvider>
         <CloudSyncProvider>
           <Outlet />
         </CloudSyncProvider>
