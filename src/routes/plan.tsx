@@ -13,7 +13,8 @@ import { t } from "@/lib/i18n";
 import { playTap, playSuccess, playError, playRemove } from "@/lib/sounds";
 import { createMealPlan, checkPantryItem, fetchRecipe } from "@/lib/meal-plan.functions";
 import type { MealPlanResult, PlanMeal, RecipeResult } from "@/lib/meal-plan.server";
-import { ListPlus, Loader2, Plus, Sparkles, X, ShoppingBasket, Trophy } from "lucide-react";
+import { RecipeView } from "@/components/nw/RecipeView";
+import { ListPlus, Search, ChefHat, Loader2, Plus, Sparkles, X, ShoppingBasket, Trophy } from "lucide-react";
 
 export const Route = createFileRoute("/plan")({
   head: () => ({
@@ -53,6 +54,7 @@ function PlanPage() {
   const [recipeDish, setRecipeDish] = useState<string | null>(null);
   const [recipe, setRecipe] = useState<RecipeResult | null>(null);
   const [recipePlanItem, setRecipePlanItem] = useState<PlanMeal | null>(null);
+  const [finderQ, setFinderQ] = useState("");
   const run = useServerFn(createMealPlan);
   const check = useServerFn(checkPantryItem);
   const getRecipe = useServerFn(fetchRecipe);
@@ -91,13 +93,13 @@ function PlanPage() {
     } else playTap();
   };
 
-    const openRecipe = async (dish: string, uses?: string[], portion?: string, planItem?: PlanMeal) => {
+    const openRecipe = async (dish: string, uses?: string[], portion?: string, planItem?: PlanMeal, finder = false) => {
     playTap();
     setRecipeDish(dish);
     setRecipe(null);
     setRecipePlanItem(planItem ?? null);
     try {
-      const res = await getRecipe({         data: {           dish: dish.slice(0, 80),           items: pantry,           language,           uses: uses?.slice(0, 12),           portion: portion?.slice(0, 200),         },       });
+      const res = await getRecipe({         data: {           dish: dish.slice(0, 80),           items: pantry,           language,           uses: uses?.slice(0, 12),           portion: portion?.slice(0, 200),           finder,           cheat: finder ? app.isCheatToday : undefined,           diet: app.diet,         },       });
       setRecipe(res);
     } catch {
       setRecipe({ ok: false, reason: t(language, "Could not load the recipe. Please try again.") });
@@ -252,6 +254,30 @@ function PlanPage() {
         </Button>
       </section>
 
+      <section className="rounded-2xl border bg-card p-4 shadow-sm">
+        <div className="flex items-center gap-2">
+          <ChefHat className="h-5 w-5 text-leaf" />
+          <h2 className="font-display text-lg font-semibold">AI Recipe Finder</h2>
+        </div>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Type any dish and get a visual recipe with video{app.isCheatToday ? " — it's your cheat day, so treats are welcome!" : "."}
+        </p>
+        <form
+          className="mt-3 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const d = finderQ.trim();
+            if (d) openRecipe(d, undefined, undefined, undefined, true);
+          }}
+        >
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={finderQ} onChange={(e) => setFinderQ(e.target.value)} placeholder="Which dish do you want to make?" className="pl-9" />
+          </div>
+          <Button type="submit" disabled={!finderQ.trim()}>Find</Button>
+        </form>
+      </section>
+
       {result?.ok && (
         <>
           {result.summary && (
@@ -377,43 +403,24 @@ function PlanPage() {
         </>
       )}
       <Dialog open={!!recipeDish} onOpenChange={(o) => { if (!o) { setRecipeDish(null); setRecipePlanItem(null); } }}>
-        <DialogContent className="max-w-[420px]">
+        <DialogContent className="max-w-[460px]">
           <DialogHeader>
-            <DialogTitle>{recipeDish}</DialogTitle>
+            <DialogTitle className="sr-only">{recipeDish}</DialogTitle>
           </DialogHeader>
           {!recipe && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" /> {t(language, "Loading steps...")}
             </div>
           )}
-          {recipe && !recipe.ok && <p className="text-sm text-destructive">{recipe.reason}</p>}
+          {recipe && !recipe.ok && (
+            <div className="rounded-xl border border-leaf/30 bg-leaf-soft/60 p-3 text-sm">
+              <div className="font-semibold text-leaf">{recipeDish}</div>
+              <p className="mt-0.5 text-muted-foreground">{recipe.reason}</p>
+            </div>
+          )}
           {recipe?.ok && (
-            <div className="max-h-[60vh] space-y-2 overflow-y-auto">
-              {recipe.time && <p className="text-xs text-muted-foreground">⏱ {recipe.time}</p>}
-              <ol className="list-decimal space-y-1.5 pl-5 text-sm">
-                {recipe.steps.map((st, i) => <li key={i}>{st}</li>)}
-              </ol>
-              <div className="rounded-lg border border-border p-2 text-sm">
-                <p className="text-xs font-medium text-muted-foreground">{t(language, "Video guide")}</p>
-                {recipe.video ? (
-                  <div className="space-y-1.5">
-                    <div className="overflow-hidden rounded-md border border-border">
-                      <iframe
-                        src={`https://www.youtube-nocookie.com/embed/${(recipe.video.url.match(/[?&]v=([\w-]{6,})/)?.[1]) ?? ""}`}
-                        title={recipe.video.title}
-                        className="aspect-video w-full"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowFullScreen
-                      />
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {recipe.video.title} — {recipe.video.channel}
-                    </p>
-                  </div>
-                ) : (
-                  <p className="text-muted-foreground">{t(language, "Video not available")}</p>
-                )}
-              </div>
+            <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-1">
+              <RecipeView recipe={recipe} />
               {recipePlanItem && (
                 <Button
                   onClick={addPlannedMeal}
