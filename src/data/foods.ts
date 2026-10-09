@@ -336,7 +336,7 @@ type Targets = { protein: number; carbs: number; fat: number; calories: number }
  */
 const JUNK_NAME_RE = /maggi|noodle|chow\s*mein|hakka|manchur|schezwan|momo|spring roll|jalebi|halwa|laddu|ladoo|barfi|peda|biscuit|cookie|cake|pastry|chocolate|ice cream|burger|pizza|chips|fries|nachos|samosa|kachori|pakora|bhaji|fried|doughnut|donut|shake|falooda|soft drink|gulab|rasgulla|kheer|rabri|chikki|soan|malpua|shrikhand|basundi|sausage|bacon|ham|vada|tikki|frankie|shawarma|biryani|korma|vindaloo|butter chicken|paneer butter|malai kofta|navratan|dabeli|misal|pav bhaji|sev puri|dahi puri|ragda|naan|kulcha|paratha|puri/i;
 
-function isHealthyPick(f: FoodItem): boolean {
+export function isHealthyPick(f: FoodItem): boolean {
   if (JUNK_NAME_RE.test(f.name)) return false;
   // Fat shouldn't dominate the food's energy (>45% kcal from fat = too rich for a "pick").
   const fatKcalShare = (f.fat * 9) / Math.max(f.calories, 1);
@@ -345,7 +345,7 @@ function isHealthyPick(f: FoodItem): boolean {
 }
 
 // Deterministic daily rotation seed so picks vary day-to-day but stay stable within a day.
-function todaySeed(): number {
+export function todaySeed(): number {
   const d = new Date();
   return d.getFullYear() * 372 + (d.getMonth() + 1) * 31 + d.getDate();
 }
