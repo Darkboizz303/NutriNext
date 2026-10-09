@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { PhoneFrame } from "@/components/nw/Shell";
@@ -55,6 +55,7 @@ function PlanPage() {
   const [recipe, setRecipe] = useState<RecipeResult | null>(null);
   const [recipePlanItem, setRecipePlanItem] = useState<PlanMeal | null>(null);
   const [finderQ, setFinderQ] = useState("");
+  const recipeReq = useRef(0);
   const run = useServerFn(createMealPlan);
   const check = useServerFn(checkPantryItem);
   const getRecipe = useServerFn(fetchRecipe);
@@ -94,22 +95,24 @@ function PlanPage() {
   };
 
     const openRecipe = async (dish: string, uses?: string[], portion?: string, planItem?: PlanMeal, finder = false) => {
+    const myReq = ++recipeReq.current;
     playTap();
     setRecipeDish(dish);
     setRecipe(null);
     setRecipePlanItem(planItem ?? null);
     try {
       const res = await getRecipe({         data: {           dish: dish.slice(0, 80),           items: pantry,           language,           uses: uses?.slice(0, 12),           portion: portion?.slice(0, 200),           finder,           cheat: finder ? app.isCheatToday : undefined,           diet: app.diet,         },       });
-      setRecipe(res);
+      if (myReq === recipeReq.current) setRecipe(res);
     } catch {
-      setRecipe({ ok: false, reason: t(language, "Could not load the recipe. Please try again.") });
+      if (myReq === recipeReq.current) setRecipe({ ok: false, reason: t(language, "Could not load the recipe. Please try again.") });
     }
   };
 
   const addPlannedMeal = () => {
     if (!recipePlanItem) return;
     const p = recipePlanItem;
-    const food = app.addCustomFood({
+    const existing = app.customFoods.find((f) => f.name === p.dish && f.calories === Math.round(p.calories));
+    const food = existing ?? app.addCustomFood({
       name: p.dish,
       serving: p.portion || "1 serving",
       calories: Math.round(p.calories),
