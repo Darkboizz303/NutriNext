@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { OnboardingForm } from "@/components/nw/OnboardingForm";
 import { SignInGate } from "@/components/nw/SignInGate";
 import { useSession } from "@/hooks/use-session";
@@ -7,7 +7,9 @@ import { useCloudProfile } from "@/hooks/use-cloud-profile";
 
 import { useApp } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
-import { FOODS, getRecommendations } from "@/data/foods";
+import { FOODS } from "@/data/foods";
+import { getRecommendationPicks } from "@/data/recommend";
+import { getRecommendationReasons } from "@/lib/recommend.functions";
 import { Flame, Beef, Wheat, Droplet, Lightbulb, ChevronRight, Check, Leaf, Sparkles, Trophy, PartyPopper, AlertTriangle } from "lucide-react";
 import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
@@ -33,6 +35,60 @@ function Home() {
   const [guest, setGuest] = useState(() => {
     try { return localStorage.getItem("nn_guest") === "1"; } catch { return false; }
   });
+
+  // Hybrid recommendations: instant local picks + AI-worded reasons (non-blocking).
+  const targets = { protein: app.proteinTarget, carbs: app.carbsTarget, fat: app.fatTarget, calories: app.calorieTarget };
+  const picks = useMemo(
+    () =>
+      app.user
+        ? getRecommendationPicks({
+            diet: app.diet,
+            goal: app.user.goal,
+            totals: app.totals,
+            targets,
+            loggedFoodIds: app.todayLogs.map((l) => l.food.id),
+            hour: new Date().getHours(),
+          })
+        : [],
+    [app.user, app.diet, app.totals, app.todayLogs, app.proteinTarget, app.carbsTarget, app.fatTarget, app.calorieTarget],
+  );
+  const [aiReasons, setAiReasons] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (picks.length === 0) { setAiReasons({}); return; }
+    const cacheKey = `nn_rec_${picks.map((p) => p.id).join(",")}_${app.language}`;
+    try {
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) { setAiReasons(JSON.parse(cached)); return; }
+    } catch { /* ignore */ }
+    const t = setTimeout(() => {
+      const hr = new Date().getHours();
+      const moment = hr < 11 ? "breakfast" : hr < 15 ? "lunch" : hr < 19 ? "evening snack" : "dinner";
+      getRecommendationReasons({
+        data: {
+          ids: picks.map((p) => p.id),
+          diet: app.diet,
+          goal: app.user?.goal ?? "Maintain Weight",
+          moment,
+          gaps: {
+            protein: Math.max(0, targets.protein - app.totals.protein),
+            carbs: Math.max(0, targets.carbs - app.totals.carbs),
+            fat: Math.max(0, targets.fat - app.totals.fat),
+            calories: Math.max(0, targets.calories - app.totals.calories),
+          },
+          language: app.language === "Hindi" ? "hi" : "en",
+        },
+      })
+        .then((res) => {
+          if (res.ok) {
+            setAiReasons(res.reasons);
+            try { sessionStorage.setItem(cacheKey, JSON.stringify(res.reasons)); } catch { /* ignore */ }
+          }
+        })
+        .catch(() => { /* keep built-in reasons */ });
+    }, 1200);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [picks.map((p) => p.id).join(","), app.language]);
 
   if (!app.user) {
     if (authLoading || restoring) return <div className="min-h-screen bg-muted/40" />;
@@ -60,11 +116,6 @@ function Home() {
     setTimeout(() => setTrophy(false), 2400);
   };
 
-  const recommendedIds = getRecommendations(
-    app.diet,
-    app.totals,
-    { protein: app.proteinTarget, carbs: app.carbsTarget, fat: app.fatTarget, calories: app.calorieTarget },
-  );
 
 
 
@@ -212,7 +263,7 @@ function Home() {
       </section>
 
       {/* Recommended — hidden on cheat day or when the user has no deficiencies */}
-      {!app.isCheatToday && recommendedIds.length > 0 && (
+      {!app.isCheatToday && picks.length > 0 && (
       <section className="relative rounded-2xl bg-gradient-to-br from-leaf-soft to-leaf-soft/40 p-4 ring-2 ring-leaf/40 shadow-lg shadow-leaf/10">
         <span className="absolute -top-2 left-4 inline-flex items-center gap-1 rounded-full bg-leaf text-primary-foreground text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 shadow">
           <Sparkles className="h-3 w-3" /> For You
@@ -231,7 +282,8 @@ function Home() {
                 <DialogDescription>Picks chosen to close today's nutrient gaps — nothing extra.</DialogDescription>
               </DialogHeader>
               <div className="space-y-3 mt-2">
-                {recommendedIds.map((id: string) => {
+                {picks.map((p) => {
+                  const id = p.id;
                   const f = FOODS.find((x) => x.id === id)!;
                   return (
                     <div key={id} className="rounded-2xl border bg-card p-3">
@@ -243,6 +295,7 @@ function Home() {
                             <span className="text-[10px] font-semibold text-leaf bg-leaf-soft rounded-full px-2 py-0.5 shrink-0">{f.tag ?? "Healthy"}</span>
                           </div>
                           <p className="text-[11px] text-muted-foreground">Serving: {f.serving}</p>
+                          <p className="text-[11px] text-leaf mt-0.5">{aiReasons[id] ?? p.reason}</p>
                         </div>
                       </div>
                       <div className="mt-3 grid grid-cols-4 gap-2 text-center">
@@ -268,13 +321,13 @@ function Home() {
           </Dialog>
         </div>
         <div className="flex gap-3 overflow-x-auto -mx-1 px-1 pb-1">
-          {recommendedIds.map((id: string) => {
-            const f = FOODS.find((x) => x.id === id)!;
+          {picks.map((p) => {
+            const f = FOODS.find((x) => x.id === p.id)!;
             return (
-              <button key={id} onClick={() => setPreviewId(id)} className="shrink-0 w-28 text-left active:scale-95 transition">
+              <button key={p.id} onClick={() => setPreviewId(p.id)} className="shrink-0 w-28 text-left active:scale-95 transition">
                 <div className="h-24 w-28 rounded-xl bg-card border-2 border-leaf/20 flex items-center justify-center text-4xl shadow-sm">{f.emoji}</div>
                 <div className="mt-1.5 text-sm font-semibold leading-tight">{f.name}</div>
-                <div className="text-[11px] text-leaf">{f.tag ?? "Healthy pick"}</div>
+                <div className="text-[11px] text-leaf leading-snug">{aiReasons[p.id] ?? p.reason}</div>
               </button>
             );
           })}
@@ -295,6 +348,7 @@ function Home() {
                     <span className="text-2xl">{f.emoji}</span> {f.name}
                   </DialogTitle>
                   <DialogDescription>Serving: {f.serving} · {f.tag ?? "Healthy pick"}</DialogDescription>
+                  {(() => { const p = picks.find((x) => x.id === previewId); return p ? <p className="text-[11px] text-leaf">{aiReasons[p.id] ?? p.reason}</p> : null; })()}
                 </DialogHeader>
                 <div className="grid grid-cols-4 gap-2 text-center mt-1">
                   {[
@@ -322,7 +376,7 @@ function Home() {
         </DialogContent>
       </Dialog>
 
-      {!app.isCheatToday && recommendedIds.length === 0 && app.todayLogs.length > 0 && (
+      {!app.isCheatToday && picks.length === 0 && app.todayLogs.length > 0 && (
         <section className="rounded-2xl border border-leaf/30 bg-leaf-soft/30 p-4 flex items-center gap-3">
           <div className="h-10 w-10 rounded-xl bg-leaf/20 flex items-center justify-center"><Check className="h-5 w-5 text-leaf" /></div>
           <div className="flex-1 min-w-0">
