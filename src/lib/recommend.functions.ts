@@ -2,18 +2,15 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { wordReasons } from "./recommend.server";
 
+const Gap = z.number().min(0).max(10000);
+
 const InputSchema = z.object({
-  ids: z.array(z.string().min(1).max(60)).max(5),
-  diet: z.string().max(40),
-  goal: z.string().max(40),
-  moment: z.string().max(20),
-  gaps: z.object({
-    protein: z.number(),
-    carbs: z.number(),
-    fat: z.number(),
-    calories: z.number(),
-  }),
-  language: z.string().max(10),
+  ids: z.array(z.string().min(1).max(60)).min(1).max(5),
+  diet: z.enum(["Vegetarian", "Non Vegetarian", "Vegan", "Eggetarian"]),
+  goal: z.enum(["Maintain Weight", "Lose Weight", "Gain Weight"]),
+  moment: z.enum(["breakfast", "lunch", "evening snack", "dinner"]),
+  gaps: z.object({ protein: Gap, carbs: Gap, fat: Gap, calories: Gap }),
+  language: z.enum(["en", "hi"]),
 });
 
 export const getRecommendationReasons = createServerFn({ method: "POST" })
