@@ -26,6 +26,19 @@ function standardScore(weight: number, ratio: number): number {
   return weight * Math.max(0, penalty);
 }
 
+// Water, fiber and micronutrients: more is never penalised — full points once the target is met.
+function cappedScore(weight: number, ratio: number): number {
+  if (ratio <= 0) return 0;
+  return weight * Math.min(1, ratio);
+}
+
+// Protein: full points from the target up to 150%, only tapering off for extreme amounts.
+function proteinScore(weight: number, ratio: number): number {
+  if (ratio <= 0) return 0;
+  if (ratio < 1.0) return weight * ratio;
+  if (ratio <= 1.5) return weight;
+  return weight * Math.max(0, 1 - (ratio - 1.5) / 0.5);
+}
 // Calories use a special table per the spec.
 function caloriesScore(weight: number, ratio: number): number {
   const pct = ratio * 100;
@@ -53,7 +66,11 @@ export function computeScore(i: ScoreInputs): ScoreBreakdown {
     { key: "Micros",   max: 5,  ratio: safe(i.micronutrients.consumed, i.micronutrients.required), score: 0, consumed: i.micronutrients.consumed, required: i.micronutrients.required },
   ];
   for (const p of parts) {
-    p.score = p.key === "Calories" ? caloriesScore(p.max, p.ratio) : standardScore(p.max, p.ratio);
+        p.score =
+      p.key === "Calories" ? caloriesScore(p.max, p.ratio)
+      : p.key === "Protein" ? proteinScore(p.max, p.ratio)
+      : p.key === "Water" || p.key === "Fiber" || p.key === "Micros" ? cappedScore(p.max, p.ratio)
+      : standardScore(p.max, p.ratio);
   }
   const total = Math.round(parts.reduce((s, p) => s + p.score, 0));
   return { total, parts, rating: ratingFor(total) };
