@@ -295,6 +295,7 @@ function Home() {
                             <span className="text-[10px] font-semibold text-leaf bg-leaf-soft rounded-full px-2 py-0.5 shrink-0">{f.tag ?? "Healthy"}</span>
                           </div>
                           <p className="text-[11px] text-muted-foreground">Serving: {f.serving}</p>
+                          <p className="text-[11px] text-leaf mt-0.5">{aiReasons[id] ?? p.reason}</p>
                         </div>
                       </div>
                       <div className="mt-3 grid grid-cols-4 gap-2 text-center">
@@ -320,13 +321,13 @@ function Home() {
           </Dialog>
         </div>
         <div className="flex gap-3 overflow-x-auto -mx-1 px-1 pb-1">
-          {recommendedIds.map((id: string) => {
-            const f = FOODS.find((x) => x.id === id)!;
+          {picks.map((p) => {
+            const f = FOODS.find((x) => x.id === p.id)!;
             return (
-              <button key={id} onClick={() => setPreviewId(id)} className="shrink-0 w-28 text-left active:scale-95 transition">
+              <button key={p.id} onClick={() => setPreviewId(p.id)} className="shrink-0 w-28 text-left active:scale-95 transition">
                 <div className="h-24 w-28 rounded-xl bg-card border-2 border-leaf/20 flex items-center justify-center text-4xl shadow-sm">{f.emoji}</div>
                 <div className="mt-1.5 text-sm font-semibold leading-tight">{f.name}</div>
-                <div className="text-[11px] text-leaf">{f.tag ?? "Healthy pick"}</div>
+                <div className="text-[11px] text-leaf leading-snug">{aiReasons[p.id] ?? p.reason}</div>
               </button>
             );
           })}
@@ -374,7 +375,7 @@ function Home() {
         </DialogContent>
       </Dialog>
 
-      {!app.isCheatToday && recommendedIds.length === 0 && app.todayLogs.length > 0 && (
+      {!app.isCheatToday && picks.length === 0 && app.todayLogs.length > 0 && (
         <section className="rounded-2xl border border-leaf/30 bg-leaf-soft/30 p-4 flex items-center gap-3">
           <div className="h-10 w-10 rounded-xl bg-leaf/20 flex items-center justify-center"><Check className="h-5 w-5 text-leaf" /></div>
           <div className="flex-1 min-w-0">
