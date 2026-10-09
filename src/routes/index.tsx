@@ -38,6 +38,11 @@ function Home() {
 
   // Hybrid recommendations: instant local picks + AI-worded reasons (non-blocking).
   const targets = { protein: app.proteinTarget, carbs: app.carbsTarget, fat: app.fatTarget, calories: app.calorieTarget };
+  const [hour, setHour] = useState(() => new Date().getHours());
+  useEffect(() => {
+    const timer = setInterval(() => setHour(new Date().getHours()), 60_000); // picks follow the time of day
+    return () => clearInterval(timer);
+  }, []);
   const picks = useMemo(
     () =>
       app.user
@@ -47,48 +52,53 @@ function Home() {
             totals: app.totals,
             targets,
             loggedFoodIds: app.todayLogs.map((l) => l.food.id),
-            hour: new Date().getHours(),
+            hour,
           })
         : [],
-    [app.user, app.diet, app.totals, app.todayLogs, app.proteinTarget, app.carbsTarget, app.fatTarget, app.calorieTarget],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [app.user, app.diet, app.totals, app.todayLogs, app.proteinTarget, app.carbsTarget, app.fatTarget, app.calorieTarget, hour],
   );
+  const pickIds = picks.map((p) => p.id).join(",");
+  const gaps = {
+    protein: Math.max(0, targets.protein - app.totals.protein),
+    carbs: Math.max(0, targets.carbs - app.totals.carbs),
+    fat: Math.max(0, targets.fat - app.totals.fat),
+    calories: Math.max(0, targets.calories - app.totals.calories),
+  };
+  // The reasons mention how much is still missing, so the cache must change when those numbers change.
+  const gapKey = [Math.round(gaps.protein / 10), Math.round(gaps.carbs / 20), Math.round(gaps.fat / 10), Math.round(gaps.calories / 100)].join("_");
   const [aiReasons, setAiReasons] = useState<Record<string, string>>({});
   useEffect(() => {
-    if (picks.length === 0) { setAiReasons({}); return; }
-    const cacheKey = `nn_rec_${picks.map((p) => p.id).join(",")}_${app.language}`;
+    setAiReasons({}); // never show a reason that was written for a different situation
+    if (picks.length === 0 || app.isCheatToday || !app.user) return;
+    const cacheKey = `nn_rec_${pickIds}_${app.language}_${gapKey}`;
     try {
       const cached = sessionStorage.getItem(cacheKey);
       if (cached) { setAiReasons(JSON.parse(cached)); return; }
     } catch { /* ignore */ }
-    const t = setTimeout(() => {
-      const hr = new Date().getHours();
-      const moment = hr < 11 ? "breakfast" : hr < 15 ? "lunch" : hr < 19 ? "evening snack" : "dinner";
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      const moment = hour < 11 ? "breakfast" : hour < 15 ? "lunch" : hour < 19 ? "evening snack" : "dinner";
       getRecommendationReasons({
         data: {
           ids: picks.map((p) => p.id),
           diet: app.diet,
           goal: app.user?.goal ?? "Maintain Weight",
           moment,
-          gaps: {
-            protein: Math.max(0, targets.protein - app.totals.protein),
-            carbs: Math.max(0, targets.carbs - app.totals.carbs),
-            fat: Math.max(0, targets.fat - app.totals.fat),
-            calories: Math.max(0, targets.calories - app.totals.calories),
-          },
+          gaps,
           language: app.language === "Hindi" ? "hi" : "en",
         },
       })
         .then((res) => {
-          if (res.ok) {
-            setAiReasons(res.reasons);
-            try { sessionStorage.setItem(cacheKey, JSON.stringify(res.reasons)); } catch { /* ignore */ }
-          }
+          if (cancelled || !res.ok) return;
+          setAiReasons(res.reasons);
+          try { sessionStorage.setItem(cacheKey, JSON.stringify(res.reasons)); } catch { /* ignore */ }
         })
         .catch(() => { /* keep built-in reasons */ });
     }, 1200);
-    return () => clearTimeout(t);
+    return () => { cancelled = true; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [picks.map((p) => p.id).join(","), app.language]);
+  }, [pickIds, app.language, app.isCheatToday, gapKey]);
 
   if (!app.user) {
     if (authLoading || restoring) return <div className="min-h-screen bg-muted/40" />;
@@ -135,8 +145,9 @@ function Home() {
     app.totals.protein < app.proteinTarget * 0.8 && {
       level: "Low", name: "Protein", desc: `${Math.max(0, Math.round(app.proteinTarget - app.totals.protein))}g less than needed`, color: "bg-red-100 text-red-600",
     },
-    { level: "Low", name: "Iron", desc: "35% below target", color: "bg-amber-100 text-amber-700" },
-    { level: "Low", name: "Vitamin D", desc: "40% below target", color: "bg-amber-100 text-amber-700" },
+    app.totals.calories < app.calorieTarget * 0.6 && {
+      level: "Low", name: "Calories", desc: `${Math.max(0, Math.round(app.calorieTarget - app.totals.calories))} kcal to go`, color: "bg-amber-100 text-amber-700",
+    },
   ].filter(Boolean) as { level: string; name: string; desc: string; color: string }[];
 
   // ---- Daily Nutrition Score (weighted: cal/protein/carbs/fat/fiber/water/micros) ----
@@ -240,7 +251,7 @@ function Home() {
         </div>
 
         {/* Deficiencies — hidden on cheat day */}
-        {!app.isCheatToday && (
+        {!app.isCheatToday && deficiencies.length > 0 && (
         <div className="mt-5 border-t pt-4">
           <h3 className="text-xs font-bold tracking-wider text-red-500 mb-3">DEFICIENCIES TODAY</h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -256,7 +267,7 @@ function Home() {
           </div>
           <p className="mt-3 text-xs text-muted-foreground flex items-start gap-1.5">
             <Lightbulb className="h-3.5 w-3.5 text-amber-500 mt-0.5 shrink-0" />
-            Tip: Include more protein rich foods and get some sunlight for Vitamin D.
+            Tip: Include more protein-rich foods to close today's gap.
           </p>
         </div>
         )}
