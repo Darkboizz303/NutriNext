@@ -15,6 +15,14 @@ export const RELEASE_TITLE: Bilingual = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    icon: "🥗",
+    title: { en: "Smarter food picks", hi: "स्मार्ट फ़ूड सुझाव" },
+    body: {
+      en: "Recommended foods now match your goal, the time of day and what you already ate, each with a short reason why.",
+      hi: "सुझाए गए खाने अब आपके लक्ष्य, दिन के समय और आपने जो खाया है उससे मेल खाते हैं, हर एक के साथ छोटा-सा कारण।",
+    },
+  },
+  {
     icon: "☁️",
     title: { en: "Your data on every device", hi: "हर डिवाइस पर आपका डेटा" },
     body: {
