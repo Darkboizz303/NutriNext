@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,6 @@ import { lookupCustomMeal } from "@/lib/custom-food.functions";
 import { toast } from "sonner";
 import { Loader2, Sparkles, Utensils, Plus, Minus, Search } from "lucide-react";
 import { t, foodName, foodMatches } from "@/lib/i18n";
-import { useMemo } from "react";
 import { foodsForDiet } from "@/data/foods";
 import { MEAL_TYPICAL } from "@/data/meal-picks";
 
