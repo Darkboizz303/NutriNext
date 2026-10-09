@@ -263,7 +263,7 @@ function Home() {
       </section>
 
       {/* Recommended — hidden on cheat day or when the user has no deficiencies */}
-      {!app.isCheatToday && recommendedIds.length > 0 && (
+      {!app.isCheatToday && picks.length > 0 && (
       <section className="relative rounded-2xl bg-gradient-to-br from-leaf-soft to-leaf-soft/40 p-4 ring-2 ring-leaf/40 shadow-lg shadow-leaf/10">
         <span className="absolute -top-2 left-4 inline-flex items-center gap-1 rounded-full bg-leaf text-primary-foreground text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 shadow">
           <Sparkles className="h-3 w-3" /> For You
@@ -282,7 +282,8 @@ function Home() {
                 <DialogDescription>Picks chosen to close today's nutrient gaps — nothing extra.</DialogDescription>
               </DialogHeader>
               <div className="space-y-3 mt-2">
-                {recommendedIds.map((id: string) => {
+                {picks.map((p) => {
+                  const id = p.id;
                   const f = FOODS.find((x) => x.id === id)!;
                   return (
                     <div key={id} className="rounded-2xl border bg-card p-3">
