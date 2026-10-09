@@ -782,7 +782,7 @@ const RecipeSchema = z.object({
   prep: z.string().optional(),
   time: z.string().optional(),
   difficulty: z.string().optional(),
-  calories: z.number().optional(),
+  calories: z.coerce.number().optional(),
   note: z.string().optional(),
   parts: z.array(
     z.object({
@@ -881,7 +881,9 @@ async function findImage(query: string): Promise<string | null> {
     const words = key.split(/[^a-z]+/).filter((w) => w.length > 2 && !["with", "and", "the", "recipe"].includes(w));
     const relevant = (title = "") => {
       const tl = title.toLowerCase();
-      return words.length > 0 && words.some((w) => tl.includes(w.replace(/s$/, "")));
+      if (!words.length) return false;
+      const hits = words.filter((w) => new RegExp(`\\b${w.replace(/s$/, "")}s?\\b`).test(tl)).length;
+      return hits >= Math.ceil(words.length / 2);
     };
     const src = pages.find((p) => p.thumbnail?.source && relevant(p.title))?.thumbnail?.source ?? null;
     imageCache.set(key, src);
