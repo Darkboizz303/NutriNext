@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { OnboardingForm } from "@/components/nw/OnboardingForm";
 import { SignInGate } from "@/components/nw/SignInGate";
 import { useSession } from "@/hooks/use-session";
@@ -7,7 +7,9 @@ import { useCloudProfile } from "@/hooks/use-cloud-profile";
 
 import { useApp } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
-import { FOODS, getRecommendations } from "@/data/foods";
+import { FOODS } from "@/data/foods";
+import { getRecommendationPicks } from "@/data/recommend";
+import { getRecommendationReasons } from "@/lib/recommend.functions";
 import { Flame, Beef, Wheat, Droplet, Lightbulb, ChevronRight, Check, Leaf, Sparkles, Trophy, PartyPopper, AlertTriangle } from "lucide-react";
 import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
