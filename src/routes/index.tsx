@@ -348,6 +348,7 @@ function Home() {
                     <span className="text-2xl">{f.emoji}</span> {f.name}
                   </DialogTitle>
                   <DialogDescription>Serving: {f.serving} · {f.tag ?? "Healthy pick"}</DialogDescription>
+                  {(() => { const p = picks.find((x) => x.id === previewId); return p ? <p className="text-[11px] text-leaf">{aiReasons[p.id] ?? p.reason}</p> : null; })()}
                 </DialogHeader>
                 <div className="grid grid-cols-4 gap-2 text-center mt-1">
                   {[
