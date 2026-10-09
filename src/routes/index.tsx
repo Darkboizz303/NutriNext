@@ -386,7 +386,7 @@ function Home() {
         <div className="grid grid-cols-7 gap-1">
           {scoreBreakdown.parts.map((p) => {
             const pct = Math.round((p.score / p.max) * 100);
-            const unit = p.key === "Calories" ? "" : p.key === "Water" ? "g" : p.key === "Micros" ? "" : "g";
+            const unit = p.key === "Calories" ? "" : p.key === "Water" ? " gl" : p.key === "Micros" ? "" : "g";
             const shownConsumed = Math.round(p.consumed);
             const shownReq = Math.round(p.required);
             return (
