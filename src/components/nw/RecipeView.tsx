@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BookOpen, ChefHat, Clock, Flame, PlayCircle, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -8,6 +8,7 @@ type OkRecipe = Extract<RecipeResult, { ok: true }>;
 
 function Img({ src, alt, className }: { src: string | null; alt: string; className?: string }) {
   const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [src]);
   if (!src || broken) {
     return (
       <div className={cn("flex items-center justify-center bg-leaf-soft text-4xl", className)} aria-hidden>
