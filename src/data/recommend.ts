@@ -7,10 +7,10 @@ type Macros = { calories: number; protein: number; carbs: number; fat: number };
 export type RecommendationPick = { id: string; reason: string; score: number };
 
 const KINDS: [string, RegExp][] = [
-  ["moong", /moong/i], ["dal", /dal|lentil|rajma|chana|chole|sambar/i], ["curd", /curd|yogurt|dahi|raita|lassi|buttermilk|chaas/i],
+  ["moong", /moong/i], ["dal", /\bdal\b|lentil|rajma|chana|chole|sambar/i], ["curd", /curd|yogurt|dahi|raita|lassi|buttermilk|chaas/i],
   ["paneer", /paneer/i], ["chicken", /chicken/i], ["fish", /fish|salmon|tuna|prawn/i], ["egg", /egg|omelette/i],
-  ["roti", /roti|chapati|phulka/i], ["rice", /rice|pulao|khichdi/i], ["milk", /milk/i], ["oats", /oats/i],
-  ["fruit", /apple|banana|guava|orange|papaya|kiwi|pomegranate|mosambi|fruit/i], ["nuts", /almond|walnut|peanut|nut/i],
+  ["roti", /roti|chapati|phulka/i], ["rice", /rice|pulao|khichdi/i], ["tea", /chai|\btea\b|coffee/i], ["milk", /\bmilk\b/i], ["oats", /oats|dalia|porridge/i],
+  ["fruit", /apple|banana|guava|orange|papaya|kiwi|pomegranate|mosambi|fruit/i], ["nuts", /almond|walnut|cashew|\bnuts?\b/i],
   ["sprouts", /sprout/i], ["soya", /soya|tofu/i],
 ];
 const MICRO_RICH = /palak|methi|moong|guava|orange|mosambi|curd|yogurt|milk|paneer|egg|salmon|tuna|spinach|beetroot|drumstick|pomegranate|kiwi|sprout/i;
@@ -68,8 +68,12 @@ export function getRecommendationPicks(args: {
   };
   const keys = ["protein", "carbs", "fat", "calories"] as const;
 
-  const scored = all
-    .filter((f) => isHealthyPick(f) && !logged.has(f.id))
+  // Don't recommend foods that would blow far past the calories still left (fallback if that leaves too few).
+  const candidates = all.filter((f) => isHealthyPick(f) && !logged.has(f.id));
+  const withinCalories = candidates.filter((f) => f.calories <= Math.max(left.calories, 0) + 150);
+  const pool = withinCalories.length >= 3 ? withinCalories : candidates;
+
+  const scored = pool
     .map((f) => {
       let s = 0;
       for (const k of keys) {
@@ -89,10 +93,11 @@ export function getRecommendationPicks(args: {
       if (moment === "evening") { if (SNACK.test(f.name)) s += 1.5; if (f.calories > 250) s -= 1.5; }
       if (moment === "dinner" && f.calories > 400) s -= 1.5;
 
+      if (/sweet|sugar|jalebi|gulab|halwa|kheer|ladoo|laddu/i.test(f.name)) s -= 3; // keep picks healthy
       if (!microEaten && MICRO_RICH.test(f.name)) s += 1;
       const kind = kindOf(f);
       if (eatenKinds.has(kind)) s -= 2.5;
-      s += jitter(f.id, seed) * 0.8;
+      s += jitter(f.id, seed) * 2.5; // rotates the top picks from day to day
       return { f, kind, score: s };
     })
     .sort((a, b) => b.score - a.score);
@@ -101,6 +106,7 @@ export function getRecommendationPicks(args: {
   const usedKinds = new Set<string>();
   for (const c of scored) {
     if (picks.length >= 5) break;
+    if (c.score < 1) break; // nothing useful left to suggest
     if (usedKinds.has(c.kind)) continue;
     usedKinds.add(c.kind);
     picks.push({ id: c.f.id, reason: reasonFor(c.f, left, short), score: Math.round(c.score * 10) / 10 });
