@@ -36,6 +36,60 @@ function Home() {
     try { return localStorage.getItem("nn_guest") === "1"; } catch { return false; }
   });
 
+  // Hybrid recommendations: instant local picks + AI-worded reasons (non-blocking).
+  const targets = { protein: app.proteinTarget, carbs: app.carbsTarget, fat: app.fatTarget, calories: app.calorieTarget };
+  const picks = useMemo(
+    () =>
+      app.user
+        ? getRecommendationPicks({
+            diet: app.diet,
+            goal: app.user.goal,
+            totals: app.totals,
+            targets,
+            loggedFoodIds: app.todayLogs.map((l) => l.food.id),
+            hour: new Date().getHours(),
+          })
+        : [],
+    [app.user, app.diet, app.totals, app.todayLogs, app.proteinTarget, app.carbsTarget, app.fatTarget, app.calorieTarget],
+  );
+  const [aiReasons, setAiReasons] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (picks.length === 0) { setAiReasons({}); return; }
+    const cacheKey = `nn_rec_${picks.map((p) => p.id).join(",")}_${app.language}`;
+    try {
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) { setAiReasons(JSON.parse(cached)); return; }
+    } catch { /* ignore */ }
+    const t = setTimeout(() => {
+      const hr = new Date().getHours();
+      const moment = hr < 11 ? "breakfast" : hr < 15 ? "lunch" : hr < 19 ? "evening snack" : "dinner";
+      getRecommendationReasons({
+        data: {
+          ids: picks.map((p) => p.id),
+          diet: app.diet,
+          goal: app.user?.goal ?? "Maintain Weight",
+          moment,
+          gaps: {
+            protein: Math.max(0, targets.protein - app.totals.protein),
+            carbs: Math.max(0, targets.carbs - app.totals.carbs),
+            fat: Math.max(0, targets.fat - app.totals.fat),
+            calories: Math.max(0, targets.calories - app.totals.calories),
+          },
+          language: app.language === "Hindi" ? "hi" : "en",
+        },
+      })
+        .then((res) => {
+          if (res.ok) {
+            setAiReasons(res.reasons);
+            try { sessionStorage.setItem(cacheKey, JSON.stringify(res.reasons)); } catch { /* ignore */ }
+          }
+        })
+        .catch(() => { /* keep built-in reasons */ });
+    }, 1200);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [picks.map((p) => p.id).join(","), app.language]);
+
   if (!app.user) {
     if (authLoading || restoring) return <div className="min-h-screen bg-muted/40" />;
     if (!authUser && !guest) {
@@ -62,11 +116,6 @@ function Home() {
     setTimeout(() => setTrophy(false), 2400);
   };
 
-  const recommendedIds = getRecommendations(
-    app.diet,
-    app.totals,
-    { protein: app.proteinTarget, carbs: app.carbsTarget, fat: app.fatTarget, calories: app.calorieTarget },
-  );
 
 
 
