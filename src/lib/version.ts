@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.31.0";
+export const APP_VERSION = "1.32.0";
 
 type Bilingual = { en: string; hi: string };
 
@@ -18,8 +18,8 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     icon: "🥗",
     title: { en: "Smarter food picks", hi: "स्मार्ट फ़ूड सुझाव" },
     body: {
-      en: "Recommended foods now match your goal, the time of day and what you already ate, each with a short reason why.",
-      hi: "सुझाए गए खाने अब आपके लक्ष्य, दिन के समय और आपने जो खाया है उससे मेल खाते हैं, हर एक के साथ छोटा-सा कारण।",
+      en: "Recommended foods are now computed by AI perfectly matching your goals and needs, the time of day and what you already ate, each with a short reason why.",
+      hi: "अब AI आपके लक्ष्यों और ज़रूरतों, दिन के समय और आपके द्वारा पहले खाए गए भोजन के आधार पर सबसे उपयुक्त खाद्य पदार्थों की सिफारिश करता है। हर सुझाव के साथ एक छोटा-सा कारण भी दिया जाता है।",
     },
   },
   {
