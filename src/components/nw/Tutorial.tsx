@@ -24,9 +24,9 @@ import { playNotify, playSuccess } from "@/lib/sounds";
 
 const KEY = "nutrinext:tutorial"; // "done" = already shown, never start automatically again
 
-let running = false;
+const runningRef = { current: false };
 /** True while the tutorial is on screen (the What's New popup waits for it). */
-export const isTutorialRunning = () => running;
+export const isTutorialRunning = () => runningRef.current;
 
 const store = {
   get(): string | null {
@@ -59,7 +59,7 @@ const STEPS: Step[] = [
     actionTarget: "onboarding-submit",
     text: {
       en: "Welcome to NutriNext! 👋 Let's start with you. Fill in your name, age, height, weight and goal, then tap “Get Started”.",
-      hi: "NutriNext में आपका स्वागत है! 👋 सबसे पहले अपनी जानकारी भरें — नाम, उम्र, कद, वज़न और लक्ष्य — फिर “Get Started” दबाएँ।",
+      hi: "NutriNext में आपका स्वागत है! 👋 सबसे पहले अपनी जानकारी भरें — नाम, उम्र, कद, वज़न [...]",
     },
     hint: { en: "Fill in your details, then tap “Get Started”", hi: "जानकारी भरें, फिर “Get Started” दबाएँ" },
     done: (c) => c.user,
@@ -84,7 +84,7 @@ const STEPS: Step[] = [
       en: "Tap “Add a Meal”, search for something you ate (try “Dal”) and tap the + to add it.",
       hi: "“Add a Meal” पर टैप करें, जो खाया है उसे खोजें (जैसे “Dal”) और + दबाकर जोड़ें।",
     },
-    hint: { en: "Tap “Add a Meal”, then + on a food you ate today", hi: "“Add a Meal” फिर आज आपने जो खाना खाया है, उस पर + लगाएँ" },
+    hint: { en: "Tap “Add a Meal”, then + on a food you ate today", hi: "“Add a Meal” फिर आज आपने जो खाना खाया है, उस पर + लगाएँ[...]" },
     done: (c) => c.logs > c.baseline,
   },
   {
@@ -105,7 +105,7 @@ const STEPS: Step[] = [
     target: "home-overview",
     text: {
       en: "This is your Daily Overview: calories, protein, carbs, fat and water. Scroll down to see your Daily Nutrition Score too.",
-      hi: "यह है आपका Daily Overview — कैलोरी, प्रोटीन, कार्ब्स, फैट और पानी। नीचे स्क्रॉल करके Daily Nutrition Score भी देखें।",
+      hi: "यह है आपका Daily Overview — कैलोरी, प्रोटीन, कार्ब्स, फैट और पानी। नीचे स्क्रॉल क[...]",
     },
   },
   {
@@ -126,7 +126,7 @@ const STEPS: Step[] = [
     target: "insights-chart",
     text: {
       en: "Here are your calories for the last 7 days and today's macro split. Check in daily to build your streak! 🔥",
-      hi: "यहाँ पिछले 7 दिनों की कैलोरी और आज का मैक्रो ब्रेकडाउन है। रोज़ चेक करें और अपनी स्ट्रीक बनाएँ! 🔥",
+      hi: "यहाँ पिछले 7 दिनों की कैलोरी और आज का मैक्रो ब्रेकडाउन है। रोज़ चेक करे�[...]",
     },
   },
   {
@@ -147,7 +147,7 @@ const STEPS: Step[] = [
     target: "settings-replay",
     text: {
       en: "Change your diet, calorie goal, theme and language here, and replay this tutorial any time from this button. You're all set, enjoy! 🎉",
-      hi: "यहाँ आप डाइट, कैलोरी लक्ष्य, थीम और भाषा बदल सकते हैं — और इसी बटन से यह ट्यूटोरियल कभी भी दोबारा देख सकते हैं। अब आप तैयार हैं! 🎉",
+      hi: "यहाँ आप डाइट, कैलोरी लक्ष्य, थीम और भाषा बदल सकते हैं — और इसी बटन से यह ट[...]",
     },
   },
 ];
@@ -217,7 +217,7 @@ function useTargetRect(name: string | undefined, enabled: boolean) {
 
 function Pill({ text, onSkip, hi }: { text: string; onSkip: () => void; hi: boolean }) {
   return (
-    <div className="pointer-events-auto fixed left-1/2 top-3 z-[1001] flex w-[calc(100%-24px)] max-w-[456px] -translate-x-1/2 items-center gap-2 rounded-full border border-leaf/40 bg-card/95 px-3 py-2 text-xs shadow-lg backdrop-blur">
+    <div className="pointer-events-auto fixed left-1/2 top-3 z-[1001] flex w-[calc(100%-24px)] max-w-[456px] -translate-x-1/2 items-center gap-2 rounded-full border border-leaf/40 bg-card/95 px-3 py-2">
       <Sparkles className="h-3.5 w-3.5 shrink-0 text-leaf" />
       <span className="flex-1 leading-tight">{text}</span>
       <button onClick={onSkip} className="shrink-0 rounded-full p-1 text-muted-foreground hover:text-foreground" aria-label={hi ? "ट्यूटोरियल छोड़ें" : "Skip tutorial"}>
@@ -267,7 +267,7 @@ function TutorialLayer(props: {
   }, [onRoute, step.kind, phase, typing.done, setPhase]);
 
   if (!onRoute) {
-    return <Pill hi={hi} onSkip={onSkip} text={hi ? "ट्यूटोरियल रुका है — जारी रखने के लिए वापस जाएँ" : "Tutorial paused — go back to continue"} />;
+    return <Pill hi={hi} onSkip={onSkip} text={hi ? "ट्यूटोरियल रुका है — जारी रखने के लिए वापस जाएँ" : "Tutorial paused — return to the step to continue"} />;
   }
 
   const pad = 8;
@@ -301,7 +301,7 @@ function TutorialLayer(props: {
       )}
 
       {phase === "intro" ? (
-        <div className="pointer-events-auto fixed left-1/2 top-3 z-[1001] w-[calc(100%-24px)] max-w-[456px] -translate-x-1/2 rounded-2xl border-2 border-leaf bg-card p-4 shadow-[0_0_0_4px_rgba(46,134,56,0.25),0_12px_40px_rgba(0,0,0,0.35)]">
+        <div className="pointer-events-auto fixed left-1/2 top-3 z-[1001] w-[calc(100%-24px)] max-w-[456px] -translate-x-1/2 rounded-2xl border-2 border-leaf bg-card p-4 shadow-[0_0_0_4px_rgba(46,134,82,0.06)]">
           <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-leaf">
             <Sparkles className="h-3.5 w-3.5" />
             {hi ? "ट्यूटोरियल" : "TUTORIAL"} · {index + 1}/{total}
@@ -348,17 +348,22 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<"intro" | "play">("intro");
   const baseline = useRef(0);
 
+  const idxRef = useRef<number | null>(null);
+  useEffect(() => { idxRef.current = idx; runningRef.current = idx !== null; }, [idx]);
+
   const finish = useCallback((celebrate: boolean) => {
     store.set("done");
-    running = false;
     setIdx(null);
+    runningRef.current = false;
     if (celebrate) playSuccess();
   }, []);
 
   const go = useCallback(
     (n: number) => {
+      // prevent starting a new run while one is active
+      if (idxRef.current !== null) return;
       if (n >= STEPS.length) { finish(true); return; }
-      running = true;
+      runningRef.current = true;
       baseline.current = appRef.current.logs.length;
       setPhase("intro");
       setIdx(n);
@@ -380,17 +385,18 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
     if (store.get()) return; // already shown (or skipped) on this device
     if (app.user) { store.set("done"); return; }
     let seenSince = 0;
-    const t = setInterval(() => {
+    let intervalId: number | undefined;
+    intervalId = window.setInterval(() => {
       const present = !!document.querySelector('[data-tour="onboarding-form"]');
       if (!present || appRef.current.user) { seenSince = 0; return; }
       seenSince = seenSince || Date.now();
       if (Date.now() - seenSince > 900) {
-        clearInterval(t);
+        if (intervalId) window.clearInterval(intervalId);
         store.set("done");
         go(0);
       }
     }, 300);
-    return () => clearInterval(t);
+    return () => { if (intervalId) window.clearInterval(intervalId); };
   }, [idx, app.user, restoring, go]);
 
   const step = idx !== null ? STEPS[idx] : null;
@@ -402,14 +408,14 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
     const ok = step.done({ path, user: !!app.user, logs: app.logs.length, baseline: baseline.current });
     if (!ok) return;
     const delay = step.id === "add-meal" ? 800 : 350;
-    const t = setTimeout(() => {
+    const id = window.setTimeout(() => {
       if (step.id === "add-meal") {
         // close the food window so the bottom bar is reachable again
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
       }
       go(idx + 1);
     }, delay);
-    return () => clearTimeout(t);
+    return () => window.clearTimeout(id);
   }, [idx, step, path, app.user, app.logs.length, go]);
 
   const api = useMemo(() => ({ startTutorial }), [startTutorial]);
