@@ -214,7 +214,7 @@ function Home() {
       </section>
 
       {/* Daily overview */}
-      <section className="rounded-2xl border bg-card p-4">
+      <section data-tour="home-overview" className="rounded-2xl border bg-card p-4">
 
         <h2 className="text-xs font-bold tracking-wider text-leaf mb-3">DAILY OVERVIEW</h2>
         <div className="grid grid-cols-4 gap-3">
