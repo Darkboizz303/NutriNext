@@ -2,11 +2,12 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useApp, type Diet } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { Switch } from "@/components/ui/switch";
-import { Leaf, Drumstick, Sprout, Egg, Target, Ruler, Sun, Bell, User, Info, LogOut, ChevronRight, Check, Camera, Image as ImageIcon, Pencil, X, Languages } from "lucide-react";
+import { Leaf, Drumstick, Sprout, Egg, Target, Ruler, Sun, Bell, User, Info, LogOut, ChevronRight, Check, Camera, Image as ImageIcon, Pencil, X, Languages, Lightbulb } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { clearCloudMarkers, localResetState } from "@/hooks/use-cloud-profile";
+import { useTutorial } from "@/components/nw/Tutorial";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({ meta: [{ title: "Settings — NutriNext" }] }),
@@ -58,6 +59,7 @@ function readImage(file: File, maxSide = 720): Promise<string> {
 
 function SettingsPage() {
   const app = useApp();
+  const { startTutorial } = useTutorial();
   const nav = useNavigate();
   const avatarInput = useRef<HTMLInputElement>(null);
   const bgInput = useRef<HTMLInputElement>(null);
@@ -223,6 +225,7 @@ function SettingsPage() {
         <Row icon={Bell} title="Notifications" sub="Manage reminders and alerts" right={<Switch checked={app.notifications} onCheckedChange={app.toggleNotifications} />} />
         <Row icon={Languages} title="Language" sub="Choose app language" value={app.language === "Hindi" ? "हिन्दी" : "English"} onClick={() => app.setLanguage(app.language === "Hindi" ? "English" : "Hindi")} />
         <Row icon={User} title="Profile" sub="Manage your personal details" onClick={() => nav({ to: "/onboarding" })} />
+        <Row icon={Lightbulb} tour="settings-replay" title="App Tutorial" sub="Replay the guided tour" onClick={startTutorial} />
         <Row icon={Info} title="About NutriNext" sub="App version and info" onClick={() => nav({ to: "/about" })} />
       </section>
 
@@ -242,9 +245,9 @@ function SettingsPage() {
   );
 }
 
-function Row({ icon: Icon, title, sub, value, right, onClick }: any) {
+function Row({ icon: Icon, title, sub, value, right, onClick, tour }: any) {
   return (
-    <button onClick={onClick} className="w-full flex items-center gap-3 p-3 text-left hover:bg-muted/40">
+    <button data-tour={tour} onClick={onClick} className="w-full flex items-center gap-3 p-3 text-left hover:bg-muted/40">
       <div className="h-9 w-9 rounded-xl bg-leaf-soft flex items-center justify-center"><Icon className="h-4 w-4 text-leaf" /></div>
       <div className="flex-1 min-w-0">
         <div className="text-sm font-semibold text-leaf">{title}</div>
