@@ -25,6 +25,7 @@ export type LoggedFood = {
   date: string; // yyyy-mm-dd
   time: string; // HH:mm
   loggedAt: number;
+  quantity?: number; // number of servings (default 1)
 };
 
 type State = {
@@ -68,7 +69,12 @@ function load(): State {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return defaultState;
-    return { ...defaultState, ...JSON.parse(raw) };
+    // Normalize logs: ensure quantity defaults to 1 for any legacy entries.
+    const parsed = { ...defaultState, ...JSON.parse(raw) } as State;
+    if (parsed.logs && Array.isArray(parsed.logs)) {
+      parsed.logs = parsed.logs.map((l: any) => ({ ...l, quantity: typeof l.quantity === "number" && l.quantity > 0 ? l.quantity : 1 }));
+    }
+    return parsed;
   } catch {
     return defaultState;
   }
@@ -77,8 +83,9 @@ function load(): State {
 type Ctx = State & {
   saveUser: (u: UserProfile) => void;
   resetUser: () => void;
-  addLog: (foodId: string, meal: MealType) => void;
+  addLog: (foodId: string, meal: MealType, quantity?: number) => void;
   removeLog: (id: string) => void;
+  updateLogQuantity: (id: string, quantity: number) => void;
   addWater: () => void;
   setDiet: (d: Diet) => void;
   setCalorieGoal: (n: number | null) => void;
@@ -165,7 +172,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     return Math.max(floor, Math.round(target));
   }, [s.user, s.calorieGoalOverride]);
 
-
   // Personalized macros based on body weight + goal (not fixed % splits).
   // Ranges follow ACSM / ISSN / Academy of Nutrition & Dietetics guidance.
   const { proteinTarget, fatTarget, carbsTarget, waterTarget } = useMemo(() => {
@@ -213,17 +219,17 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const todayLogs = useMemo(() => {
     return s.logs
       .filter((l) => l.date === t)
-      .map((l) => ({ ...l, food: allFoods.find((f) => f.id === l.foodId)! }))
+      .map((l) => ({ ...l, quantity: l.quantity ?? 1, food: allFoods.find((f) => f.id === l.foodId)! }))
       .filter((l) => l.food);
   }, [s.logs, t, allFoods]);
 
   const totals = useMemo(() => {
     return todayLogs.reduce(
       (acc, l) => ({
-        calories: acc.calories + l.food.calories,
-        protein: acc.protein + l.food.protein,
-        carbs: acc.carbs + l.food.carbs,
-        fat: acc.fat + l.food.fat,
+        calories: acc.calories + l.food.calories * (l.quantity ?? 1),
+        protein: acc.protein + l.food.protein * (l.quantity ?? 1),
+        carbs: acc.carbs + l.food.carbs * (l.quantity ?? 1),
+        fat: acc.fat + l.food.fat * (l.quantity ?? 1),
       }),
       { calories: 0, protein: 0, carbs: 0, fat: 0 },
     );
@@ -234,12 +240,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     const map = new Map<string, { calories: number; protein: number; carbs: number; fat: number }>();
     for (const l of s.logs) {
       const food = allFoods.find((f) => f.id === l.foodId);
+      const qty = l.quantity ?? 1;
       if (!food) continue;
       const cur = map.get(l.date) ?? { calories: 0, protein: 0, carbs: 0, fat: 0 };
-      cur.calories += food.calories;
-      cur.protein += food.protein;
-      cur.carbs += food.carbs;
-      cur.fat += food.fat;
+      cur.calories += food.calories * qty;
+      cur.protein += food.protein * qty;
+      cur.carbs += food.carbs * qty;
+      cur.fat += food.fat * qty;
       map.set(l.date, cur);
     }
     return map;
@@ -305,7 +312,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     ...s,
     saveUser: (user) => update({ user }),
     resetUser: () => update({ user: null, logs: [], water: 0, cheatDates: [] }),
-    addLog: (foodId, meal) => {
+    addLog: (foodId, meal, quantity = 1) => {
       playPop();
       const now = new Date();
       const log: LoggedFood = {
@@ -315,12 +322,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         date: t,
         time: now.toTimeString().slice(0, 5),
         loggedAt: now.getTime(),
+        quantity: Math.max(1, Math.round(quantity || 1)),
       };
       update((p) => ({ ...p, logs: [...p.logs, log] }));
     },
     removeLog: (id) => {
       playRemove();
       update((p) => ({ ...p, logs: p.logs.filter((l) => l.id !== id) }));
+    },
+    updateLogQuantity: (id, quantity) => {
+      update((p) => ({ ...p, logs: p.logs.map((l) => (l.id === id ? { ...l, quantity: Math.max(1, Math.round(quantity)) } : l)) }));
     },
     addWater: () => {
       playWater();

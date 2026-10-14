@@ -64,8 +64,7 @@ function Meals() {
             <button
               key={f}
               onClick={() => setMealFilter(f)}
-              className={`shrink-0 px-3 py-1 rounded-full text-[11px] border transition-colors ${mealFilter === f ? "bg-leaf text-primary-foreground border-leaf" : "bg-card text-muted-foreground hover:bg-leaf-soft"}`}
-            >
+              className={`shrink-0 px-3 py-1 rounded-full text-[11px] border transition-colors ${mealFilter === f ? "bg-leaf text-primary-foreground border-leaf" : "bg-card text-muted-foreground hover:bg-leaf-soft"}`}>
               {f}
             </button>
           ))}
@@ -150,63 +149,91 @@ function Stat({ icon: Icon, label, value, color, bar }: { icon: any; label: stri
 }
 
 function MealGroup({ title, items }: { title: string; items: any[] }) {
-  const { removeLog, addLog, language } = useApp();
+  const { removeLog, addLog, language, updateLogQuantity } = useApp();
   return (
     <div className="space-y-2 mb-3">
       <div className="text-xs font-semibold text-leaf">{title}</div>
-      {items.map((l) => (
-        <div key={l.id} className="rounded-2xl border bg-card p-3 flex gap-3">
-          <div className="h-16 w-16 rounded-xl bg-leaf-soft flex items-center justify-center text-3xl">{l.food.emoji}</div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <div className="font-semibold text-sm">{foodDisplayName(language, l.food.name)}</div>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-leaf-soft text-leaf">{l.meal} • {l.time}</span>
+      {items.map((l) => {
+        const qty = l.quantity ?? 1;
+        return (
+          <div key={l.id} className="rounded-2xl border bg-card p-3 flex gap-3 items-start">
+            <div className="h-16 w-16 rounded-xl bg-leaf-soft flex items-center justify-center text-3xl">{l.food.emoji}</div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <div className="font-semibold text-sm">{foodDisplayName(language, l.food.name)}</div>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-leaf-soft text-leaf">{l.meal} • {l.time}</span>
+              </div>
+
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <div className="grid grid-cols-4 gap-1 text-[11px]">
+                  <Macro label="kcal" value={Math.round(l.food.calories * qty)} />
+                  <Macro label="Protein" value={`${Math.round(l.food.protein * qty)}g`} />
+                  <Macro label="Carbs" value={`${Math.round(l.food.carbs * qty)}g`} />
+                  <Macro label="Fat" value={`${Math.round(l.food.fat * qty)}g`} />
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    aria-label="Decrease quantity"
+                    onClick={() => {
+                      const next = Math.max(1, qty - 1);
+                      updateLogQuantity(l.id, next);
+                    }}
+                    className="h-8 w-8 rounded-md border bg-card flex items-center justify-center text-lg"
+                  >
+                    −
+                  </button>
+                  <div className="text-sm font-medium w-8 text-center">{qty}</div>
+                  <button
+                    aria-label="Increase quantity"
+                    onClick={() => updateLogQuantity(l.id, qty + 1)}
+                    className="h-8 w-8 rounded-md border bg-card flex items-center justify-center text-lg"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
             </div>
-            <div className="mt-1 grid grid-cols-4 gap-1 text-[11px]">
-              <Macro label="kcal" value={l.food.calories} />
-              <Macro label="Protein" value={`${l.food.protein}g`} />
-              <Macro label="Carbs" value={`${l.food.carbs}g`} />
-              <Macro label="Fat" value={`${l.food.fat}g`} />
-            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button aria-label="Meal options" className="text-muted-foreground self-start p-1 rounded hover:bg-muted">
+                  <MoreVertical className="h-4 w-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuItem
+                  onClick={() => {
+                    // duplicate with same quantity
+                    addLog(l.food.id, l.meal, qty);
+                    toast.success(`Duplicated ${l.food.name}`);
+                  }}
+                >
+                  <Copy className="h-4 w-4" /> Duplicate
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    removeLog(l.id);
+                    addLog(l.food.id, l.meal === "Breakfast" ? "Lunch" : l.meal === "Lunch" ? "Evening" : l.meal === "Evening" ? "Dinner" : "Breakfast", qty);
+                    toast(`Moved ${l.food.name} to next meal`);
+                  }}
+                >
+                  <Replace className="h-4 w-4" /> Move to next meal
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  className="text-destructive focus:text-destructive"
+                  onClick={() => {
+                    removeLog(l.id);
+                    toast(`Removed ${l.food.name}`);
+                  }}
+                >
+                  <Trash2 className="h-4 w-4" /> Remove meal
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button aria-label="Meal options" className="text-muted-foreground self-start p-1 rounded hover:bg-muted">
-                <MoreVertical className="h-4 w-4" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuItem
-                onClick={() => {
-                  addLog(l.food.id, l.meal);
-                  toast.success(`Duplicated ${l.food.name}`);
-                }}
-              >
-                <Copy className="h-4 w-4" /> Duplicate
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => {
-                  removeLog(l.id);
-                  addLog(l.food.id, l.meal === "Breakfast" ? "Lunch" : l.meal === "Lunch" ? "Evening" : l.meal === "Evening" ? "Dinner" : "Breakfast");
-                  toast(`Moved ${l.food.name} to next meal`);
-                }}
-              >
-                <Replace className="h-4 w-4" /> Move to next meal
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="text-destructive focus:text-destructive"
-                onClick={() => {
-                  removeLog(l.id);
-                  toast(`Removed ${l.food.name}`);
-                }}
-              >
-                <Trash2 className="h-4 w-4" /> Remove meal
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
