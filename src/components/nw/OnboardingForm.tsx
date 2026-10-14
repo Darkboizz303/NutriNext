@@ -132,7 +132,7 @@ export function OnboardingForm() {
 
 
 
-        <form onSubmit={submit} className="mt-6 space-y-4">
+        <form onSubmit={submit} data-tour="onboarding-form" className="mt-6 space-y-4">
           <Field label="Name">
             <Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
           </Field>
@@ -216,7 +216,7 @@ export function OnboardingForm() {
               </SelectContent>
             </Select>
           </Field>
-          <Button type="submit" className="w-full h-12 rounded-xl bg-leaf hover:bg-leaf/90 text-primary-foreground text-base transition-transform active:scale-95">
+          <Button type="submit" data-tour="onboarding-submit" className="w-full h-12 rounded-xl bg-leaf hover:bg-leaf/90 text-primary-foreground text-base transition-transform active:scale-95">
             {isEditing ? "Save Changes" : "Get Started"}
           </Button>
         </form>
