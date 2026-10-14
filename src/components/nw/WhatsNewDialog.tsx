@@ -1,154 +1,70 @@
-import type { ErrorComponentProps } from "@tanstack/react-router";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { Sparkles } from "lucide-react";
 import {
-  Outlet,
-  Link,
-  createRootRouteWithContext,
-  useRouter,
-  HeadContent,
-  Scripts,
-} from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { useApp } from "@/state/AppState";
+import { isTutorialRunning } from "@/components/nw/Tutorial";
+import { APP_VERSION, RELEASE_NOTES, RELEASE_TITLE } from "@/lib/version";
 
-import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
-import { AppStateProvider } from "@/state/AppState";
-import { Toaster } from "@/components/ui/sonner";
-import { registerServiceWorker } from "@/lib/register-sw";
-import { WhatsNewDialog } from "@/components/nw/WhatsNewDialog";
-import { CloudSyncProvider } from "@/hooks/use-cloud-profile";
-import { TutorialProvider } from "@/components/nw/Tutorial";
+const SEEN_KEY = "nutrinext:last-seen-version";
 
-function NotFoundComponent() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ErrorComponent({ error, reset }: ErrorComponentProps) {
-  console.error(error);
-  const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
-
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Try again
-          </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Go home
-          </a>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1" },
-      { name: "theme-color", content: "#22c55e" },
-      { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "NutriNext" },
-
-      { title: "NutriNext — Eat Right. Live Bright." },
-      { name: "description", content: "Our app is specially designed for Indians who want to track their nutritional values and see what their nutrition lacks and know ways to improve it." },
-      { name: "author", content: "NutriNext" },
-      { property: "og:title", content: "NutriNext — Eat Right. Live Bright." },
-      { property: "og:description", content: "Our app is specially designed for Indians who want to track their nutritional values and see what their nutrition lacks and know ways to improve it." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "twitter:title", content: "NutriNext — Eat Right. Live Bright." },
-      { name: "twitter:description", content: "Our app is specially designed for Indians who want to track their nutritional values and see what their nutrition lacks and know ways to improve it." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/fcf4b805-dd7c-415c-812b-573b3e834fc9" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/fcf4b805-dd7c-415c-812b-573b3e834fc9" },
-    ],
-    links: [
-      { rel: "stylesheet", href: appCss },
-      { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "icon", type: "image/png", href: "/favicon.png" },
-      { rel: "apple-touch-icon", href: "/icon-192.png" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Poppins:wght@400;500;600;700&display=swap" },
-    ],
-
-  }),
-  shellComponent: RootShell,
-  component: RootComponent,
-  notFoundComponent: NotFoundComponent,
-  errorComponent: ErrorComponent,
-});
-
-function RootShell({ children }: { children: ReactNode }) {
-  return (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  );
-}
-
-function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
+/** Shows the release notes once per app version, the first time the app is opened after an update. */
+export function WhatsNewDialog() {
+  const { user, language } = useApp();
+  const [open, setOpen] = useState(false);
+  const hi = language === "Hindi";
 
   useEffect(() => {
-    registerServiceWorker();
-  }, []);
+    if (!user) return; // don't cover onboarding
+    try {
+      if (window.localStorage.getItem(SEEN_KEY) !== APP_VERSION) {
+        // Mark as seen right away so it can only ever appear once per version.
+        window.localStorage.setItem(SEEN_KEY, APP_VERSION);
+        // New users going through the tutorial have nothing "new" to catch up on.
+        if (!isTutorialRunning()) setOpen(true);
+      }
+    } catch {
+      // storage unavailable — skip rather than nag on every launch
+    }
+  }, [user]);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <AppStateProvider>
-        <CloudSyncProvider>
-          <TutorialProvider>
-            <Outlet />
-          </TutorialProvider>
-        </CloudSyncProvider>
-        <WhatsNewDialog />
-        <Toaster richColors position="top-center" />
-      </AppStateProvider>
-    </QueryClientProvider>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="max-w-[420px]">
+        <DialogHeader>
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-leaf" />
+            <DialogTitle>
+              {hi ? RELEASE_TITLE.hi : RELEASE_TITLE.en} · v{APP_VERSION}
+            </DialogTitle>
+          </div>
+          <DialogDescription>
+            {hi ? "NutriNext में ये नई चीज़ें आई हैं" : "Here's what's new in NutriNext"}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="max-h-[55vh] space-y-3 overflow-y-auto pr-1">
+          {RELEASE_NOTES.map((n) => (
+            <div key={n.title.en} className="flex gap-3 rounded-xl border p-3">
+              <span className="text-xl leading-none">{n.icon}</span>
+              <div>
+                <div className="text-sm font-semibold">{hi ? n.title.hi : n.title.en}</div>
+                <p className="mt-0.5 text-xs text-muted-foreground">{hi ? n.body.hi : n.body.en}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <Button onClick={() => setOpen(false)} className="w-full">
+          {hi ? "ठीक है" : "Got it"}
+        </Button>
+      </DialogContent>
+    </Dialog>
   );
 }
