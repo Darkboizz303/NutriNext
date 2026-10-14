@@ -84,7 +84,7 @@ const STEPS: Step[] = [
       en: "Tap “Add a Meal”, search for something you ate (try “Dal”) and tap the + to add it.",
       hi: "“Add a Meal” पर टैप करें, जो खाया है उसे खोजें (जैसे “Dal”) और + दबाकर जोड़ें।",
     },
-    hint: { en: "Tap “Add a Meal”, then + on a food", hi: "“Add a Meal” दबाएँ, फिर खाने पर +" },
+    hint: { en: "Tap “Add a Meal”, then + on a food you ate today", hi: "“Add a Meal” फिर आज आपने जो खाना खाया है, उस पर + लगाएँ" },
     done: (c) => c.logs > c.baseline,
   },
   {
