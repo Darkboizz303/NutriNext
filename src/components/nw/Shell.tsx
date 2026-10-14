@@ -113,6 +113,7 @@ export function BottomNav() {
             <Link
               key={i}
               to={it.to}
+              data-tour={`nav-${it.to}`}
               className={cn(
                 "flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] transition-transform active:scale-90",
                 active ? "bg-leaf-soft text-leaf" : "text-muted-foreground hover:text-leaf",
