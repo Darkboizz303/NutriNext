@@ -73,7 +73,7 @@ function Meals() {
         <div className="flex gap-2">
           <FoodSearchDialog
             trigger={
-              <button className="flex-1 flex items-center gap-2 rounded-xl bg-leaf text-primary-foreground p-3 transition-colors hover:bg-leaf/90">
+              <button data-tour="add-meal" className="flex-1 flex items-center gap-2 rounded-xl bg-leaf text-primary-foreground p-3 transition-colors hover:bg-leaf/90">
                 <div className="h-9 w-9 rounded-full bg-white/20 flex items-center justify-center"><Plus className="h-5 w-5" /></div>
                 <div className="text-left">
                   <div className="text-sm font-semibold">Add a Meal</div>
