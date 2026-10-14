@@ -24,6 +24,11 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
   const { addLog, addWater, diet, logs, language, customFoods } = useApp();
   const [customOpen, setCustomOpen] = useState(false);
 
+  // Local per-food quantities inside the add dialog
+  const [qtys, setQtys] = useState<Record<string, number>>({});
+  const getQty = (id: string) => qtys[id] ?? 1;
+  const bumpQty = (id: string, d: number) => setQtys((s) => ({ ...s, [id]: Math.max(1, (s[id] ?? 1) + d) }));
+
   const available = useMemo(() => [...foodsForDiet(diet), ...customFoods], [diet, customFoods]);
 
   // User's most-eaten foods for THIS meal (across all history).
@@ -53,26 +58,52 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
 
   const meals: MealType[] = ["Breakfast", "Lunch", "Evening", "Dinner"];
 
-  const renderFoodButton = (f: (typeof available)[number]) => (
-    <button
-      key={f.id}
-      onClick={() => {
-        addLog(f.id, meal);
-        toast.success(`${foodName(language, f.name)} added to ${t(language, meal)}`);
-      }}
-      className="w-full flex items-center justify-between gap-3 py-2.5 text-left hover:bg-muted/50 px-2 rounded-lg"
-    >
-      <div className="flex items-center gap-3">
-        <div className="h-9 w-9 rounded-lg bg-leaf-soft flex items-center justify-center text-lg">{f.emoji ?? "🍽️"}</div>
-        <div>
-          <div className="text-sm font-medium">{foodDisplayName(language, f.name)}</div>
-          <div className="text-xs text-muted-foreground">{f.serving} • {f.calories} kcal</div>
+  const renderFoodButton = (f: (typeof available)[number]) => {
+    const qty = getQty(f.id);
+    return (
+      <div key={f.id} className="w-full py-2.5 px-2">
+        <div className="w-full flex items-center justify-between gap-3 rounded-lg hover:bg-muted/50">
+          <div className="flex items-center gap-3 w-full">
+            <div className="h-9 w-9 rounded-lg bg-leaf-soft flex items-center justify-center text-lg">{f.emoji ?? "🍽️"}</div>
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-medium truncate">{foodDisplayName(language, f.name)}</div>
+              <div className="text-xs text-muted-foreground flex items-center justify-between mt-0.5">
+                <div className="truncate">{f.calories} kcal</div>
+                <div className="flex items-center gap-2">
+                  <button
+                    aria-label={`Decrease ${f.name} quantity`}
+                    onClick={(e) => { e.stopPropagation(); bumpQty(f.id, -1); }}
+                    className="h-7 w-7 rounded-md border bg-card flex items-center justify-center text-sm"
+                  >
+                    −
+                  </button>
+                  <div className="text-xs font-medium w-6 text-center">{qty}</div>
+                  <button
+                    aria-label={`Increase ${f.name} quantity`}
+                    onClick={(e) => { e.stopPropagation(); bumpQty(f.id, +1); }}
+                    className="h-7 w-7 rounded-md border bg-card flex items-center justify-center text-sm"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button
+            onClick={() => {
+              addLog(f.id, meal, qty);
+              toast.success(`${qty > 1 ? qty + '× ' : ''}${foodName(language, f.name)} added to ${t(language, meal)}`);
+            }}
+            className="ml-2 h-9 w-9 rounded-lg bg-leaf text-primary-foreground flex items-center justify-center"
+            aria-label={`Add ${f.name} to ${meal}`}
+          >
+            <Plus className="h-4 w-4" />
+          </button>
         </div>
       </div>
-      <Plus className="h-4 w-4 text-leaf" />
-    </button>
-  );
-
+    );
+  };
 
 
 
@@ -180,4 +211,3 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
     </Dialog>
   );
 }
-
