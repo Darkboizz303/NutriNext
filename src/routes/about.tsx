@@ -73,7 +73,7 @@ function AboutPage() {
       <section className="rounded-2xl border bg-card p-4 space-y-2">
         <div className="text-leaf font-semibold flex items-center gap-2"><Heart className="h-4 w-4" /> About the Technical Manager</div>
         <p className="text-sm text-muted-foreground leading-relaxed">
-        Daksh Narang, a 14 year old who has insane coding skills and loves technical programming. He is a cyber security analyst. (https://guns.lol/airbornite).  
+        Daksh Narang, a 14 year old who has insane coding skills and loves technical programming. He is a cyber security analyst.  
         </p>
       </section>
 
