@@ -17,6 +17,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { registerServiceWorker } from "@/lib/register-sw";
 import { WhatsNewDialog } from "@/components/nw/WhatsNewDialog";
 import { CloudSyncProvider } from "@/hooks/use-cloud-profile";
+import { TutorialProvider } from "@/components/nw/Tutorial";
 
 function NotFoundComponent() {
   return (
@@ -141,7 +142,9 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AppStateProvider>
         <CloudSyncProvider>
-          <Outlet />
+          <TutorialProvider>
+            <Outlet />
+          </TutorialProvider>
         </CloudSyncProvider>
         <WhatsNewDialog />
         <Toaster richColors position="top-center" />
