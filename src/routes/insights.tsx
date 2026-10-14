@@ -31,7 +31,7 @@ function Insights() {
 
   return (
     <PhoneFrame>
-      <section className="rounded-2xl border bg-card p-4">
+      <section data-tour="insights-chart" className="rounded-2xl border bg-card p-4">
         <h2 className="text-xs font-bold tracking-wider text-leaf mb-3">CALORIES LAST 7 DAYS</h2>
         <div className="h-48">
           <ResponsiveContainer>
