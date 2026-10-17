@@ -179,7 +179,7 @@ function PlanPage() {
 
   return (
     <PhoneFrame>
-      <section className="rounded-2xl border bg-card p-4 shadow-sm">
+      <section data-tour="plan-card" className="rounded-2xl border bg-card p-4 shadow-sm">
         <div className="flex items-center gap-2">
           <ShoppingBasket className="h-5 w-5 text-leaf" />
           <h1 className="font-display text-lg font-semibold">{t(language, "Meal Plan")}</h1>
