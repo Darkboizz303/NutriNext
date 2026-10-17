@@ -275,7 +275,7 @@ function Home() {
 
       {/* Recommended — hidden on cheat day or when the user has no deficiencies */}
       {!app.isCheatToday && picks.length > 0 && (
-      <section className="relative rounded-2xl bg-gradient-to-br from-leaf-soft to-leaf-soft/40 p-4 ring-2 ring-leaf/40 shadow-lg shadow-leaf/10">
+      <section data-tour="home-recommendations" className="relative rounded-2xl bg-gradient-to-br from-leaf-soft to-leaf-soft/40 p-4 ring-2 ring-leaf/40 shadow-lg shadow-leaf/10">
         <span className="absolute -top-2 left-4 inline-flex items-center gap-1 rounded-full bg-leaf text-primary-foreground text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 shadow">
           <Sparkles className="h-3 w-3" /> For You
         </span>
