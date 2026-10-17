@@ -49,6 +49,7 @@ type Step = {
   text: Bi;
   hint?: Bi; // short reminder shown in the top pill while the user acts
   done?: (c: Ctx) => boolean; // action finished?
+  manualDone?: boolean; // the user ends this step themselves with a "Done" button
 };
 
 const STEPS: Step[] = [
@@ -76,24 +77,24 @@ const STEPS: Step[] = [
     done: (c) => c.path === "/meals",
   },
   {
-    id: "add-meal",
+    id: "add-meals",
     kind: "action",
     route: "/meals",
     target: "add-meal",
+    manualDone: true,
     text: {
-      en: "Tap “Add a Meal”, search for something you ate (try “Dal”) and tap the + to add it.",
-      hi: "“Add a Meal” पर टैप करें, जो खाया है उसे खोजें (जैसे “Dal”) और + दबाकर जोड़ें।",
+      en: "Now add everything you ate today: breakfast, lunch, snacks and dinner. Tap “Add a Meal”, pick a food and tap the + (repeat for each one). When you've added them all, tap “Done” at the top.",
+      hi: "अब आज जो कुछ खाया है वो सब जोड़ें — नाश्ता, लंच, स्नैक्स और डिनर। “Add a Meal” दबाएँ, खाना चुनें और + दबाएँ (हर खाने के लिए दोहराएँ)। सब जुड़ जाए तो ऊपर “Done” दबाएँ।",
     },
-    hint: { en: "Tap “Add a Meal”, then + on a food you ate today", hi: "“Add a Meal” फिर आज आपने जो खाना खाया है, उस पर + लगाएँ" },
-    done: (c) => c.logs > c.baseline,
+    hint: { en: "Add all your meals for today, then tap Done", hi: "आज के सभी मील जोड़ें, फिर Done दबाएँ" },
   },
   {
     id: "go-home",
     kind: "action",
     target: "nav-/",
     text: {
-      en: "Your meal is saved! Tap “Home” to see how it counts toward today's nutrition.",
-      hi: "आपका मील सेव हो गया! आज के पोषण में यह कैसे गिना गया, देखने के लिए नीचे “Home” पर टैप करें।",
+      en: "Your meals are saved! Tap “Home” to see how they add up for today.",
+      hi: "आपके मील सेव हो गए! आज के लिए ये कैसे जुड़े, देखने के लिए नीचे “Home” पर टैप करें।",
     },
     hint: { en: "Tap “Home” below", hi: "नीचे “Home” पर टैप करें" },
     done: (c) => c.path === "/",
@@ -106,6 +107,16 @@ const STEPS: Step[] = [
     text: {
       en: "This is your Daily Overview: calories, protein, carbs, fat and water. Scroll down to see your Daily Nutrition Score too.",
       hi: "यह है आपका Daily Overview — कैलोरी, प्रोटीन, कार्ब्स, फैट और पानी। नीचे स्क्रॉल करके Daily Nutrition Score भी देखें।",
+    },
+  },
+  {
+    id: "recommendations",
+    kind: "info",
+    route: "/",
+    target: "home-recommendations",
+    text: {
+      en: "Whenever you're missing something, NutriNext suggests foods to fill the gap. They show up right here under “For You”. Tap one to add it in a single tap.",
+      hi: "जब भी आपके खाने में कुछ कम पड़ता है, NutriNext उसे पूरा करने वाले खाने सुझाता है। वे यहीं “For You” में दिखते हैं। एक टैप में जोड़ने के लिए किसी पर टैप करें।",
     },
   },
   {
@@ -127,6 +138,27 @@ const STEPS: Step[] = [
     text: {
       en: "Here are your calories for the last 7 days and today's macro split. Check in daily to build your streak! 🔥",
       hi: "यहाँ पिछले 7 दिनों की कैलोरी और आज का मैक्रो ब्रेकडाउन है। रोज़ चेक करें और अपनी स्ट्रीक बनाएँ! 🔥",
+    },
+  },
+  {
+    id: "go-plan",
+    kind: "action",
+    target: "nav-/plan",
+    text: {
+      en: "Not sure what to cook? Tap “Plan” to meet the Meal Planner.",
+      hi: "समझ नहीं आ रहा क्या पकाएँ? मील प्लानर से मिलने के लिए नीचे “Plan” पर टैप करें।",
+    },
+    hint: { en: "Tap “Plan” below", hi: "नीचे “Plan” पर टैप करें" },
+    done: (c) => c.path === "/plan",
+  },
+  {
+    id: "plan",
+    kind: "info",
+    route: "/plan",
+    target: "plan-card",
+    text: {
+      en: "Add the ingredients you have at home under “Item List”, then tap “Create Meal Plan”. NutriNext builds a full day of meals from them, and tapping any dish shows how to cook it. You can even search any dish for a recipe.",
+      hi: "“Item List” में अपने घर की सामग्री जोड़ें, फिर “Create Meal Plan” दबाएँ। NutriNext उन्हीं से पूरे दिन का भोजन बना देता है, और किसी भी डिश पर टैप करने से बनाने का तरीका दिखता है। आप किसी भी डिश की रेसिपी भी खोज सकते हैं।",
     },
   },
   {
@@ -191,7 +223,7 @@ function useTypewriter(text: string, active: boolean, speed = 28) {
 }
 
 /** Follows a [data-tour] element on screen (handles scrolling and layout changes). */
-function useTargetRect(name: string | undefined, enabled: boolean) {
+function useTargetRect(name: string | undefined, enabled: boolean, hideWhenDialog = false) {
   const [rect, setRect] = useState<DOMRect | null>(null);
   useEffect(() => {
     if (!name || !enabled) { setRect(null); return; }
@@ -199,7 +231,8 @@ function useTargetRect(name: string | undefined, enabled: boolean) {
     let last = "";
     const tick = () => {
       const el = document.querySelector(`[data-tour="${name}"]`) as HTMLElement | null;
-      if (el) {
+      const dialogOpen = hideWhenDialog && !!document.querySelector('[role="dialog"][data-state="open"]');
+      if (el && !dialogOpen) {
         const r = el.getBoundingClientRect();
         const key = `${Math.round(r.x)}|${Math.round(r.y)}|${Math.round(r.width)}|${Math.round(r.height)}`;
         if (key !== last) { last = key; setRect(r); }
@@ -211,15 +244,36 @@ function useTargetRect(name: string | undefined, enabled: boolean) {
     };
     tick();
     return () => cancelAnimationFrame(raf);
-  }, [name, enabled]);
+  }, [name, enabled, hideWhenDialog]);
   return rect;
 }
 
-function Pill({ text, onSkip, hi }: { text: string; onSkip: () => void; hi: boolean }) {
+function Pill({
+  text,
+  onSkip,
+  hi,
+  onDone,
+  doneEnabled = true,
+}: {
+  text: string;
+  onSkip: () => void;
+  hi: boolean;
+  onDone?: () => void;
+  doneEnabled?: boolean;
+}) {
   return (
     <div className="pointer-events-auto fixed left-1/2 top-3 z-[1001] flex w-[calc(100%-24px)] max-w-[456px] -translate-x-1/2 items-center gap-2 rounded-full border border-leaf/40 bg-card/95 px-3 py-2 text-xs shadow-lg backdrop-blur">
       <Sparkles className="h-3.5 w-3.5 shrink-0 text-leaf" />
       <span className="flex-1 leading-tight">{text}</span>
+      {onDone && (
+        <button
+          onClick={onDone}
+          disabled={!doneEnabled}
+          className="shrink-0 rounded-full bg-leaf px-3 py-1 text-xs font-semibold text-primary-foreground transition active:scale-95 disabled:opacity-40"
+        >
+          {hi ? "हो गया" : "Done"}
+        </button>
+      )}
       <button onClick={onSkip} className="shrink-0 rounded-full p-1 text-muted-foreground hover:text-foreground" aria-label={hi ? "ट्यूटोरियल छोड़ें" : "Skip tutorial"}>
         <X className="h-3.5 w-3.5" />
       </button>
@@ -237,12 +291,14 @@ function TutorialLayer(props: {
   setPhase: (p: "intro" | "play") => void;
   onNext: () => void;
   onSkip: () => void;
+  onDone: () => void;
+  canFinish: boolean;
 }) {
-  const { step, index, total, hi, onRoute, phase, setPhase, onNext, onSkip } = props;
+  const { step, index, total, hi, onRoute, phase, setPhase, onNext, onSkip, onDone, canFinish } = props;
   const text = hi ? step.text.hi : step.text.en;
   const typing = useTypewriter(text, onRoute && phase === "intro");
   const targetName = phase === "intro" ? step.target : step.actionTarget ?? step.target;
-  const rect = useTargetRect(targetName, onRoute);
+  const rect = useTargetRect(targetName, onRoute, phase === "play" && !!step.manualDone);
 
   // bring the highlighted element into view
   useEffect(() => {
@@ -330,7 +386,13 @@ function TutorialLayer(props: {
           </div>
         </div>
       ) : (
-        <Pill hi={hi} onSkip={onSkip} text={step.hint ? (hi ? step.hint.hi : step.hint.en) : text} />
+        <Pill
+          hi={hi}
+          onSkip={onSkip}
+          text={step.hint ? (hi ? step.hint.hi : step.hint.en) : text}
+          onDone={step.manualDone ? onDone : undefined}
+          doneEnabled={canFinish}
+        />
       )}
     </>
   );
@@ -401,16 +463,16 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
     if (idx === null || !step || step.kind !== "action" || !step.done) return;
     const ok = step.done({ path, user: !!app.user, logs: app.logs.length, baseline: baseline.current });
     if (!ok) return;
-    const delay = step.id === "add-meal" ? 800 : 350;
-    const t = setTimeout(() => {
-      if (step.id === "add-meal") {
-        // close the food window so the bottom bar is reachable again
-        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-      }
-      go(idx + 1);
-    }, delay);
+    const t = setTimeout(() => go(idx + 1), 350);
     return () => clearTimeout(t);
   }, [idx, step, path, app.user, app.logs.length, go]);
+
+  // "Done" on the add-your-meals step: close the food window (so the bottom bar is reachable) and move on.
+  const finishManualStep = useCallback(() => {
+    if (idx === null) return;
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    setTimeout(() => go(idx + 1), 300);
+  }, [idx, go]);
 
   const api = useMemo(() => ({ startTutorial }), [startTutorial]);
 
@@ -429,6 +491,8 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
           setPhase={setPhase}
           onNext={() => go(idx + 1)}
           onSkip={() => finish(false)}
+          onDone={finishManualStep}
+          canFinish={app.logs.length > baseline.current}
         />
       )}
     </TutorialContext.Provider>
