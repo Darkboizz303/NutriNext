@@ -1,14 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/hooks/use-session";
 import { useApp } from "@/state/AppState";
 import { dailyScoreTotal } from "@/lib/daily-score";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { Button } from "@/components/ui/button";
-import { Trophy, Flame, Medal, LogOut, RefreshCw } from "lucide-react";
+import { Trophy, Flame, Medal, LogOut } from "lucide-react";
 
 export const Route = createFileRoute("/leaderboard")({
   head: () => ({
@@ -43,7 +42,6 @@ function LeaderboardPage() {
   const { user, loading } = useSession();
   const nav = useNavigate();
   const qc = useQueryClient();
-  const [syncing, setSyncing] = useState(false);
 
   const todayScore = useMemo(() => dailyScoreTotal(app), [app]);
 
@@ -70,34 +68,13 @@ function LeaderboardPage() {
   const byScore = useMemo(() => rows.slice(0, 10), [rows]);
   const mine = allRows.find((r) => r.user_id === user?.id);
 
-  async function sync(silent = false) {
-    if (!user) return;
-    setSyncing(true);
-    const name = app.user?.name?.trim() || user.email?.split("@")[0] || "Player";
-    const { error } = await supabase.from("leaderboard").upsert(
-      {
-        user_id: user.id,
-        display_name: name,
-        best_score: Math.max(todayScore, mine?.best_score ?? 0),
-        best_streak: Math.max(app.streak, mine?.best_streak ?? 0),
-      },
-      { onConflict: "user_id" },
-    );
-    setSyncing(false);
-    if (error) {
-      if (!silent) toast.error("Could not update your entry");
-      return;
-    }
-    await qc.invalidateQueries({ queryKey: ["leaderboard"] });
-    if (!silent) toast.success("Your best score and streak are up to date");
-  }
-
-  // Keep the signed-in player's entry fresh whenever they open the board.
+  // Your entry is updated automatically (from any page) whenever you set a new personal best.
+  // When that happens while this page is open, refresh the board.
   useEffect(() => {
-    if (!user || isLoading) return;
-    void sync(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, isLoading, todayScore, app.streak]);
+    const refresh = () => void qc.invalidateQueries({ queryKey: ["leaderboard"] });
+    window.addEventListener("nutrinext:leaderboard-updated", refresh);
+    return () => window.removeEventListener("nutrinext:leaderboard-updated", refresh);
+  }, [qc]);
 
   async function signOut() {
     await qc.cancelQueries();
@@ -140,20 +117,14 @@ function LeaderboardPage() {
                 {mine?.display_name ?? app.user?.name ?? "You"}
               </div>
               <div className="text-xs text-muted-foreground">
-                Best score {mine?.best_score ?? todayScore} · Best streak {mine?.best_streak ?? app.streak} days
+                Best score {Math.max(mine?.best_score ?? 0, todayScore)} · Best streak {Math.max(mine?.best_streak ?? 0, app.streak)} days
               </div>
               <div className="text-[11px] text-muted-foreground mt-0.5">
                 Today: score {todayScore} · streak {app.streak}
               </div>
+              <div className="text-[11px] text-leaf mt-1">Updates automatically when you set a new best 🏆</div>
             </div>
             <div className="flex flex-col gap-1.5 shrink-0">
-              <button
-                onClick={() => sync()}
-                disabled={syncing}
-                className="flex items-center gap-1 rounded-full bg-leaf px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm transition hover:opacity-90 disabled:opacity-60"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} /> Update
-              </button>
               <button onClick={signOut} className="flex items-center gap-1 text-xs text-destructive">
                 <LogOut className="h-3.5 w-3.5" /> Sign out
               </button>
