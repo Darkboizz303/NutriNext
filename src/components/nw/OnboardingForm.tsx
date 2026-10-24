@@ -6,7 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Leaf, Lightbulb, Mail, CheckCircle2, UserRound } from "lucide-react";
+import { Leaf, Lightbulb, Mail, CheckCircle2, UserRound, Check } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { CONDITIONS, cleanConditions, type ConditionId } from "@/data/conditions";
 import { useSession } from "@/hooks/use-session";
 import { lovable } from "@/integrations/lovable/index";
 
@@ -22,7 +24,8 @@ const TIPS = [
 ];
 
 export function OnboardingForm() {
-  const { saveUser, user, diet: currentDiet, setDiet } = useApp();
+  const { saveUser, user, diet: currentDiet, setDiet, language } = useApp();
+  const hindi = language === "Hindi";
   const nav = useNavigate();
   const { user: authUser, loading: authLoading } = useSession();
   const isEditing = !!user;
@@ -39,6 +42,9 @@ export function OnboardingForm() {
   const [activity, setActivity] = useState<Activity>(user?.activityLevel ?? "Moderately Active");
   const [goal, setGoal] = useState<Goal>(user?.goal ?? "Maintain Weight");
   const [diet, setDietLocal] = useState<Diet>(currentDiet);
+  const [conditions, setConditions] = useState<ConditionId[]>(cleanConditions(user?.conditions));
+  const toggleCondition = (id: ConditionId) =>
+    setConditions((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
   const [tipIdx, setTipIdx] = useState(0);
 
   const heightCm =
@@ -70,7 +76,7 @@ export function OnboardingForm() {
     saveUser({
       name, age: parseInt(age), gender,
       height: heightCm, weight: parseFloat(weight),
-      activityLevel: activity, goal,
+      activityLevel: activity, goal, conditions,
     });
     setDiet(diet);
     if (isEditing) {
@@ -216,6 +222,45 @@ export function OnboardingForm() {
               </SelectContent>
             </Select>
           </Field>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs text-muted-foreground">
+                {hindi ? "स्वास्थ्य स्थितियाँ" : "Health conditions"}{" "}
+                <span className="text-muted-foreground/70">{hindi ? "(वैकल्पिक)" : "(optional)"}</span>
+              </Label>
+              {conditions.length > 0 && (
+                <button type="button" onClick={() => setConditions([])} className="text-xs text-leaf underline-offset-2 hover:underline">
+                  {hindi ? "हटाएँ" : "Clear"}
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {CONDITIONS.map((c) => {
+                const on = conditions.includes(c.id);
+                return (
+                  <button
+                    type="button"
+                    key={c.id}
+                    onClick={() => toggleCondition(c.id)}
+                    aria-pressed={on}
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-all active:scale-95",
+                      on ? "border-leaf bg-leaf-soft font-semibold text-leaf" : "bg-card text-muted-foreground hover:border-leaf/50",
+                    )}
+                  >
+                    <span>{c.emoji}</span>
+                    {hindi ? c.hi : c.en}
+                    {on && <Check className="h-3 w-3" />}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="rounded-lg bg-leaf-soft/60 px-3 py-2 text-[11px] leading-snug text-muted-foreground">
+              {hindi
+                ? "वैकल्पिक। NutriNext इसका उपयोग सिर्फ़ खाने के सुझाव और मील प्लान को आपके लिए बेहतर बनाने में करता है (जैसे डायबिटीज़ चुनने पर कम चीनी)। यह सामान्य सलाह है, चिकित्सकीय सलाह नहीं — हमेशा अपने डॉक्टर की सलाह मानें।"
+                : "Optional. NutriNext uses this only to make food suggestions and meal plans more suitable for you (for example, less sugar if you pick diabetes). It is general guidance, not medical advice — always follow your doctor's plan."}
+            </p>
+          </div>
           <Button type="submit" data-tour="onboarding-submit" className="w-full h-12 rounded-xl bg-leaf hover:bg-leaf/90 text-primary-foreground text-base transition-transform active:scale-95">
             {isEditing ? "Save Changes" : "Get Started"}
           </Button>
