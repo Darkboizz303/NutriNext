@@ -1,6 +1,7 @@
 import { generateText } from "ai";
 import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
 import { FOODS } from "@/data/foods";
+import { conditionLabel, type ConditionId } from "@/data/conditions";
 
 // Groq only — same key and model setting as the meal planner. No other AI provider is used here.
 const MODEL = () => process.env.GROQ_MODEL || "openai/gpt-oss-120b";
@@ -12,6 +13,7 @@ export type RecommendReasonInput = {
   moment: string;
   gaps: { protein: number; carbs: number; fat: number; calories: number };
   language: string;
+  conditions?: ConditionId[];
 };
 
 /** Every way a number may be written in the facts we gave the AI (5, 5.0, 10.5 ...). */
@@ -53,8 +55,13 @@ export async function wordReasons(
     .join("\n");
 
   const hindi = input.language === "hi";
+  const conditionNames = (input.conditions ?? []).map((c) => conditionLabel(c));
+  const conditionNote = conditionNames.length
+    ? `Health conditions: ${conditionNames.join(", ")}. Where it genuinely fits, say how the food suits them (for example low in sugar or salt), but give no medical advice, no promises and never claim the food treats or cures anything.`
+    : "";
   const prompt = `You write short food recommendation reasons for a nutrition app.
 User: ${input.diet}, goal "${input.goal}", time of day: ${input.moment}.
+${conditionNote}
 Remaining needs today: ${Math.round(g.protein)}g protein, ${Math.round(g.carbs)}g carbs, ${Math.round(g.fat)}g fat, ${Math.round(g.calories)} kcal.
 
 Foods:
