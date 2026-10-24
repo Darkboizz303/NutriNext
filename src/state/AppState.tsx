@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FOODS, type FoodItem } from "@/data/foods";
 import { playPop, playWater, playWinners, playRemove, playCheat } from "@/lib/sounds";
+import type { ConditionId } from "@/data/conditions";
 
 export type Gender = "Male" | "Female";
 export type Activity = "Sedentary" | "Lightly Active" | "Moderately Active" | "Very Active" | "Extra Active";
@@ -16,6 +17,8 @@ export type UserProfile = {
   weight: number;
   activityLevel: Activity;
   goal: Goal;
+  /** Optional health conditions (diabetes, hypertension...) used to tailor food suggestions. */
+  conditions?: ConditionId[];
 };
 
 export type LoggedFood = {
