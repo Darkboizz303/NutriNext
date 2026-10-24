@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { CONDITION_IDS } from "@/data/conditions";
 import {
   buildMealPlan,
   verifyItem,
@@ -18,6 +19,7 @@ const PlanInput = z.object({
   carbsTarget: z.number().min(10).max(800),
   fatTarget: z.number().min(5).max(300),
   language: z.string().trim().max(20),
+  conditions: z.array(z.enum(CONDITION_IDS)).max(14).optional(),
 });
 
 export const createMealPlan = createServerFn({ method: "POST" })
@@ -42,6 +44,7 @@ const RecipeInput = z.object({
   cheat: z.boolean().optional(),
   diet: z.string().max(40).optional(),
   meal: z.string().max(20).optional(),
+  conditions: z.array(z.enum(CONDITION_IDS)).max(14).optional(),
 });
 
 export const fetchRecipe = createServerFn({ method: "POST" })
@@ -54,5 +57,6 @@ export const fetchRecipe = createServerFn({ method: "POST" })
       cheat: data.cheat,
       diet: data.diet,
       meal: data.meal,
+      conditions: data.conditions,
     }),
   );
