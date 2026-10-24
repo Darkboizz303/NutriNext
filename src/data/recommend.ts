@@ -1,4 +1,5 @@
 import { foodsForDiet, isHealthyPick, todaySeed, type FoodItem } from "@/data/foods";
+import { judgeFood, type ConditionId } from "@/data/conditions";
 
 type Diet = "Vegetarian" | "Non Vegetarian" | "Vegan" | "Eggetarian";
 type Goal = "Maintain Weight" | "Lose Weight" | "Gain Weight";
@@ -36,8 +37,11 @@ export function getRecommendationPicks(args: {
   targets: Macros;
   loggedFoodIds: string[];
   hour: number;
+  conditions?: ConditionId[];
 }): RecommendationPick[] {
   const { diet, goal, totals, targets, loggedFoodIds, hour } = args;
+  const conds = args.conditions ?? [];
+  const kidney = conds.includes("kidney"); // never push protein for kidney disease
   const left = {
     calories: targets.calories - totals.calories,
     protein: targets.protein - totals.protein,
@@ -45,7 +49,7 @@ export function getRecommendationPicks(args: {
     fat: targets.fat - totals.fat,
   };
   const short = {
-    protein: left.protein > targets.protein * 0.2,
+    protein: !kidney && left.protein > targets.protein * 0.2,
     carbs: left.carbs > targets.carbs * 0.3,
     calories: left.calories > targets.calories * 0.4,
     fat: left.fat > targets.fat * 0.4,
@@ -61,7 +65,7 @@ export function getRecommendationPicks(args: {
 
   // Weight the nutrients that are actually short.
   const w = {
-    protein: short.protein ? 3 : 0.5,
+    protein: kidney ? 0.1 : short.protein ? 3 : 0.5,
     carbs: short.carbs ? 1.5 : 0.3,
     fat: short.fat ? 1.2 : 0.2,
     calories: short.calories ? 1.5 : 0.3,
@@ -69,7 +73,8 @@ export function getRecommendationPicks(args: {
   const keys = ["protein", "carbs", "fat", "calories"] as const;
 
   // Don't recommend foods that would blow far past the calories still left (fallback if that leaves too few).
-  const candidates = all.filter((f) => isHealthyPick(f) && !logged.has(f.id));
+  // Foods that clearly break a selected health condition are never recommended.
+  const candidates = all.filter((f) => isHealthyPick(f) && !logged.has(f.id) && !judgeFood(f, conds).blocked);
   const withinCalories = candidates.filter((f) => f.calories <= Math.max(left.calories, 0) + 150);
   const pool = withinCalories.length >= 3 ? withinCalories : candidates;
 
@@ -84,7 +89,7 @@ export function getRecommendationPicks(args: {
         s += w[k] * fill * 10 - w[k] * over * 6;
       }
       const pDensity = f.protein / Math.max(f.calories, 1) * 100; // g per 100 kcal
-      s += pDensity * (goal === "Lose Weight" ? 0.6 : 0.25);
+      s += kidney ? 0 : pDensity * (goal === "Lose Weight" ? 0.6 : 0.25);
       if (goal === "Lose Weight") s -= Math.max(0, f.calories - 250) / 100;
       if (goal === "Gain Weight") s += f.calories / 200;
 
@@ -95,6 +100,7 @@ export function getRecommendationPicks(args: {
 
       if (/sweet|sugar|jalebi|gulab|halwa|kheer|ladoo|laddu/i.test(f.name)) s -= 3; // keep picks healthy
       if (!microEaten && MICRO_RICH.test(f.name)) s += 1;
+      s += judgeFood(f, conds).delta; // e.g. diabetes: favour fibre/protein, avoid heavy carbs
       const kind = kindOf(f);
       if (eatenKinds.has(kind)) s -= 2.5;
       s += jitter(f.id, seed) * 2.5; // rotates the top picks from day to day
