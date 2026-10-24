@@ -1,6 +1,7 @@
 import { generateText, Output, NoObjectGeneratedError } from "ai";
 import { z } from "zod";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
+import { cleanConditions, conditionLabel, conditionPrompt, violatesConditions, type ConditionId } from "../data/conditions";
 
 const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
@@ -193,6 +194,7 @@ export type PlanContext = {
   carbsTarget: number;
   fatTarget: number;
   language: string;
+  conditions?: ConditionId[];
 };
 
 /* ------------------------------------------------------------ diet rules */
@@ -351,6 +353,8 @@ function budgetTable(t: Macros) {
 }
 
 function buildPrompt(ctx: PlanContext, pantry: string[], targets: Macros) {
+  const conds = cleanConditions(ctx.conditions);
+  const kidney = conds.includes("kidney");
   const body = [
     ctx.bmi !== undefined ? `BMI ${ctx.bmi.toFixed(1)}` : "",
     ctx.age !== undefined ? `age ${ctx.age}` : "",
@@ -371,6 +375,7 @@ Always-available extras: salt, water, cooking oil, common dry spices, curry leav
 
 PERSON: ${ctx.diet}, goal: ${ctx.goal}${body ? `, ${body}` : ""}.
 ${goalGuidance(ctx.goal)}
+${conditionPrompt(conds)}
 
 DAILY TARGETS: ${targets.calories} kcal, ${targets.protein} g protein, ${targets.carbs} g carbs, ${targets.fat} g fat.
 PER-MEAL BUDGET (stay within ±15%):
@@ -384,13 +389,13 @@ HARD RULES
    "dish" MUST be the dish's standard name exactly as it appears on popular recipe sites/YouTube (e.g. "Moong Dal Khichdi", "Besan Chilla", "Aloo Gobi with Roti"). Never descriptive mashups like "Spinach Oats Paneer Bowl" or "Protein Power Plate". If you cannot name a real dish from the pantry, leave that meal out rather than invent one.
 5. "portion" must give concrete quantities with household measures, e.g. "80 g dry rice (1 cup cooked) + 40 g dry moong dal + 150 g mixed veg + 1 tsp oil". Work out calories/protein/carbs/fat FROM these quantities using standard Indian food-composition values (IFCT/USDA), and make calories ≈ 4×protein + 4×carbs + 9×fat.
 6. You do NOT need to use every pantry item. Pick only the items that fit real, sensible dishes and leave the rest unused — an unused item is fine, a fake dish is not. Vary the plan: do not repeat the same main dish in consecutive meals unless the pantry is tiny.
-7. Daily totals must land within ±10% of the calorie target and reach ≥90% of the protein target. If the pantry truly cannot do it, get as close as possible and say so in "summary".
+${kidney ? "7. Daily totals must land within ±10% of the calorie target. Do NOT try to reach the protein target (kidney disease): keep protein moderate." : "7. Daily totals must land within ±10% of the calorie target and reach ≥90% of the protein target. If the pantry truly cannot do it, get as close as possible and say so in \"summary\"."}
 8. Do not present deep-fried or sugary items as healthy. Prefer steamed, boiled, roasted, sautéed.
 9. "note": one short practical tip (≤ 110 chars): cooking method, pairing, or why it fits the goal.
 10. "ranked": score EVERY pantry item 0–100 for healthiness for THIS person's goal (whole, fibre/protein/micronutrient-rich, minimally processed = high; refined, sugary, high sat-fat = low). Give calories/protein/carbs/fat for a typical single serving and a ≤ 90 char reason. Order best first.
 11. "missing": up to 4 cheap, diet-compliant items (not already in the pantry) that would most improve this plan — prioritise whatever the plan is short on (protein, fibre, greens).
 12. If the pantry cannot make 4 sensible meals even with staples, set possible=false and explain in "problem".
-13. "summary": 1–2 sentences on how the day meets the goal.
+13. "summary": 1–2 sentences on how the day meets the goal.${conds.length ? "\n14. The plan MUST respect the HEALTH CONDITIONS above: never include a forbidden ingredient, and keep oil, salt and sugar low." : ""}
 
 ${ctx.language === "Hindi" ? "Write dish names, notes, summary, reasons and portions in Hindi (Devanagari). Keep every entry in \"uses\" and \"ranked.name\" EXACTLY as written in the pantry." : ""}
 
@@ -439,7 +444,7 @@ type Checked = {
   totals: Macros;
 };
 
-function checkPlan(raw: RawPlan, pantry: string[], diet: string, targets: Macros): Checked {
+function checkPlan(raw: RawPlan, pantry: string[], diet: string, targets: Macros, conds: ConditionId[] = []): Checked {
   const issues: string[] = [];
   const bySlot = new Map<MealSlot, PlanMeal[]>();
 
@@ -476,6 +481,11 @@ function checkPlan(raw: RawPlan, pantry: string[], diet: string, targets: Macros
 
     if (violatesDiet(`${dish} ${m.portion} ${m.uses.join(" ")}`, diet)) {
       issues.push(`${slot}: "${dish}" breaks the ${diet} diet.`);
+      continue;
+    }
+    const breach = violatesConditions(`${dish} ${m.portion} ${m.uses.join(" ")}`, conds);
+    if (breach) {
+      issues.push(`${slot}: "${dish}" is not suitable for ${conditionLabel(breach)}.`);
       continue;
     }
     if (uses.length === 0 || foreign > 0) {
@@ -538,7 +548,7 @@ function checkPlan(raw: RawPlan, pantry: string[], diet: string, targets: Macros
         `Daily total is ${totals.calories} kcal vs target ${targets.calories} kcal — ${totals.calories > targets.calories ? "reduce" : "increase"} portions by about ${Math.round(Math.abs(totals.calories - targets.calories))} kcal.`,
       );
     }
-    if (proteinShort > 0.1) {
+    if (proteinShort > 0.1 && !conds.includes("kidney")) {
       issues.push(
         `Protein is ${totals.protein} g vs target ${targets.protein} g — add or increase protein-rich pantry items (dal, pulses, soy, curd, eggs, etc. as allowed).`,
       );
@@ -549,7 +559,7 @@ function checkPlan(raw: RawPlan, pantry: string[], diet: string, targets: Macros
     (4 - meals.length) * 2 +
     calErr +
     proteinShort +
-    issues.filter((i) => /breaks|not in the pantry|no pantry|unrealistic/.test(i)).length;
+    issues.filter((i) => /breaks|not suitable|not in the pantry|no pantry|unrealistic/.test(i)).length;
 
   return { meals, issues, error, totals };
 }
@@ -636,15 +646,21 @@ export async function buildMealPlan(input: PlanContext): Promise<MealPlanResult>
 
   // 2. Drop pantry items that break the diet (and tell the user).
   const warnings: string[] = [];
-  const pantry = cleaned.filter((i) => !violatesDiet(i, input.diet)).slice(0, 60);
-  const dropped = cleaned.filter((i) => !pantry.includes(i));
-  if (dropped.length) {
-    warnings.push(`Skipped for your ${input.diet} diet: ${dropped.slice(0, 6).join(", ")}.`);
+  const conds = cleanConditions(input.conditions);
+  const afterDiet = cleaned.filter((i) => !violatesDiet(i, input.diet));
+  const droppedDiet = cleaned.filter((i) => !afterDiet.includes(i));
+  const droppedCond = afterDiet.filter((i) => violatesConditions(i, conds));
+  const pantry = afterDiet.filter((i) => !droppedCond.includes(i)).slice(0, 60);
+  if (droppedDiet.length) {
+    warnings.push(`Skipped for your ${input.diet} diet: ${droppedDiet.slice(0, 6).join(", ")}.`);
+  }
+  if (droppedCond.length) {
+    warnings.push(`Skipped for your health conditions: ${droppedCond.slice(0, 6).join(", ")}.`);
   }
   if (pantry.length < 4) {
     return {
       ok: false,
-      reason: `Only ${pantry.length} of your items fit a ${input.diet} diet. Add at least 4 suitable items.`,
+      reason: `Only ${pantry.length} of your items fit your diet${conds.length ? " and health conditions" : ""}. Add at least 4 suitable items.`,
     };
   }
 
@@ -680,7 +696,7 @@ export async function buildMealPlan(input: PlanContext): Promise<MealPlanResult>
     }
 
     let raw = first;
-    let checked = checkPlan(first, pantry, input.diet, targets);
+    let checked = checkPlan(first, pantry, input.diet, targets, conds);
 
     // 4. Self-repair pass if the plan misses targets or breaks rules.
     if (checked.issues.length > 0) {
@@ -690,7 +706,7 @@ export async function buildMealPlan(input: PlanContext): Promise<MealPlanResult>
           repairPrompt(input, pantry, targets, checked.meals, checked.issues),
         );
         if (fixedRaw?.possible) {
-          const fixed = checkPlan(fixedRaw, pantry, input.diet, targets);
+          const fixed = checkPlan(fixedRaw, pantry, input.diet, targets, conds);
           if (fixed.error < checked.error) {
             raw = fixedRaw;
             checked = fixed;
@@ -720,16 +736,24 @@ export async function buildMealPlan(input: PlanContext): Promise<MealPlanResult>
           `Plan is ${Math.abs(Math.round(calErr * 100))}% ${calErr > 0 ? "above" : "below"} your calorie target — your items limit how close it can get.`,
         );
       }
-      if (totals.protein < targets.protein * 0.9) {
+      if (!conds.includes("kidney") && totals.protein < targets.protein * 0.9) {
         warnings.push(
           `Protein reaches ${Math.round(totals.protein)} g of ${targets.protein} g — see “Worth buying next” for protein boosters.`,
         );
       }
     }
 
+    if (conds.length) {
+      warnings.push(
+        conds.includes("kidney")
+          ? "Kidney disease: protein is kept moderate here. Please follow your doctor's or dietitian's plan."
+          : "This plan follows your health conditions as general guidance, not medical advice. Please follow your doctor's or dietitian's plan.",
+      );
+    }
+
     const missing = raw.missing
       .map((m) => String(m).trim().slice(0, 40))
-      .filter((m) => m && !matchPantry(m, pantry) && !violatesDiet(m, input.diet))
+      .filter((m) => m && !matchPantry(m, pantry) && !violatesDiet(m, input.diet) && !violatesConditions(m, conds))
       .slice(0, 4);
 
     return {
@@ -897,7 +921,7 @@ export async function getRecipeSteps(
   dish: string,
   items: string[],
   language: string,
-  plan?: { uses?: string[]; portion?: string; finder?: boolean; cheat?: boolean; diet?: string; meal?: string },
+  plan?: { uses?: string[]; portion?: string; finder?: boolean; cheat?: boolean; diet?: string; meal?: string; conditions?: ConditionId[] },
 ): Promise<RecipeResult> {
   const key = process.env.GROQ_API_KEY;
   if (!key) return { ok: false, reason: "Recipes are unavailable right now." };
@@ -906,6 +930,7 @@ export async function getRecipeSteps(
   const name = dish.trim().slice(0, 80);
   const available = items.map((i) => String(i).trim()).filter(Boolean).slice(0, 60);
   const finder = !!plan?.finder;
+  const conds = cleanConditions(plan?.conditions);
 
   const prompt = `
 Write a practical, visual cooking guide for: "${name}".
@@ -917,6 +942,7 @@ If "${name}" is not a real food or dish (gibberish, an object...), set real=fals
     : `This meal comes from the user's own meal plan, so ALWAYS give a recipe (real=true).
 Available ingredients: ${available.join(", ")}${plan?.uses?.length ? `\nIngredients chosen: ${plan.uses.join(", ")}` : ""}${plan?.portion ? `\nPortion: ${plan.portion}` : ""}
 Stay within the available ingredients (salt, water, oil, basic spices allowed).`}
+${conditionPrompt(conds)}${conds.length ? "\nHealth conditions ALWAYS take priority, even on a cheat day: adapt or swap ingredients so the recipe is suitable (for example less oil, salt or sugar, or a sugar-free or gluten-free version) and mention the key change in note." : ""}
 
 Rules:
 - Split the meal into its separate dishes as "parts" (e.g. "Moong Dal Tadka with Rice" -> parts "Moong Dal Tadka" and "Steamed Rice"). A single dish has exactly one part. Never merge unrelated instructions.
