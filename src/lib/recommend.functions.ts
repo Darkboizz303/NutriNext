@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { wordReasons } from "./recommend.server";
+import { CONDITION_IDS } from "@/data/conditions";
 
 const Gap = z.number().min(0).max(10000);
 
@@ -11,6 +12,7 @@ const InputSchema = z.object({
   moment: z.enum(["breakfast", "lunch", "evening snack", "dinner"]),
   gaps: z.object({ protein: Gap, carbs: Gap, fat: Gap, calories: Gap }),
   language: z.enum(["en", "hi"]),
+  conditions: z.array(z.enum(CONDITION_IDS)).max(14).default([]),
 });
 
 export const getRecommendationReasons = createServerFn({ method: "POST" })
