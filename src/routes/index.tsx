@@ -53,12 +53,14 @@ function Home() {
             targets,
             loggedFoodIds: app.todayLogs.map((l) => l.food.id),
             hour,
+            conditions: app.user.conditions,
           })
         : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [app.user, app.diet, app.totals, app.todayLogs, app.proteinTarget, app.carbsTarget, app.fatTarget, app.calorieTarget, hour],
   );
   const pickIds = picks.map((p) => p.id).join(",");
+  const condKey = (app.user?.conditions ?? []).join(",");
   const gaps = {
     protein: Math.max(0, targets.protein - app.totals.protein),
     carbs: Math.max(0, targets.carbs - app.totals.carbs),
@@ -71,7 +73,7 @@ function Home() {
   useEffect(() => {
     setAiReasons({}); // never show a reason that was written for a different situation
     if (picks.length === 0 || app.isCheatToday || !app.user) return;
-    const cacheKey = `nn_rec_${pickIds}_${app.language}_${gapKey}`;
+    const cacheKey = `nn_rec_${pickIds}_${app.language}_${gapKey}_${condKey}`;
     try {
       const cached = sessionStorage.getItem(cacheKey);
       if (cached) { setAiReasons(JSON.parse(cached)); return; }
@@ -87,6 +89,7 @@ function Home() {
           moment,
           gaps,
           language: app.language === "Hindi" ? "hi" : "en",
+          conditions: app.user?.conditions ?? [],
         },
       })
         .then((res) => {
@@ -98,7 +101,7 @@ function Home() {
     }, 1200);
     return () => { cancelled = true; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pickIds, app.language, app.isCheatToday, gapKey]);
+  }, [pickIds, app.language, app.isCheatToday, gapKey, condKey]);
 
   if (!app.user) {
     if (authLoading || restoring) return <div className="min-h-screen bg-muted/40" />;
