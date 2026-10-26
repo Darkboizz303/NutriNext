@@ -105,11 +105,11 @@ ${list.map((id) => `- ${CONDITIONS.find((c) => c.id === id)!.ai}`).join("\n")}`;
 /* Food rules (rough, name- and macro-based — our food data has no sugar/sodium columns) */
 /* ------------------------------------------------------------------ */
 
-const SWEET = /sweet(?! potato| lime)|sugar|jalebi|gulab|halwa|kheer|ladoo|laddu|rasgulla|rasmalai|barfi|burfi|peda|sandesh|payasam|basundi|rabri|rabdi|shrikhand|cake|pastry|biscuit|cookie|chocolate|ice cream|candy|soda|cola|juice|shake|syrup|honey|jaggery|mithai|sheera|modak|chikki|kulfi|falooda|donut|brownie|kalakand/i;
+const SWEET = /sweet(?! potato| lime| corn)|sugar|jalebi|gulab|halwa|kheer|ladoo|laddu|rasgulla|rasmalai|barfi|burfi|peda|sandesh|payasam|basundi|rabri|rabdi|shrikhand|cake|pastry|biscuit|cookie|chocolate|ice cream|candy|soda|cola|juice|shake|syrup|honey(?!dew)|jaggery|mithai|sheera|modak|chikki|kulfi|falooda|donut|brownie|kalakand/i;
 const FRIED = /fried|pakora|pakoda|bhaji|bhajji|samosa|kachori|puri|poori|bhature|bhatura|vada|wada|fritter|cutlet|tikki|chips|fries|nuggets|crispy|pani puri|golgappa|namkeen|bhujia|mathri|farsan|fafda|papdi|bonda/i;
 const SALTY = /pickle|achar|papad|namkeen|bhujia|chips|instant|maggi|noodles|ramen|pizza|burger|fries|sausage|salami|bacon|\bham\b|cheese|salted|canned|ketchup|sauce|wafers|dried fish|pani puri|processed/i;
 const SATFAT = /ghee|butter|cream|malai|coconut|palm|mutton|lamb|beef|pork|bacon|sausage|cheese|makhani|korma|shahi|kofta/i;
-const RED_MEAT = /mutton|lamb|beef|pork|keema|liver|goat|bacon|\bham\b|sausage|salami|kebab|nihari|haleem|kaleji|organ/i;
+const RED_MEAT = /mutton|lamb|beef|pork|keema|liver|goat|bacon|\bham\b|sausage|salami|kebab|nihari|haleem|kaleji|organ meat/i;
 const SEAFOOD = /prawn|shrimp|crab|lobster|sardine|mackerel|anchov|tuna|squid|oyster|mussel|bombil|bombay duck|hilsa|roe/i;
 const LACTOSE = /milk|ice cream|kheer|rabri|rabdi|basundi|malai|cream|cheese|milkshake|shake|rasmalai|khoa|mawa|kulfi|pudding|custard|latte|cappuccino|kalakand|rasgulla|gulab jamun|peda|barfi|burfi|sandesh|shrikhand/i;
 const GLUTEN = /roti|chapati|phulka|paratha|parantha|naan|kulcha|puri|poori|bhature|bhatura|bread|toast|\bpav\b|\bbun\b|pasta|noodles|macaroni|maggi|sooji|suji|semolina|\brava\b|upma|dalia|daliya|seviyan|vermicelli|wheat|maida|biscuit|cake|pastry|cookie|burger|pizza|sandwich|samosa|kachori|momo|\broll\b|wrap|cutlet|thepla|barley|bhakri|khakhra|rusk/i;
@@ -126,11 +126,19 @@ const GOUT_FRIENDLY = /curd|buttermilk|chaas|fruit|apple|cherry|vegetable|salad/
 
 type Foodish = { name: string; calories?: number; protein?: number; carbs?: number; fat?: number; tag?: string };
 
-// buttermilk is not "milk" for lactose rules; "no sugar" / "sugar-free" must not count as sugar; custard apple is a fruit.
+// Removes wording that would cause false alarms: buttermilk and plant milks are not "milk" for lactose rules;
+// "no added sugar" / "unsalted" are not sugar / salt; lemon juice is not a sugary juice; stir-fried is not deep-fried;
+// cottage cheese is paneer; custard apple and oyster mushroom are not custard / oysters.
 const clean = (s: string) =>
   s
     .replace(/buttermilk/gi, "chaas")
-    .replace(/\b(?:no|without|zero|less|low)[- ]sugar\b|sugar[- ]free|unsweetened/gi, "")
+    .replace(/\b(?:no|without|zero|less|low)(?: added)?[- ]sugar\b|sugar[- ]free|unsweetened/gi, "")
+    .replace(/\b(?:unsalted|no[- ]salt|low[- ]salt|salt[- ]free)\b/gi, "")
+    .replace(/cottage cheese/gi, "paneer")
+    .replace(/\b(?:coconut|almond|soy|soya|oat|rice|cashew|plant|lactose[- ]free)\s+milk\b/gi, "plantdrink")
+    .replace(/\b(?:lemon|lime|ginger|tomato|onion|garlic|amla|bottle gourd|lauki|karela|cucumber)\s+juice\b/gi, "")
+    .replace(/\b(?:stir|air|pan|shallow)[- ]fr(?:ied|y)\b/gi, "sauteed")
+    .replace(/oyster mushroom/gi, "mushroom")
     .replace(/custard apple/gi, "sitaphal");
 
 /** First condition a piece of text (a food, dish or ingredient name) clearly breaks, or null. */
