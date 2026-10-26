@@ -26,9 +26,9 @@ type MealFilter = MealType | "All";
 
 function Meals() {
   const app = useApp();
-  if (!app.user) return <OnboardingForm />;
   const [q, setQ] = useState("");
   const [mealFilter, setMealFilter] = useState<MealFilter>("All");
+  if (!app.user) return <OnboardingForm />;
 
   const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   const yLogs = app.logs.filter((l) => l.date === yesterday).map((l) => ({ ...l, food: app.getFood(l.foodId)! })).filter((l) => l.food);
