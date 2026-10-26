@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { playTap, playSuccess, playError, playRemove } from "@/lib/sounds";
 import { createMealPlan, checkPantryItem, fetchRecipe } from "@/lib/meal-plan.functions";
-import { conditionLabel } from "@/data/conditions";
+import { conditionLabel, cleanConditions } from "@/data/conditions";
 import type { MealPlanResult, PlanMeal, RecipeResult } from "@/lib/meal-plan.server";
 import { RecipeView } from "@/components/nw/RecipeView";
 import { ListPlus, Search, ChefHat, Loader2, Plus, Sparkles, X, ShoppingBasket, Trophy } from "lucide-react";
@@ -102,7 +102,7 @@ function PlanPage() {
     setRecipe(null);
     setRecipePlanItem(planItem ?? null);
     try {
-      const res = await getRecipe({         data: {           dish: dish.slice(0, 80),           items: pantry,           language,           uses: uses?.slice(0, 12),           portion: portion?.slice(0, 200),           finder,           cheat: finder ? app.isCheatToday : undefined,           diet: app.diet,         conditions: app.user?.conditions,         },       });
+      const res = await getRecipe({         data: {           dish: dish.slice(0, 80),           items: pantry,           language,           uses: uses?.slice(0, 12),           portion: portion?.slice(0, 200),           finder,           cheat: finder ? app.isCheatToday : undefined,           diet: app.diet,         conditions: cleanConditions(app.user?.conditions),         },       });
       if (myReq === recipeReq.current) setRecipe(res);
     } catch {
       if (myReq === recipeReq.current) setRecipe({ ok: false, reason: t(language, "Could not load the recipe. Please try again.") });
@@ -154,7 +154,7 @@ function PlanPage() {
           items: pantry,
           diet: app.diet,
           goal: u.goal,
-          conditions: u.conditions,
+          conditions: cleanConditions(u.conditions),
           bmi: bmi && bmi >= 5 && bmi <= 90 ? Math.round(bmi * 10) / 10 : undefined,
           age: Number.isInteger(u.age) && u.age >= 5 && u.age <= 120 ? u.age : undefined,
           gender: u.gender,
