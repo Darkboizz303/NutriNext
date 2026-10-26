@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.32.0";
+export const APP_VERSION = "1.33.0";
 
 type Bilingual = { en: string; hi: string };
 
@@ -14,6 +14,30 @@ export const RELEASE_TITLE: Bilingual = {
 };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    icon: "🩺",
+    title: { en: "Food that fits your health", hi: "आपकी सेहत के हिसाब से खाना" },
+    body: {
+      en: "Optionally tell us about conditions like diabetes or high blood pressure. Recommendations, meal plans and recipes then adapt, for example less sugar or salt.",
+      hi: "डायबिटीज़ या हाई ब्लड प्रेशर जैसी स्थितियाँ वैकल्पिक रूप से बताएँ। सुझाव, मील प्लान और रेसिपी उसी हिसाब से बदलते हैं — जैसे कम चीनी या कम नमक।",
+    },
+  },
+  {
+    icon: "🏆",
+    title: { en: "Automatic leaderboard", hi: "ऑटोमैटिक लीडरबोर्ड" },
+    body: {
+      en: "No more Update button. When you beat your best score or longest streak, the leaderboard updates by itself.",
+      hi: "अब Update बटन की ज़रूरत नहीं। जब आप अपना बेस्ट स्कोर या सबसे लंबी स्ट्रीक पार करते हैं, लीडरबोर्ड अपने-आप अपडेट हो जाता है।",
+    },
+  },
+  {
+    icon: "🧭",
+    title: { en: "Guided tutorial", hi: "गाइडेड ट्यूटोरियल" },
+    body: {
+      en: "New here? A short guided tour walks you through logging meals, your stats and the meal planner. Replay it anytime from Settings.",
+      hi: "नए हैं? एक छोटा गाइडेड टूर आपको मील लॉग करना, आँकड़े और मील प्लानर दिखाता है। सेटिंग्स से कभी भी दोबारा देखें।",
+    },
+  },
   {
     icon: "🥗",
     title: { en: "Smarter food picks", hi: "स्मार्ट फ़ूड सुझाव" },
