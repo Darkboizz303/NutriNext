@@ -46,6 +46,18 @@ function AboutPage() {
         </ul>
       </section>
 
+      <section className="rounded-2xl border bg-card p-4 space-y-3">
+        <div className="text-leaf font-semibold flex items-center gap-2"><Target className="h-4 w-4" /> How we calculate your numbers</div>
+        <ul className="text-sm text-muted-foreground space-y-1.5 list-disc pl-5">
+          <li><b>Calories:</b> Mifflin-St Jeor equation × your activity level. Weight-loss and gain goals adjust this by about 20% (at most 500 kcal). Never below 1500 (men) or 1200 (women), and no calorie deficit under 18 or when underweight.</li>
+          <li><b>Protein:</b> based on a healthy reference weight, about 1.0 g/kg to maintain, 1.4 g/kg to lose and 1.6 g/kg to gain (the ICMR-NIN daily requirement is about 0.83 g/kg).</li>
+          <li><b>Fat and carbs:</b> fat is roughly 22–30% of calories, carbohydrates are the rest.</li>
+          <li><b>Water:</b> about 35 ml per kg of body weight (glasses of 250 ml).</li>
+          <li><b>Food values:</b> typical household-serving estimates that can vary with how food is cooked. Meals looked up by AI are estimates and are checked for consistency.</li>
+        </ul>
+        <p className="text-xs text-muted-foreground">General guidance only — not medical advice. If you have a health condition, follow your doctor's or dietitian's plan.</p>
+      </section>
+
       {/* Added Team Heading */}
       <div className="pt-2">
         <h2 className="font-display text-2xl font-bold text-leaf">The NutriNext Team💚</h2>
