@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { foodsForDiet, FOODS } from "@/data/foods";
 import { useApp, type MealType } from "@/state/AppState";
-import { Plus, Search, Droplet, Star, Utensils, Sparkles } from "lucide-react";
+import { Plus, Search, Droplet, Star, Utensils, Sparkles, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CustomMealDialog } from "./CustomMealDialog";
 import { MEAL_TYPICAL } from "@/data/meal-picks";
@@ -23,6 +23,8 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
   const [meal, setMeal] = useState<MealType>(defaultMeal);
   const { addLog, addWater, diet, logs, language, customFoods } = useApp();
   const [customOpen, setCustomOpen] = useState(false);
+  const [justAdded, setJustAdded] = useState<Record<string, boolean>>({}); // shows a ✓ on foods just added
+  const [addedCount, setAddedCount] = useState(0);
 
   // Local per-food quantities inside the add dialog
   const [qtys, setQtys] = useState<Record<string, number>>({});
@@ -94,11 +96,27 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
             onClick={() => {
               addLog(f.id, meal, qty);
               toast.success(`${qty > 1 ? qty + '× ' : ''}${foodName(language, f.name)} added to ${t(language, meal)}`);
+              setAddedCount((n) => n + 1);
+              setQtys((s) => ({ ...s, [f.id]: 1 }));
+              setJustAdded((s) => ({ ...s, [f.id]: true }));
+              setTimeout(() => setJustAdded((s) => ({ ...s, [f.id]: false })), 1500);
             }}
-            className="ml-2 h-9 w-9 rounded-lg bg-leaf text-primary-foreground flex items-center justify-center"
+            className={`ml-2 h-9 shrink-0 rounded-lg px-3 text-sm font-semibold flex items-center gap-1 transition-colors ${
+              justAdded[f.id] ? "border border-leaf bg-leaf-soft text-leaf" : "bg-leaf text-primary-foreground"
+            }`}
             aria-label={`Add ${f.name} to ${meal}`}
           >
-            <Plus className="h-4 w-4" />
+            {justAdded[f.id] ? (
+              <>
+                <Check className="h-4 w-4" />
+                {language === "Hindi" ? "जोड़ा" : "Added"}
+              </>
+            ) : (
+              <>
+                <Plus className="h-4 w-4" />
+                {t(language, "Add")}
+              </>
+            )}
           </button>
         </div>
       </div>
@@ -108,7 +126,16 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
 
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (!o) {
+          setAddedCount(0);
+          setJustAdded({});
+        }
+      }}
+    >
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="max-w-md p-0 overflow-hidden">
         <DialogHeader className="px-5 pt-5">
@@ -198,6 +225,11 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
               </div>
             )}
           </div>
+          {addedCount > 0 && (
+            <Button onClick={() => setOpen(false)} className="w-full rounded-xl bg-leaf text-primary-foreground hover:bg-leaf/90">
+              <Check className="h-4 w-4" /> {language === "Hindi" ? `हो गया · ${addedCount} जोड़े` : `Done · ${addedCount} added`}
+            </Button>
+          )}
           <Button
             variant="outline"
             onClick={() => setCustomOpen(true)}
