@@ -15,6 +15,14 @@ export const RELEASE_TITLE: Bilingual = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    icon: "✅",
+    title: { en: "Fixes and better accuracy", hi: "सुधार और बेहतर सटीकता" },
+    body: {
+      en: "Adding meals is clearer and more reliable, water now resets every day, dates follow your local time, and weekly stats count every serving.",
+      hi: "मील जोड़ना अब ज़्यादा साफ़ और भरोसेमंद है, पानी रोज़ रीसेट होता है, तारीख़ें आपके स्थानीय समय पर चलती हैं, और साप्ताहिक आँकड़े हर सर्विंग गिनते हैं।",
+    },
+  },
+  {
     icon: "🩺",
     title: { en: "Food that fits your health", hi: "आपकी सेहत के हिसाब से खाना" },
     body: {
