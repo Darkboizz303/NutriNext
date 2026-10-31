@@ -2,6 +2,8 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { FOODS, type FoodItem } from "@/data/foods";
 import { playPop, playWater, playWinners, playRemove, playCheat } from "@/lib/sounds";
 import type { ConditionId } from "@/data/conditions";
+import { localDateKey, shiftDateKey } from "@/lib/dates";
+import { uid } from "@/lib/uid";
 
 export type Gender = "Male" | "Female";
 export type Activity = "Sedentary" | "Lightly Active" | "Moderately Active" | "Very Active" | "Extra Active";
@@ -35,6 +37,7 @@ type State = {
   user: UserProfile | null;
   logs: LoggedFood[];
   water: number;
+  waterDate: string; // yyyy-mm-dd the water count belongs to (it resets every day)
   diet: Diet;
   calorieGoalOverride: number | null;
   darkMode: boolean;
@@ -54,6 +57,7 @@ const defaultState: State = {
   user: null,
   logs: [],
   water: 0,
+  waterDate: "",
   diet: "Vegetarian",
   calorieGoalOverride: null,
   darkMode: false,
@@ -125,7 +129,7 @@ type Ctx = State & {
 const AppCtx = createContext<Ctx | null>(null);
 
 function today() {
-  return new Date().toISOString().slice(0, 10);
+  return localDateKey();
 }
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
@@ -139,7 +143,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hydrated) return;
-    localStorage.setItem(KEY, JSON.stringify(s));
+    try {
+      localStorage.setItem(KEY, JSON.stringify(s));
+    } catch {
+      /* storage full or blocked (e.g. private mode): keep running, just don't save */
+    }
     document.documentElement.classList.toggle("dark", s.darkMode);
   }, [s, hydrated]);
 
@@ -167,8 +175,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     // Standard safe deficit/surplus: ~20% of TDEE, capped at 500 kcal/day (≈1 lb/week).
     // Sources: NIH/CDC weight-management guidelines, Academy of Nutrition & Dietetics.
     const delta = Math.min(500, Math.round(tdee * 0.2));
+    // Safety: no calorie deficit for anyone under 18 or who is already underweight (BMI < 18.5).
+    const bmiNow = u.height > 0 ? u.weight / Math.pow(u.height / 100, 2) : 22;
+    const noDeficit = u.age < 18 || bmiNow < 18.5;
     let target = tdee;
-    if (u.goal === "Lose Weight") target = tdee - delta;
+    if (u.goal === "Lose Weight" && !noDeficit) target = tdee - delta;
     else if (u.goal === "Gain Weight") target = tdee + delta;
     // Medical safety floor: never recommend below 1500 kcal (men) / 1200 kcal (women).
     const floor = u.gender === "Male" ? 1500 : 1200;
@@ -189,11 +200,18 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     }
     const w = s.user.weight;
     const goal = s.user.goal;
-    // Protein g/kg — midpoint of recommended range per goal.
-    const proteinPerKg = goal === "Lose Weight" ? 1.4 : goal === "Gain Weight" ? 1.9 : 1.0;
-    let protein = Math.round(w * proteinPerKg);
-    // Safety: keep protein within sane bounds (0.6–2.5 g/kg).
-    protein = clamp(protein, Math.round(w * 0.6), Math.round(w * 2.5));
+    // Protein is based on a healthy REFERENCE weight. Above BMI 25 we use an adjusted weight
+    // (ideal weight + 25% of the excess); using full body weight gives unrealistically high targets.
+    const heightCm = s.user.height;
+    const idealKg = (s.user.gender === "Male" ? 50 : 45.5) + 0.9065 * Math.max(0, heightCm - 152.4); // Devine formula
+    const bmi = heightCm > 0 ? w / Math.pow(heightCm / 100, 2) : 22;
+    const refKg = bmi >= 25 ? Math.min(w, idealKg + 0.25 * (w - idealKg)) : w;
+    // Protein g/kg: ICMR-NIN RDA is ~0.83 g/kg; higher values only for weight loss / muscle gain. Kidney disease: keep at 0.8.
+    const kidney = s.user.conditions?.includes("kidney");
+    const proteinPerKg = kidney ? 0.8 : goal === "Lose Weight" ? 1.4 : goal === "Gain Weight" ? 1.6 : 1.0;
+    let protein = Math.round(refKg * proteinPerKg);
+    // Safety: keep protein within sane bounds (0.6–2.0 g/kg of reference weight).
+    protein = clamp(protein, Math.round(refKg * 0.6), Math.round(refKg * 2.0));
 
     // Fat % of total calories — midpoint per goal.
     const fatPct = goal === "Lose Weight" ? 0.225 : goal === "Gain Weight" ? 0.30 : 0.25;
@@ -278,7 +296,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   // streak but keeps it alive. Two missed days in a row end the streak.
   const streak = useMemo(() => {
     let count = 0;
-    const d = new Date(t);
     // If today already broken, streak is 0.
     if (streakBrokenToday) return 0;
     // Count today only if user logged something or marked cheat.
@@ -286,8 +303,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     // Step back day by day.
     let missed = 0;
     for (let i = 1; i < 400; i++) {
-      d.setDate(d.getDate() - 1);
-      const key = d.toISOString().slice(0, 10);
+      const key = shiftDateKey(t, -i);
       if (s.cheatDates.includes(key)) { missed = 0; count++; continue; }
       if (!dailyTotals.has(key)) {
         missed++;
@@ -313,13 +329,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const value: Ctx = {
     ...s,
+    water: s.waterDate === t ? s.water : 0, // water starts again at 0 every day
     saveUser: (user) => update({ user }),
-    resetUser: () => update({ user: null, logs: [], water: 0, cheatDates: [] }),
+    resetUser: () => update({ user: null, logs: [], water: 0, waterDate: "", cheatDates: [] }),
     addLog: (foodId, meal, quantity = 1) => {
       playPop();
       const now = new Date();
       const log: LoggedFood = {
-        id: crypto.randomUUID(),
+        id: uid(),
         foodId,
         meal,
         date: t,
@@ -338,7 +355,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     },
     addWater: () => {
       playWater();
-      update((p) => ({ ...p, water: p.water + 1 }));
+      update((p) => {
+        const day = today();
+        return { ...p, water: (p.waterDate === day ? p.water : 0) + 1, waterDate: day };
+      });
     },
     setDiet: (diet) => update({ diet }),
     setCalorieGoal: (n) => update({ calorieGoalOverride: n }),
@@ -360,7 +380,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     undoCheatDay: () =>
       update((p) => ({ ...p, cheatDates: p.cheatDates.filter((d) => d !== today()) })),
     addCustomFood: (f) => {
-      const food: FoodItem = { ...f, id: `custom-${crypto.randomUUID().slice(0, 8)}`, category: "veg", tag: "Custom" };
+      const food: FoodItem = { ...f, id: `custom-${uid().slice(0, 8)}`, category: "veg", tag: "Custom" };
       update((p) => ({ ...p, customFoods: [...p.customFoods, food] }));
       return food;
     },
