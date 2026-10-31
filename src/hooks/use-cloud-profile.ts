@@ -26,7 +26,7 @@ const DIRTY_KEY = "nutrinext:cloud-dirty"; // "1" while there are changes not ye
 const SYNCED_KEY = "nutrinext:cloud-synced"; // fingerprint of the data known to match the cloud
 
 const SYNC_KEYS = [
-  "user", "logs", "water", "diet", "calorieGoalOverride", "darkMode", "notifications",
+  "user", "logs", "water", "waterDate", "diet", "calorieGoalOverride", "darkMode", "notifications",
   "units", "avatar", "background", "cheatDates", "customFoods", "language", "pantry",
 ] as const;
 
@@ -34,6 +34,7 @@ const BASE: Record<string, unknown> = {
   user: null,
   logs: [],
   water: 0,
+  waterDate: "",
   diet: "Vegetarian",
   calorieGoalOverride: null,
   darkMode: false,
@@ -221,7 +222,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    user?.id, restoring, tick, app.user, app.logs, app.water, app.diet, app.avatar, app.background,
+    user?.id, restoring, tick, app.user, app.logs, app.water, app.waterDate, app.diet, app.avatar, app.background,
     app.cheatDates, app.customFoods, app.language, app.darkMode, app.calorieGoalOverride,
     app.units, app.notifications, app.pantry,
   ]);
