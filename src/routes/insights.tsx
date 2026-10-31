@@ -3,6 +3,7 @@ import { OnboardingForm } from "@/components/nw/OnboardingForm";
 import { useApp } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, PieChart, Pie, Cell } from "recharts";
+import { localDateKey, shiftDateKey } from "@/lib/dates";
 
 export const Route = createFileRoute("/insights")({
   head: () => ({ meta: [{ title: "Nutritional Status — NutriNext" }] }),
@@ -13,15 +14,20 @@ function Insights() {
   const app = useApp();
   if (!app.user) return <OnboardingForm />;
 
+  const todayKey = localDateKey();
   const days = Array.from({ length: 7 }).map((_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() - (6 - i));
-    const date = d.toISOString().slice(0, 10);
-    const cals = app.logs
-      .filter((l) => l.date === date)
-      .reduce((s, l) => s + (app.getFood(l.foodId)?.calories ?? 0), 0);
-    return { day: d.toLocaleDateString(undefined, { weekday: "short" }), cals };
+    const date = shiftDateKey(todayKey, -(6 - i));
+    const [y, m, dd] = date.split("-").map(Number);
+    // each log counts all of its servings (quantity), same as the daily totals
+    const cals = Math.round(
+      app.logs
+        .filter((l) => l.date === date)
+        .reduce((s, l) => s + (app.getFood(l.foodId)?.calories ?? 0) * (l.quantity ?? 1), 0),
+    );
+    return { day: new Date(y, m - 1, dd).toLocaleDateString(undefined, { weekday: "short" }), cals };
   });
+  const loggedDays = days.filter((d) => d.cals > 0);
+  const avgCals = loggedDays.length ? Math.round(loggedDays.reduce((s, d) => s + d.cals, 0) / loggedDays.length) : 0;
 
   const macroData = [
     { name: "Protein", value: app.totals.protein, color: "var(--protein)" },
@@ -71,7 +77,9 @@ function Insights() {
       <section className="rounded-2xl bg-leaf-soft/60 p-4 text-sm">
         <div className="font-semibold text-leaf">Weekly Summary</div>
         <p className="text-xs text-muted-foreground mt-1">
-          Avg {Math.round(days.reduce((s, d) => s + d.cals, 0) / 7)} kcal/day across the last 7 days. Keep going — consistency beats perfection.
+          {loggedDays.length
+            ? `Avg ${avgCals} kcal/day across the ${loggedDays.length} day${loggedDays.length > 1 ? "s" : ""} you logged this week. Keep going — consistency beats perfection.`
+            : "Log a meal to see your weekly summary. Consistency beats perfection."}
         </p>
       </section>
     </PhoneFrame>
