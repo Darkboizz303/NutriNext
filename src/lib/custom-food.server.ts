@@ -51,6 +51,7 @@ export async function lookupFoodNutrition(query: string, amount?: string): Promi
     const { output } = await generateText({
       model: gateway(process.env.GROQ_MODEL || "openai/gpt-oss-120b"),
       output: Output.object({ schema: Schema }),
+      abortSignal: AbortSignal.timeout(20_000),
       prompt,
     });
 
@@ -63,15 +64,26 @@ export async function lookupFoodNutrition(query: string, amount?: string): Promi
       return Number.isFinite(v) && v >= 0 ? Math.round(v * 10) / 10 : 0;
     };
 
+    const protein = num(output.protein);
+    const carbs = num(output.carbs);
+    const fat = num(output.fat);
+    let calories = Math.round(num(output.calories));
+    // Sanity check on AI numbers: calories must roughly match 4·protein + 4·carbs + 9·fat.
+    const derived = Math.round(protein * 4 + carbs * 4 + fat * 9);
+    if (derived > 0 && (calories === 0 || Math.abs(calories - derived) / derived > 0.25)) calories = derived;
+    if (calories <= 0 || calories > 3000 || protein > 250 || carbs > 500 || fat > 250) {
+      return { exists: false, reason: "That nutrition estimate doesn't look realistic. Try adding the portion, like '1 bowl'." };
+    }
+
     return {
       exists: true,
       food: {
         name: output.name.trim().slice(0, 60),
         serving: portion || output.serving?.trim() || "1 serving",
-        calories: Math.round(num(output.calories)),
-        protein: num(output.protein),
-        carbs: num(output.carbs),
-        fat: num(output.fat),
+        calories,
+        protein,
+        carbs,
+        fat,
         emoji: output.emoji?.trim().slice(0, 4) || "🍽️",
       },
     };
