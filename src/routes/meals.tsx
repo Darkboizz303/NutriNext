@@ -9,6 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { toast } from "sonner";
 import { useState } from "react";
 import { foodDisplayName } from "@/lib/i18n";
+import { localDateKey, shiftDateKey } from "@/lib/dates";
 
 export const Route = createFileRoute("/meals")({
   head: () => ({ meta: [{ title: "Daily Meal — NutriNext" }] }),
@@ -30,7 +31,7 @@ function Meals() {
   const [mealFilter, setMealFilter] = useState<MealFilter>("All");
   if (!app.user) return <OnboardingForm />;
 
-  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const yesterday = shiftDateKey(localDateKey(), -1);
   const yLogs = app.logs.filter((l) => l.date === yesterday).map((l) => ({ ...l, food: app.getFood(l.foodId)! })).filter((l) => l.food);
 
   const passesFilter = (l: any) => (mealFilter === "All" || l.meal === mealFilter) && (!q || l.food.name.toLowerCase().includes(q.toLowerCase()));
