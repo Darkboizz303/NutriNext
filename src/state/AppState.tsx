@@ -233,7 +233,21 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     return { proteinTarget: protein, fatTarget: fat, carbsTarget: carbs, waterTarget: water };
   }, [s.user, calorieTarget]);
 
-  const t = today();
+  // The current day, kept fresh: it rolls over at local midnight even if the app stays open overnight.
+  const [t, setT] = useState(today);
+  useEffect(() => {
+    const check = () =>
+      setT((k) => {
+        const n = today();
+        return n === k ? k : n;
+      });
+    const id = setInterval(check, 30_000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, []);
   const allFoods = useMemo(() => [...FOODS, ...s.customFoods], [s.customFoods]);
   const getFood = (id: string) => allFoods.find((f) => f.id === id);
 
@@ -339,7 +353,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         id: uid(),
         foodId,
         meal,
-        date: t,
+        date: today(), // read at the moment of logging, never a stale value
         time: now.toTimeString().slice(0, 5),
         loggedAt: now.getTime(),
         quantity: Math.max(1, Math.round(quantity || 1)),
