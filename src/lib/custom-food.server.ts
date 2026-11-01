@@ -70,8 +70,10 @@ export async function lookupFoodNutrition(query: string, amount?: string): Promi
     let calories = Math.round(num(output.calories));
     // Sanity check on AI numbers: calories must roughly match 4·protein + 4·carbs + 9·fat.
     const derived = Math.round(protein * 4 + carbs * 4 + fat * 9);
-    if (derived > 0 && (calories === 0 || Math.abs(calories - derived) / derived > 0.25)) calories = derived;
-    if (calories <= 0 || calories > 3000 || protein > 250 || carbs > 500 || fat > 250) {
+    // (small differences are normal for tiny values and for fibre/alcohol, so allow a margin)
+    if (derived > 0 && (calories === 0 || Math.abs(calories - derived) > Math.max(20, derived * 0.25))) calories = derived;
+    // 0 kcal is fine for water, black tea and diet drinks; only negative or absurd values are rejected.
+    if (calories < 0 || calories > 3000 || protein > 250 || carbs > 500 || fat > 250) {
       return { exists: false, reason: "That nutrition estimate doesn't look realistic. Try adding the portion, like '1 bowl'." };
     }
 
