@@ -211,6 +211,11 @@ export function OnboardingForm() {
                 ))}
               </SelectContent>
             </Select>
+            {goal === "Lose Weight" && (
+              <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
+                Safety: if you are under 18 or underweight (BMI below 18.5), NutriNext does not set a calorie deficit — it uses maintenance calories instead.
+              </p>
+            )}
           </Field>
           <Field label="Diet Preference">
             <Select value={diet} onValueChange={(v) => setDietLocal(v as Diet)}>
