@@ -57,7 +57,6 @@ const STEPS: Step[] = [
     id: "details",
     kind: "action",
     target: "onboarding-form",
-    actionTarget: "onboarding-submit",
     text: {
       en: "Welcome to NutriNext! 👋 Let's start with you. Fill in your name, age, height, weight and goal, then tap “Get Started”.",
       hi: "NutriNext में आपका स्वागत है! 👋 सबसे पहले अपनी जानकारी भरें — नाम, उम्र, कद, वज़न और लक्ष्य — फिर “Get Started” दबाएँ।",
