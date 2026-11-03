@@ -470,7 +470,7 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
   // "Done" on the add-your-meals step: close the food window (so the bottom bar is reachable) and move on.
   const finishManualStep = useCallback(() => {
     if (idx === null) return;
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+   (document.querySelector('[role="dialog"] button:has(svg.lucide-x), [role="dialog"] [aria-label="Close"]') as HTMLButtonElement | null)?.click();
     setTimeout(() => go(idx + 1), 300);
   }, [idx, go]);
 
