@@ -18,7 +18,7 @@ import { registerServiceWorker } from "@/lib/register-sw";
 import { WhatsNewDialog } from "@/components/nw/WhatsNewDialog";
 import { CloudSyncProvider } from "@/hooks/use-cloud-profile";
 import { TutorialProvider } from "@/components/nw/Tutorial";
-//import { LeaderboardAutoSync } from "../src/components/nw/LeaderboardAutoSync";
+import { LeaderboardAutoSync } from "../src/components/nw/LeaderboardAutoSync";
 
 function NotFoundComponent() {
   return (
