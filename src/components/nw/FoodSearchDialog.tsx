@@ -3,9 +3,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { foodsForDiet, FOODS } from "@/data/foods";
 import { useApp, type MealType } from "@/state/AppState";
-import { Plus, Search, Droplet, Star, Utensils, Sparkles, Check } from "lucide-react";
+import { Plus, Search, Droplet, Star, Utensils, Sparkles, Check, MoonStar, Lightbulb, ChevronRight, Leaf } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CustomMealDialog } from "./CustomMealDialog";
+import { FastPicker } from "./FastPicker";
+import { fastModeInfo, PHALAHAR_IDS } from "@/data/fasts";
 import { MEAL_TYPICAL } from "@/data/meal-picks";
 import { toast } from "sonner";
 import type { ReactNode } from "react";
@@ -21,7 +23,9 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [meal, setMeal] = useState<MealType>(defaultMeal);
-  const { addLog, addWater, diet, logs, language, customFoods } = useApp();
+  const { addLog, addWater, diet, logs, language, customFoods, fastToday, undoFast } = useApp();
+  const hi = language === "Hindi";
+  const mode = fastToday ? fastModeInfo(fastToday.mode) : null;
   const [customOpen, setCustomOpen] = useState(false);
   const [justAdded, setJustAdded] = useState<Record<string, boolean>>({}); // shows a ✓ on foods just added
   const [addedCount, setAddedCount] = useState(0);
@@ -59,6 +63,34 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
     : [];
 
   const meals: MealType[] = ["Breakfast", "Lunch", "Evening", "Dinner"];
+
+  const renderWaterSection = () => (
+    <div className="pb-2">
+      <div className="text-[11px] uppercase tracking-wide text-muted-foreground px-2 pb-1 pt-1 flex items-center gap-1">
+        <Droplet className="h-3 w-3" /> {t(language, "Water")}
+      </div>
+      {WATER_OPTIONS.map((w) => (
+        <button
+          key={w.id}
+          onClick={() => {
+            for (let i = 0; i < w.glasses; i++) addWater();
+            toast.success(`Added ${t(language, w.label)}`);
+          }}
+          className="w-full flex items-center justify-between gap-3 py-2.5 text-left hover:bg-muted/50 px-2 rounded-lg"
+        >
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-lg bg-sky-100 dark:bg-sky-950 flex items-center justify-center text-lg">{w.emoji}</div>
+            <div>
+              <div className="text-sm font-medium">{t(language, w.label)}</div>
+              <div className="text-xs text-muted-foreground">{w.glasses} glass{w.glasses > 1 ? "es" : ""} • 0 kcal</div>
+            </div>
+          </div>
+          <Plus className="h-4 w-4 text-sky-500" />
+        </button>
+      ))}
+    </div>
+  );
+
 
   const renderFoodButton = (f: (typeof available)[number]) => {
     const qty = getQty(f.id);
@@ -142,12 +174,46 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
           <DialogTitle className="text-leaf">{t(language, "Add a meal")}</DialogTitle>
         </DialogHeader>
         <div className="px-5 pb-5 space-y-3">
+          {!fastToday && (
+            <FastPicker
+              trigger={
+                <button className="w-full flex items-center justify-between rounded-xl border border-leaf/40 bg-leaf-soft/40 px-3 py-2.5 text-left hover:bg-leaf-soft active:scale-[0.98] transition">
+                  <div className="flex items-center gap-2.5">
+                    <div className="h-8 w-8 rounded-lg bg-leaf/15 flex items-center justify-center"><MoonStar className="h-4 w-4 text-leaf" /></div>
+                    <div>
+                      <div className="text-sm font-semibold text-leaf">{hi ? "आज उपवास है?" : "Fasting today?"}</div>
+                      <div className="text-[10px] text-muted-foreground">{hi ? "स्ट्रीक सुरक्षित रहेगी • अधिकतम 2 लगातार दिन" : "Streak stays safe • max 2 days in a row"}</div>
+                    </div>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-leaf" />
+                </button>
+              }
+            />
+          )}
+          {fastToday && mode && (
+            <div className="rounded-xl border border-orange-200 bg-orange-50 dark:bg-orange-950/30 p-3">
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-lg bg-orange-100 dark:bg-orange-900 flex items-center justify-center text-lg">{mode.emoji}</div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-bold text-orange-800 dark:text-orange-300 truncate">{hi ? mode.nameHi : mode.name}</div>
+                  <div className="text-[10px] text-orange-700/80 dark:text-orange-300/80">{hi ? `दिन ${fastToday.day} / अधिकतम 2` : `Day ${fastToday.day} of max 2`} • {hi ? "स्ट्रीक सुरक्षित" : "streak safe"}</div>
+                </div>
+                <button
+                  onClick={() => { undoFast(); toast.success(hi ? "उपवास रद्द — अब भोजन दर्ज कर सकते हैं।" : "Fast undone — you can log meals again."); }}
+                  className="shrink-0 rounded-lg border border-orange-300 bg-white dark:bg-transparent text-orange-700 dark:text-orange-300 text-xs font-semibold px-3 py-1.5 active:scale-95 transition"
+                >
+                  Undo
+                </button>
+              </div>
+            </div>
+          )}
           <div className="flex gap-1 overflow-x-auto">
             {meals.map((m) => (
               <button
                 key={m}
+                disabled={!!fastToday}
                 onClick={() => setMeal(m)}
-                className={`px-3 py-1.5 rounded-full text-xs border ${meal === m ? "bg-leaf text-primary-foreground border-leaf" : "border-border text-muted-foreground"}`}
+                className={`px-3 py-1.5 rounded-full text-xs border ${meal === m ? "bg-leaf text-primary-foreground border-leaf" : "border-border text-muted-foreground"} ${fastToday ? "opacity-40 pointer-events-none" : ""}`}
               >
                 {t(language, m)}
               </button>
@@ -155,10 +221,44 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
           </div>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(language, "Search foods...")} className="pl-9 rounded-xl" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} disabled={!!fastToday} placeholder={t(language, "Search foods...")} className="pl-9 rounded-xl" />
           </div>
           <div className="max-h-80 overflow-y-auto divide-y">
-            {q === "" && (
+            {fastToday && mode && (
+              <>
+                {mode.id === "nirjala" ? (
+                  <div className="py-6 px-3 text-center space-y-2">
+                    <div className="text-3xl">🔥</div>
+                    <div className="text-sm font-semibold text-orange-800 dark:text-orange-300">
+                      {hi ? "निर्जला उपवास — आज न भोजन, न पानी।" : "Nirjala fast — no food or water today."}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground">{(hi ? mode.tipsHi : mode.tips)[1]}</div>
+                  </div>
+                ) : (
+                  <>
+                    {mode.allowWater && renderWaterSection()}
+                    {mode.allowPhalahar && (
+                      <div className="pb-2">
+                        <div className="text-[11px] uppercase tracking-wide text-muted-foreground px-2 pb-1 pt-1 flex items-center gap-1">
+                          <Leaf className="h-3 w-3 text-leaf" /> {hi ? "उपवास में खा सकते हैं" : "Upwas foods you can eat"}
+                        </div>
+                        {available.filter((f) => PHALAHAR_IDS.has(f.id)).map(renderFoodButton)}
+                      </div>
+                    )}
+                    <div className="pt-2 pb-1 text-[11px] text-muted-foreground flex items-start gap-1.5 px-2">
+                      <Lightbulb className="h-3.5 w-3.5 text-amber-500 mt-0.5 shrink-0" />
+                      <span>{(() => { const tips = hi ? mode.tipsHi : mode.tips; return tips[new Date().getDate() % tips.length]; })()}</span>
+                    </div>
+                    {mode.id !== "phalahar" && (
+                      <div className="pt-1 pb-2 text-[11px] text-center text-muted-foreground">
+                        {hi ? "भोजन दर्ज करना बंद है — उपवास रद्द करने के लिए ऊपर Undo दबाएँ।" : "Meal logging is off — tap Undo above to end your fast."}
+                      </div>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+            {!fastToday && q === "" && (
               <>
                 <div className="pb-2">
                   <div className="text-[11px] uppercase tracking-wide text-muted-foreground px-2 pb-1 pt-1 flex items-center gap-1">
@@ -209,8 +309,8 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
                 </div>
               </>
             )}
-            {q !== "" && filtered.map(renderFoodButton)}
-            {q !== "" && filtered.length === 0 && (
+            {!fastToday && q !== "" && filtered.map(renderFoodButton)}
+            {!fastToday && q !== "" && filtered.length === 0 && (
               <div className="py-6 px-2 text-center space-y-3">
                 <div className="text-sm text-muted-foreground">No foods found for “{q}”.</div>
                 <Button
