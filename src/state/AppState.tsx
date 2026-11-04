@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FOODS, type FoodItem } from "@/data/foods";
-import { playPop, playWater, playWinners, playRemove, playCheat } from "@/lib/sounds";
+import { playPop, playWater, playWinners, playRemove, playCheat, playSuccess, playError } from "@/lib/sounds";
+import { canLogDuringFast, MAX_CONSECUTIVE_FASTS, type FastEntry, type FastMode } from "@/data/fasts";
+import { toast } from "sonner";
 import type { ConditionId } from "@/data/conditions";
 import { localDateKey, shiftDateKey } from "@/lib/dates";
 import { uid } from "@/lib/uid";
@@ -46,6 +48,7 @@ type State = {
   avatar: string | null;
   background: string | null;
   cheatDates: string[]; // yyyy-mm-dd marked as cheat days (1/month)
+  fasts: FastEntry[]; // days marked as fasting days, with the fast mode
   customFoods: FoodItem[]; // user-added meals with AI-looked-up nutrition
   language: "English" | "Hindi";
   pantry: string[]; // items the user has available at home (for meal planning)
@@ -66,6 +69,7 @@ const defaultState: State = {
   avatar: null,
   background: null,
   cheatDates: [],
+  fasts: [],
   customFoods: [],
   language: "English",
   pantry: [],
@@ -81,6 +85,7 @@ function load(): State {
     if (parsed.logs && Array.isArray(parsed.logs)) {
       parsed.logs = parsed.logs.map((l: any) => ({ ...l, quantity: typeof l.quantity === "number" && l.quantity > 0 ? l.quantity : 1 }));
     }
+    if (!Array.isArray(parsed.fasts)) parsed.fasts = [];
     return parsed;
   } catch {
     return defaultState;
@@ -104,6 +109,8 @@ type Ctx = State & {
   updateUser: (patch: Partial<UserProfile>) => void;
   useCheatDay: () => void;
   undoCheatDay: () => void;
+  startFast: (mode: FastMode) => void;
+  undoFast: () => void;
   addCustomFood: (f: Omit<FoodItem, "id" | "category">) => FoodItem;
   setLanguage: (l: "English" | "Hindi") => void;
   setPantry: (items: string[]) => void;
@@ -124,6 +131,8 @@ type Ctx = State & {
   isCheatToday: boolean;
   cheatUsedThisMonth: boolean;
   streakBrokenToday: boolean;
+  fastToday: { mode: FastMode; day: number } | null;
+  fastRuleBrokenToday: boolean;
 };
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -287,8 +296,23 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     return map;
   }, [s.logs, allFoods]);
 
-  // A day is "broken" when limits exceeded (and not a cheat day)
+  // ---- Fasting ----
+  // A fast day is protected: skipping meals on it never breaks the streak.
+  // But fasting more than MAX_CONSECUTIVE_FASTS days in a row breaks the streak immediately.
+  const fastOn = (date: string) => s.fasts.find((f) => f.date === date)?.mode;
+  const consecutiveFasts = (date: string) => {
+    let n = 0;
+    for (let i = 0; i < 400; i++) {
+      const k = i === 0 ? date : shiftDateKey(date, -i);
+      if (fastOn(k)) n++;
+      else break;
+    }
+    return n;
+  };
+
+  // A day is "broken" when limits exceeded (and not a cheat/fast day)
   const isBroken = (date: string) => {
+    if (fastOn(date)) return consecutiveFasts(date) > MAX_CONSECUTIVE_FASTS;
     if (s.cheatDates.includes(date)) return false;
     const tot = dailyTotals.get(date);
     if (!tot) return false;
@@ -302,6 +326,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const streakBrokenToday = isBroken(t);
   const isCheatToday = s.cheatDates.includes(t);
+  const fastEntry = s.fasts.find((f) => f.date === t) ?? null;
   const monthPrefix = t.slice(0, 7);
   const cheatUsedThisMonth = s.cheatDates.some((d) => d.startsWith(monthPrefix));
 
@@ -312,12 +337,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     let count = 0;
     // If today already broken, streak is 0.
     if (streakBrokenToday) return 0;
-    // Count today only if user logged something or marked cheat.
-    if (dailyTotals.has(t) || s.cheatDates.includes(t)) count++;
+    // Count today only if user logged something, marked cheat, or is fasting.
+    if (dailyTotals.has(t) || s.cheatDates.includes(t) || fastOn(t)) count++;
     // Step back day by day.
     let missed = 0;
     for (let i = 1; i < 400; i++) {
       const key = shiftDateKey(t, -i);
+      if (fastOn(key)) { if (isBroken(key)) break; missed = 0; count++; continue; }
       if (s.cheatDates.includes(key)) { missed = 0; count++; continue; }
       if (!dailyTotals.has(key)) {
         missed++;
@@ -330,7 +356,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     }
     return count;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dailyTotals, s.cheatDates, t, calorieTarget, carbsTarget, fatTarget]);
+  }, [dailyTotals, s.cheatDates, s.fasts, t, calorieTarget, carbsTarget, fatTarget]);
 
   // Celebrate with the winners sound whenever the streak goes up.
   const prevStreak = useRef<number | null>(null);
@@ -345,8 +371,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     ...s,
     water: s.waterDate === t ? s.water : 0, // water starts again at 0 every day
     saveUser: (user) => update({ user }),
-    resetUser: () => update({ user: null, logs: [], water: 0, waterDate: "", cheatDates: [] }),
+    resetUser: () => update({ user: null, logs: [], water: 0, waterDate: "", cheatDates: [], fasts: [] }),
     addLog: (foodId, meal, quantity = 1) => {
+      const fast = s.fasts.find((f) => f.date === today())?.mode;
+      if (fast && !canLogDuringFast(fast, foodId)) {
+        playError();
+        toast.error(fast === "nirjala" ? "Nirjala fast today — no food can be logged." : "You're fasting — only water can be logged today.");
+        return;
+      }
       playPop();
       const now = new Date();
       const log: LoggedFood = {
@@ -368,6 +400,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       update((p) => ({ ...p, logs: p.logs.map((l) => (l.id === id ? { ...l, quantity: Math.max(1, Math.round(quantity)) } : l)) }));
     },
     addWater: () => {
+      if (s.fasts.find((f) => f.date === today())?.mode === "nirjala") {
+        playError();
+        toast.error("Nirjala fast today — not even water is consumed.");
+        return;
+      }
       playWater();
       update((p) => {
         const day = today();
@@ -393,6 +430,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     },
     undoCheatDay: () =>
       update((p) => ({ ...p, cheatDates: p.cheatDates.filter((d) => d !== today()) })),
+    startFast: (mode) => {
+      playSuccess();
+      update((p) => {
+        const day = today();
+        const rest = p.fasts.filter((f) => f.date !== day);
+        return { ...p, fasts: [...rest, { date: day, mode }] };
+      });
+    },
+    undoFast: () =>
+      update((p) => ({ ...p, fasts: p.fasts.filter((f) => f.date !== today()) })),
     addCustomFood: (f) => {
       const food: FoodItem = { ...f, id: `custom-${uid().slice(0, 8)}`, category: "veg", tag: "Custom" };
       update((p) => ({ ...p, customFoods: [...p.customFoods, food] }));
@@ -416,6 +463,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     isCheatToday,
     cheatUsedThisMonth,
     streakBrokenToday,
+    fastToday: fastEntry ? { mode: fastEntry.mode, day: consecutiveFasts(t) } : null,
+    fastRuleBrokenToday: !!fastEntry && consecutiveFasts(t) > MAX_CONSECUTIVE_FASTS,
   };
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
