@@ -27,7 +27,7 @@ const SYNCED_KEY = "nutrinext:cloud-synced"; // fingerprint of the data known to
 
 const SYNC_KEYS = [
   "user", "logs", "water", "waterDate", "diet", "calorieGoalOverride", "darkMode", "notifications",
-  "units", "avatar", "background", "cheatDates", "customFoods", "language", "pantry",
+  "units", "avatar", "background", "cheatDates", "fasts", "customFoods", "language", "pantry",
 ] as const;
 
 const BASE: Record<string, unknown> = {
@@ -43,6 +43,7 @@ const BASE: Record<string, unknown> = {
   avatar: null,
   background: null,
   cheatDates: [],
+  fasts: [],
   customFoods: [],
   language: "English",
   pantry: [],
