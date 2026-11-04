@@ -10,7 +10,8 @@ import { PhoneFrame } from "@/components/nw/Shell";
 import { FOODS } from "@/data/foods";
 import { getRecommendationPicks } from "@/data/recommend";
 import { getRecommendationReasons } from "@/lib/recommend.functions";
-import { Flame, Beef, Wheat, Droplet, Lightbulb, ChevronRight, Check, Leaf, Sparkles, Trophy, PartyPopper, AlertTriangle } from "lucide-react";
+import { Flame, Beef, Wheat, Droplet, Lightbulb, ChevronRight, Check, Leaf, Sparkles, Trophy, PartyPopper, AlertTriangle, MoonStar } from "lucide-react";
+import { fastModeInfo } from "@/data/fasts";
 import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
@@ -173,11 +174,33 @@ function Home() {
   });
   const healthScore = scoreBreakdown.total;
 
+  const hi = app.language === "Hindi";
+  const fm = app.fastToday ? fastModeInfo(app.fastToday.mode) : null;
+  const fastTips = fm ? (hi ? fm.tipsHi : fm.tips) : [];
+
   return (
     <PhoneFrame>
-      {/* Cheat day / streak status */}
-      <section className={`rounded-2xl border p-3 flex items-center gap-3 ${app.isCheatToday ? "bg-purple-50 border-purple-200" : app.streakBrokenToday ? "bg-red-50 border-red-200" : "bg-card"}`}>
-        {app.isCheatToday ? (
+      {/* Cheat day / fast / streak status */}
+      <section className={`rounded-2xl border p-3 flex items-center gap-3 ${app.fastToday && app.fastRuleBrokenToday ? "bg-red-50 border-red-200" : app.fastToday ? "bg-orange-50 border-orange-200" : app.isCheatToday ? "bg-purple-50 border-purple-200" : app.streakBrokenToday ? "bg-red-50 border-red-200" : "bg-card"}`}>
+        {app.fastToday && app.fastRuleBrokenToday ? (
+          <>
+            <div className="h-10 w-10 rounded-xl bg-red-200 flex items-center justify-center"><AlertTriangle className="h-5 w-5 text-red-700" /></div>
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-bold text-red-700">{hi ? "लगातार 2 से ज़्यादा दिन उपवास" : "Fasted more than 2 days in a row"}</div>
+              <div className="text-[11px] text-red-700/80">{hi ? "उपवास 2 दिन से आगे नहीं चल सकता — स्ट्रीक टूट गई। आज का उपवास रद्द करें तो वापस मिल जाएगी।" : "Fasts can't go beyond 2 consecutive days — the streak broke. Undo today's fast to restore it."}</div>
+            </div>
+            <button onClick={() => { app.undoFast(); toast.success(hi ? "उपवास रद्द — स्ट्रीक वापस मिल गई।" : "Fast undone — your streak is restored."); }} className="shrink-0 rounded-xl border border-red-300 bg-white text-red-700 text-xs font-semibold px-3 py-2 active:scale-95 transition">Undo Fast</button>
+          </>
+        ) : app.fastToday && fm ? (
+          <>
+            <div className="h-10 w-10 rounded-xl bg-orange-200 flex items-center justify-center"><MoonStar className="h-5 w-5 text-orange-700" /></div>
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-bold text-orange-800">{hi ? fm.nameHi : fm.name} — {hi ? `दिन ${app.fastToday.day}` : `Day ${app.fastToday.day}`}</div>
+              <div className="text-[11px] text-orange-700/80">{fastTips[new Date().getDate() % fastTips.length]}</div>
+            </div>
+            <button onClick={() => { app.undoFast(); toast.success(hi ? "उपवास रद्द — अब भोजन दर्ज कर सकते हैं।" : "Fast undone — you can log meals again."); }} className="shrink-0 rounded-xl border border-orange-300 bg-white text-orange-700 text-xs font-semibold px-3 py-2 active:scale-95 transition">Undo</button>
+          </>
+        ) : app.isCheatToday ? (
           <>
             <div className="h-10 w-10 rounded-xl bg-purple-200 flex items-center justify-center"><PartyPopper className="h-5 w-5 text-purple-700" /></div>
             <div className="flex-1 min-w-0">
@@ -254,7 +277,7 @@ function Home() {
         </div>
 
         {/* Deficiencies — hidden on cheat day */}
-        {!app.isCheatToday && deficiencies.length > 0 && (
+        {!app.isCheatToday && !app.fastToday && deficiencies.length > 0 && (
         <div className="mt-5 border-t pt-4">
           <h3 className="text-xs font-bold tracking-wider text-red-500 mb-3">DEFICIENCIES TODAY</h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -277,7 +300,7 @@ function Home() {
       </section>
 
       {/* Recommended — hidden on cheat day or when the user has no deficiencies */}
-      {!app.isCheatToday && picks.length > 0 && (
+      {!app.isCheatToday && !app.fastToday && picks.length > 0 && (
       <section data-tour="home-recommendations" className="relative rounded-2xl bg-gradient-to-br from-leaf-soft to-leaf-soft/40 p-4 ring-2 ring-leaf/40 shadow-lg shadow-leaf/10">
         <span className="absolute -top-2 left-4 inline-flex items-center gap-1 rounded-full bg-leaf text-primary-foreground text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 shadow">
           <Sparkles className="h-3 w-3" /> For You
@@ -390,7 +413,7 @@ function Home() {
         </DialogContent>
       </Dialog>
 
-      {!app.isCheatToday && picks.length === 0 && app.todayLogs.length > 0 && (
+      {!app.isCheatToday && !app.fastToday && picks.length === 0 && app.todayLogs.length > 0 && (
         <section className="rounded-2xl border border-leaf/30 bg-leaf-soft/30 p-4 flex items-center gap-3">
           <div className="h-10 w-10 rounded-xl bg-leaf/20 flex items-center justify-center"><Check className="h-5 w-5 text-leaf" /></div>
           <div className="flex-1 min-w-0">
