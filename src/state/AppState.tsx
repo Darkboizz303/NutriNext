@@ -133,6 +133,7 @@ type Ctx = State & {
   streakBrokenToday: boolean;
   fastToday: { mode: FastMode; day: number } | null;
   fastRuleBrokenToday: boolean;
+  fastStreakBeforeToday: number;
 };
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -465,6 +466,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     streakBrokenToday,
     fastToday: fastEntry ? { mode: fastEntry.mode, day: consecutiveFasts(t) } : null,
     fastRuleBrokenToday: !!fastEntry && consecutiveFasts(t) > MAX_CONSECUTIVE_FASTS,
+    fastStreakBeforeToday: consecutiveFasts(shiftDateKey(t, -1)),
   };
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
