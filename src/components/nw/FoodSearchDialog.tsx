@@ -260,30 +260,7 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
             )}
             {!fastToday && q === "" && (
               <>
-                <div className="pb-2">
-                  <div className="text-[11px] uppercase tracking-wide text-muted-foreground px-2 pb-1 pt-1 flex items-center gap-1">
-                    <Droplet className="h-3 w-3" /> {t(language, "Water")}
-                  </div>
-                  {WATER_OPTIONS.map((w) => (
-                    <button
-                      key={w.id}
-                      onClick={() => {
-                        for (let i = 0; i < w.glasses; i++) addWater();
-                        toast.success(`Added ${t(language, w.label)}`);
-                      }}
-                      className="w-full flex items-center justify-between gap-3 py-2.5 text-left hover:bg-muted/50 px-2 rounded-lg"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="h-9 w-9 rounded-lg bg-sky-100 dark:bg-sky-950 flex items-center justify-center text-lg">{w.emoji}</div>
-                        <div>
-                          <div className="text-sm font-medium">{t(language, w.label)}</div>
-                          <div className="text-xs text-muted-foreground">{w.glasses} glass{w.glasses > 1 ? "es" : ""} • 0 kcal</div>
-                        </div>
-                      </div>
-                      <Plus className="h-4 w-4 text-sky-500" />
-                    </button>
-                  ))}
-                </div>
+                {renderWaterSection()}
 
                 {mostEatenForMeal.length > 0 && (
                   <div className="pb-2 pt-2">
@@ -330,13 +307,15 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
               <Check className="h-4 w-4" /> {language === "Hindi" ? `हो गया · ${addedCount} जोड़े` : `Done · ${addedCount} added`}
             </Button>
           )}
-          <Button
-            variant="outline"
-            onClick={() => setCustomOpen(true)}
-            className="w-full rounded-xl border-leaf/40 text-leaf hover:bg-leaf/10"
-          >
-            <Sparkles className="h-4 w-4" /> Add a custom meal
-          </Button>
+          {!fastToday && (
+            <Button
+              variant="outline"
+              onClick={() => setCustomOpen(true)}
+              className="w-full rounded-xl border-leaf/40 text-leaf hover:bg-leaf/10"
+            >
+              <Sparkles className="h-4 w-4" /> Add a custom meal
+            </Button>
+          )}
         </div>
       </DialogContent>
       <CustomMealDialog key={customOpen ? q.trim() : "closed"} open={customOpen} onOpenChange={setCustomOpen} meal={meal} initialName={q.trim()} />
