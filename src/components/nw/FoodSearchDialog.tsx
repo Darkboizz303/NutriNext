@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { foodsForDiet, FOODS } from "@/data/foods";
 import { useApp, type MealType } from "@/state/AppState";
-import { Plus, Search, Droplet, Star, Utensils, Sparkles, Check, MoonStar, Lightbulb, ChevronRight, Leaf } from "lucide-react";
+import { Plus, Search, Droplet, Star, Utensils, Sparkles, Check, Lightbulb, Leaf } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CustomMealDialog } from "./CustomMealDialog";
 import { FastPicker } from "./FastPicker";
@@ -174,22 +174,6 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
           <DialogTitle className="text-leaf">{t(language, "Add a meal")}</DialogTitle>
         </DialogHeader>
         <div className="px-5 pb-5 space-y-3">
-          {!fastToday && (
-            <FastPicker
-              trigger={
-                <button className="w-full flex items-center justify-between rounded-xl border border-leaf/40 bg-leaf-soft/40 px-3 py-2.5 text-left hover:bg-leaf-soft active:scale-[0.98] transition">
-                  <div className="flex items-center gap-2.5">
-                    <div className="h-8 w-8 rounded-lg bg-leaf/15 flex items-center justify-center"><MoonStar className="h-4 w-4 text-leaf" /></div>
-                    <div>
-                      <div className="text-sm font-semibold text-leaf">{hi ? "आज उपवास है?" : "Fasting today?"}</div>
-                      <div className="text-[10px] text-muted-foreground">{hi ? "स्ट्रीक सुरक्षित रहेगी • अधिकतम 2 लगातार दिन" : "Streak stays safe • max 2 days in a row"}</div>
-                    </div>
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-leaf" />
-                </button>
-              }
-            />
-          )}
           {fastToday && mode && (
             <div className="rounded-xl border border-orange-200 bg-orange-50 dark:bg-orange-950/30 p-3">
               <div className="flex items-center gap-3">
@@ -207,13 +191,13 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
               </div>
             </div>
           )}
-          <div className="flex gap-1 overflow-x-auto">
+          <div className="grid grid-cols-4 gap-1.5">
             {meals.map((m) => (
               <button
                 key={m}
                 disabled={!!fastToday}
                 onClick={() => setMeal(m)}
-                className={`px-3 py-1.5 rounded-full text-xs border ${meal === m ? "bg-leaf text-primary-foreground border-leaf" : "border-border text-muted-foreground"} ${fastToday ? "opacity-40 pointer-events-none" : ""}`}
+                className={`min-w-0 rounded-lg px-1 py-2 text-[11px] font-medium border transition-colors ${meal === m ? "bg-leaf text-primary-foreground border-leaf" : "border-border text-muted-foreground hover:bg-leaf-soft"} ${fastToday ? "opacity-40 pointer-events-none" : ""}`}
               >
                 {t(language, m)}
               </button>
