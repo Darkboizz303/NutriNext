@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { foodsForDiet, FOODS } from "@/data/foods";
 import { useApp, type MealType } from "@/state/AppState";
-import { Plus, Search, Droplet, Star, Utensils, Sparkles, Check, MoonStar, Lightbulb, ChevronRight, Leaf } from "lucide-react";
+import { Plus, Search, Droplet, Star, Utensils, Sparkles, Check, Lightbulb, Leaf } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CustomMealDialog } from "./CustomMealDialog";
 import { FastPicker } from "./FastPicker";
