@@ -4,12 +4,14 @@ import { useApp, type MealType } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
 import { Input } from "@/components/ui/input";
-import { Search, SlidersHorizontal, Plus, Sun, Sunrise, Sunset, Moon, MoreVertical, Flame, Beef, Wheat, Droplet, Copy, Trash2, Replace } from "lucide-react";
+import { Search, SlidersHorizontal, Plus, Sun, Sunrise, Sunset, Moon, MoreVertical, Flame, Beef, Wheat, Droplet, Copy, Trash2, Replace, MoonStar } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { useState } from "react";
 import { foodDisplayName } from "@/lib/i18n";
 import { localDateKey, shiftDateKey } from "@/lib/dates";
+import { FastPicker } from "@/components/nw/FastPicker";
+import { fastModeInfo } from "@/data/fasts";
 
 export const Route = createFileRoute("/meals")({
   head: () => ({ meta: [{ title: "Daily Meal — NutriNext" }] }),
@@ -60,12 +62,12 @@ function Meals() {
             {mealFilter}
           </button>
         </div>
-        <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1">
+        <div className="grid grid-cols-3 gap-1.5">
           {filters.map((f) => (
             <button
               key={f}
               onClick={() => setMealFilter(f)}
-              className={`shrink-0 px-3 py-1 rounded-full text-[11px] border transition-colors ${mealFilter === f ? "bg-leaf text-primary-foreground border-leaf" : "bg-card text-muted-foreground hover:bg-leaf-soft"}`}>
+              className={`w-full px-2 py-1 rounded-full text-[11px] border transition-colors ${mealFilter === f ? "bg-leaf text-primary-foreground border-leaf" : "bg-card text-muted-foreground hover:bg-leaf-soft"}`}>
               {f}
             </button>
           ))}
@@ -100,6 +102,36 @@ function Meals() {
             })}
           </div>
         </div>
+        {app.fastToday ? (
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-orange-300 bg-orange-50 p-3 dark:bg-orange-950/30">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <MoonStar className="h-5 w-5 shrink-0 text-orange-700 dark:text-orange-300" />
+              <div className="min-w-0">
+                <div className="truncate text-sm font-semibold">{fastModeInfo(app.fastToday.mode).name}</div>
+                <div className="text-xs text-muted-foreground">Day {app.fastToday.day} of max 2 · streak protected</div>
+              </div>
+            </div>
+            <button
+              onClick={() => { app.undoFast(); toast.success("Fast undone — you can log meals again."); }}
+              className="shrink-0 rounded-lg border border-orange-300 bg-card px-3 py-2 text-xs font-semibold text-orange-800 transition-colors hover:bg-orange-100 dark:text-orange-300 dark:hover:bg-orange-900/40"
+            >
+              Undo
+            </button>
+          </div>
+        ) : (
+          <FastPicker
+            trigger={
+              <button className="flex w-full items-center gap-2.5 rounded-xl border border-leaf/40 bg-card px-3 py-2.5 text-left transition-colors hover:bg-leaf-soft">
+                <MoonStar className="h-5 w-5 shrink-0 text-leaf" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-leaf">Fast Mode</span>
+                  <span className="block text-[10px] text-muted-foreground">Choose today’s fasting option</span>
+                </span>
+                <span className="shrink-0 text-leaf" aria-hidden="true">›</span>
+              </button>
+            }
+          />
+        )}
       </section>
 
       <section>
