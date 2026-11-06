@@ -2,12 +2,20 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useApp, type Diet } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { Switch } from "@/components/ui/switch";
-import { Leaf, Drumstick, Sprout, Egg, Target, Ruler, Sun, Bell, User, Info, LogOut, ChevronRight, Check, Camera, Image as ImageIcon, Pencil, X, Languages, Lightbulb } from "lucide-react";
+import { Leaf, Drumstick, Sprout, Egg, Target, Ruler, Sun, Bell, User, Info, LogOut, ChevronRight, Check, Camera, Image as ImageIcon, Pencil, X, Languages, Lightbulb, MessageSquare, Star } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { clearCloudMarkers, localResetState } from "@/hooks/use-cloud-profile";
 import { useTutorial } from "@/components/nw/Tutorial";
+import { useSession } from "@/hooks/use-session";
+import { useServerFn } from "@tanstack/react-start";
+import { submitReview } from "@/lib/inquiries.functions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({ meta: [{ title: "Settings — NutriNext" }] }),
@@ -60,11 +68,20 @@ function readImage(file: File, maxSide = 720): Promise<string> {
 function SettingsPage() {
   const app = useApp();
   const { startTutorial } = useTutorial();
+  const { user: signedInUser } = useSession();
+  const sendReview = useServerFn(submitReview);
   const nav = useNavigate();
   const avatarInput = useRef<HTMLInputElement>(null);
   const bgInput = useRef<HTMLInputElement>(null);
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(app.user?.name ?? "");
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewCategory, setReviewCategory] = useState("General Review");
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewText, setReviewText] = useState("");
+  const [submitAnonymously, setSubmitAnonymously] = useState(false);
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewName, setReviewName] = useState(app.user?.name ?? "");
 
   const initials = (app.user?.name ?? "U")
     .split(" ")
@@ -93,6 +110,32 @@ function SettingsPage() {
     app.updateUser({ name: v });
     setEditingName(false);
     toast.success("Name updated");
+  }
+
+  async function handleReviewSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = reviewText.trim();
+    const name = signedInUser && !submitAnonymously ? (reviewName.trim() || app.user?.name || "NutriNext User") : "Anonymous";
+    if (text.length < 10) return toast.error("Please write at least 10 characters.");
+    setReviewSubmitting(true);
+    try {
+      await sendReview({
+        data: {
+          name,
+          email: signedInUser && !submitAnonymously ? signedInUser.email ?? "" : "",
+          category: reviewCategory as "Feature Request" | "Bug Report" | "Meal/Nutrition" | "General Review",
+          rating: reviewRating,
+          review: text,
+        },
+      });
+      toast.success("Thanks — your feedback was submitted.");
+      setReviewText("");
+      setReviewOpen(false);
+    } catch {
+      toast.error("We couldn’t submit your feedback. Please try again.");
+    } finally {
+      setReviewSubmitting(false);
+    }
   }
 
   return (
@@ -227,6 +270,75 @@ function SettingsPage() {
         <Row icon={User} title="Profile" sub="Manage your personal details" onClick={() => nav({ to: "/onboarding" })} />
         <Row icon={Lightbulb} tour="settings-replay" title="App Tutorial" sub="Replay the guided tour" onClick={startTutorial} />
         <Row icon={Info} title="About NutriNext" sub="App version and info" onClick={() => nav({ to: "/about" })} />
+      </section>
+
+      <section className="rounded-2xl border bg-card p-4">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-leaf-soft text-leaf"><MessageSquare className="h-5 w-5" /></div>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-semibold">Leave a Review &amp; Feedback</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Share an idea, report a problem, or tell us what you think.</p>
+            <Dialog open={reviewOpen} onOpenChange={(open) => {
+              setReviewOpen(open);
+              if (open) setReviewName(app.user?.name ?? "");
+            }}>
+              <DialogTrigger asChild>
+                <Button className="mt-3 gap-2"><MessageSquare className="h-4 w-4" /> Write feedback</Button>
+              </DialogTrigger>
+              <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+                <DialogHeader>
+                  <DialogTitle>Share your feedback</DialogTitle>
+                  <DialogDescription>Your feedback helps us make NutriNext better.</DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleReviewSubmit} className="space-y-4">
+                  {signedInUser && !submitAnonymously && (
+                    <div className="space-y-2">
+                      <Label htmlFor="review-name">Name</Label>
+                      <Input id="review-name" value={reviewName} maxLength={100} onChange={(e) => setReviewName(e.target.value)} placeholder="Your name" />
+                      <p className="text-xs text-muted-foreground">Submitting with {signedInUser.email ?? "your signed-in account"}</p>
+                    </div>
+                  )}
+                  <div className="space-y-2">
+                    <Label htmlFor="review-category">Category</Label>
+                    <select id="review-category" value={reviewCategory} onChange={(e) => setReviewCategory(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                      <option>Feature Request</option>
+                      <option>Bug Report</option>
+                      <option>Meal/Nutrition</option>
+                      <option>General Review</option>
+                    </select>
+                  </div>
+                  <fieldset className="space-y-2">
+                    <legend className="text-sm font-medium">Rating</legend>
+                    <div className="flex items-center gap-1" role="radiogroup" aria-label="Rating">
+                      {[1, 2, 3, 4, 5].map((rating) => (
+                        <Button key={rating} type="button" variant="ghost" size="icon" aria-label={`${rating} star${rating === 1 ? "" : "s"}`} aria-checked={reviewRating === rating} role="radio" onClick={() => setReviewRating(rating)} className={reviewRating >= rating ? "text-yellow-500" : "text-muted-foreground"}>
+                          <Star className={`h-5 w-5 ${reviewRating >= rating ? "fill-current" : ""}`} />
+                        </Button>
+                      ))}
+                      <span className="ml-2 text-sm text-muted-foreground">{reviewRating}/5</span>
+                    </div>
+                  </fieldset>
+                  <div className="space-y-2">
+                    <Label htmlFor="review-text">Your feedback</Label>
+                    <Textarea id="review-text" value={reviewText} onChange={(e) => setReviewText(e.target.value)} minLength={10} maxLength={3000} rows={5} placeholder="Tell us what happened or what you’d like to see…" required />
+                    <p className="text-right text-xs text-muted-foreground">{reviewText.length}/3000</p>
+                  </div>
+                  {signedInUser && (
+                    <label className="flex items-start gap-2 text-sm">
+                      <input type="checkbox" checked={submitAnonymously} onChange={(e) => setSubmitAnonymously(e.target.checked)} className="mt-0.5 accent-primary" />
+                      <span>Submit anonymously <span className="block text-xs text-muted-foreground">Your email and name won’t be included.</span></span>
+                    </label>
+                  )}
+                  <DialogFooter>
+                    <Button type="submit" disabled={reviewSubmitting || reviewText.trim().length < 10}>
+                      {reviewSubmitting ? "Submitting…" : "Submit feedback"}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </div>
       </section>
 
       <button
