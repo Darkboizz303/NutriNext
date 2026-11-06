@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Route feedback submissions to the separate admin site's existing `inquiries` inbox through its public insert API; keep nutrition-tracker data client-only so reviews appear without changing the admin page.
