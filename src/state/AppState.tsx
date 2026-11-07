@@ -97,6 +97,7 @@ type Ctx = State & {
   resetUser: () => void;
   addLog: (foodId: string, meal: MealType, quantity?: number) => void;
   removeLog: (id: string) => void;
+  moveLog: (id: string, meal: MealType) => void;
   updateLogQuantity: (id: string, quantity: number) => void;
   addWater: () => void;
   setDiet: (d: Diet) => void;
@@ -396,6 +397,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     removeLog: (id) => {
       playRemove();
       update((p) => ({ ...p, logs: p.logs.filter((l) => l.id !== id) }));
+    },
+    moveLog: (id, meal) => {
+      // Change the meal in place: keeps the original date, time and quantity, and can never lose the entry.
+      playPop();
+      update((p) => ({ ...p, logs: p.logs.map((l) => (l.id === id ? { ...l, meal } : l)) }));
     },
     updateLogQuantity: (id, quantity) => {
       update((p) => ({ ...p, logs: p.logs.map((l) => (l.id === id ? { ...l, quantity: Math.max(1, Math.round(quantity)) } : l)) }));
