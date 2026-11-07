@@ -51,7 +51,7 @@ export function CustomMealDialog({
   const trayKcal = trayItems.reduce((a, x) => a + x.food.calories * x.n, 0);
   const bump = (id: string, d: number) => setTray((tr) => ({ ...tr, [id]: Math.max(0, (tr[id] ?? 0) + d) }));
   const addTray = () => {
-    trayItems.forEach(({ food, n }) => { for (let i = 0; i < n; i++) addLog(food.id, meal); });
+    trayItems.forEach(({ food, n }) => addLog(food.id, meal, n));
     toast.success(`${trayItems.length} item${trayItems.length > 1 ? "s" : ""} added to ${t(language, meal)}`);
     setTray({});
     onOpenChange(false);
