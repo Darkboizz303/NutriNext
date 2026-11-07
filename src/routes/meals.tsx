@@ -198,14 +198,9 @@ function MealGroup({ title, items }: { title: string; items: any[] }) {
               </div>
 
               <div className="mt-2 flex items-center justify-between gap-3">
-                <div className="grid grid-cols-4 gap-1 text-[11px]">
-                  <Macro label="kcal" value={Math.round(l.food.calories * qty)} />
-                  <Macro label="Protein" value={`${Math.round(l.food.protein * qty)}g`} />
-                  <Macro label="Carbs" value={`${Math.round(l.food.carbs * qty)}g`} />
-                  <Macro label="Fat" value={`${Math.round(l.food.fat * qty)}g`} />
-                </div>
+                <div className="text-[11px] text-muted-foreground truncate">{l.food.serving}</div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   <button
                     aria-label="Decrease quantity"
                     onClick={() => {
@@ -267,15 +262,6 @@ function MealGroup({ title, items }: { title: string; items: any[] }) {
           </div>
         );
       })}
-    </div>
-  );
-}
-
-function Macro({ label, value }: { label: string; value: any }) {
-  return (
-    <div>
-      <div className="font-semibold">{value}</div>
-      <div className="text-muted-foreground text-[10px]">{label}</div>
     </div>
   );
 }
