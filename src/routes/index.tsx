@@ -443,11 +443,11 @@ function Home() {
               <div className="h-10 w-10 rounded-lg bg-leaf-soft flex items-center justify-center text-xl">{l.food.emoji}</div>
               <div className="flex-1 min-w-0">
                 <div className="text-sm font-semibold truncate">{l.food.name}</div>
-                <div className="text-[11px] text-muted-foreground">{l.meal} • {l.time}</div>
+                <div className="text-[11px] text-muted-foreground">{l.meal} • {l.time}{(l.quantity ?? 1) > 1 ? ` • ×${l.quantity}` : ""}</div>
               </div>
               <div className="text-right">
-                <div className="text-sm font-semibold">{l.food.calories} <span className="text-[10px] text-muted-foreground">kcal</span></div>
-                <div className="text-[11px] text-muted-foreground">{l.food.protein}g Protein</div>
+                <div className="text-sm font-semibold">{Math.round(l.food.calories * (l.quantity ?? 1))} <span className="text-[10px] text-muted-foreground">kcal</span></div>
+                <div className="text-[11px] text-muted-foreground">{Math.round(l.food.protein * (l.quantity ?? 1) * 10) / 10}g Protein</div>
               </div>
               <div className="h-6 w-6 rounded-full bg-leaf-soft flex items-center justify-center">
                 <Check className="h-3.5 w-3.5 text-leaf" />
