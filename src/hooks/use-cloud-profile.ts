@@ -224,7 +224,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     user?.id, restoring, tick, app.user, app.logs, app.water, app.waterDate, app.diet, app.avatar, app.background,
-    app.cheatDates, app.customFoods, app.language, app.darkMode, app.calorieGoalOverride,
+    app.cheatDates, app.fasts, app.customFoods, app.language, app.darkMode, app.calorieGoalOverride,
     app.units, app.notifications, app.pantry,
   ]);
 
