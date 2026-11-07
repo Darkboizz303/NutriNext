@@ -259,9 +259,23 @@ function SettingsPage() {
       </section>
 
       <section className="rounded-2xl border bg-card divide-y">
-        <Row icon={Target} title="Daily Calorie Goal" sub="Set your daily calorie target" value={`${app.calorieTarget} kcal`} onClick={() => {
-          const v = prompt("Daily calorie goal", String(app.calorieTarget));
-          if (v) app.setCalorieGoal(parseInt(v));
+        <Row icon={Target} title="Daily Calorie Goal" sub={app.calorieGoalOverride ? "Custom goal — clear the box to go back to automatic" : "Set your daily calorie target"} value={`${app.calorieTarget} kcal${app.calorieGoalOverride ? " (custom)" : ""}`} onClick={() => {
+          const floor = app.user?.gender === "Male" ? 1500 : 1200; // same medical safety floor the automatic goal uses
+          const ceiling = 6000;
+          const v = prompt(`Daily calorie goal (${floor}–${ceiling} kcal). Leave empty to use the automatic goal.`, app.calorieGoalOverride ? String(app.calorieGoalOverride) : "");
+          if (v === null) return; // cancelled
+          const text = v.trim();
+          if (text === "") {
+            app.setCalorieGoal(null);
+            toast.success("Using your automatic calorie goal");
+            return;
+          }
+          const n = Number(text);
+          if (!Number.isFinite(n) || !Number.isInteger(n)) return void toast.error("Please enter a whole number, like 1800.");
+          if (n < floor) return void toast.error(`For safety, the goal can't be below ${floor} kcal.`);
+          if (n > ceiling) return void toast.error(`The goal can't be above ${ceiling} kcal.`);
+          app.setCalorieGoal(n);
+          toast.success(`Calorie goal set to ${n} kcal`);
         }} />
         <Row icon={Ruler} title="Units" sub="Choose your preferred units" value={app.units === "Metric" ? "Metric (kg, cm)" : "Imperial (lb, in)"} onClick={() => app.setUnits(app.units === "Metric" ? "Imperial" : "Metric")} />
         <Row icon={Sun} title="Theme" sub="Choose app appearance" value={app.darkMode ? "Dark Mode" : "Light Mode"} onClick={app.toggleDark} />
