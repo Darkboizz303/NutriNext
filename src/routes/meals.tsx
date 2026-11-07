@@ -182,7 +182,7 @@ function Stat({ icon: Icon, label, value, color, bar }: { icon: any; label: stri
 }
 
 function MealGroup({ title, items }: { title: string; items: any[] }) {
-  const { removeLog, addLog, language, updateLogQuantity } = useApp();
+  const { removeLog, addLog, moveLog, language, updateLogQuantity } = useApp();
   return (
     <div className="space-y-2 mb-3">
       <div className="text-xs font-semibold text-leaf">{title}</div>
@@ -245,9 +245,9 @@ function MealGroup({ title, items }: { title: string; items: any[] }) {
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => {
-                    removeLog(l.id);
-                    addLog(l.food.id, l.meal === "Breakfast" ? "Lunch" : l.meal === "Lunch" ? "Evening" : l.meal === "Evening" ? "Dinner" : "Breakfast", qty);
-                    toast(`Moved ${l.food.name} to next meal`);
+                    const next: MealType = l.meal === "Breakfast" ? "Lunch" : l.meal === "Lunch" ? "Evening" : l.meal === "Evening" ? "Dinner" : "Breakfast";
+                    moveLog(l.id, next);
+                    toast(`Moved ${l.food.name} to ${next}`);
                   }}
                 >
                   <Replace className="h-4 w-4" /> Move to next meal
