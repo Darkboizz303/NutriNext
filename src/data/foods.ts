@@ -195,7 +195,6 @@ const VEG: FoodItem[] = [
   { id: "fruit-chaat-upwas", name: "Fruit Chaat (Upwas)", serving: "1 bowl", calories: 120, protein: 1, carbs: 30, fat: 0.5, category: "veg", tag: "Upwas", emoji: "🍉" },
   { id: "dates", name: "Dates (Khajur)", serving: "3 pieces", calories: 140, protein: 1, carbs: 38, fat: 0, category: "veg", emoji: "🌰" },
   { id: "raisins", name: "Raisins (Kishmish)", serving: "30g", calories: 90, protein: 1, carbs: 24, fat: 0, category: "veg", emoji: "🍇" },
-  { id: "walnuts", name: "Walnuts", serving: "5 halves", calories: 98, protein: 2, carbs: 2, fat: 10, category: "veg", emoji: "🌰" },
   { id: "cashews", name: "Cashews (Kaju)", serving: "10 pieces", calories: 105, protein: 3, carbs: 6, fat: 8, category: "veg", emoji: "🌰" },
 
 
@@ -454,4 +453,3 @@ export function foodsForDiet(diet: "Vegetarian" | "Non Vegetarian" | "Vegan" | "
       return FOODS.filter((f) => f.category === "veg");
   }
 }
-
