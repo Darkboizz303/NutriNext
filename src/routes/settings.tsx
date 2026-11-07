@@ -311,7 +311,7 @@ function SettingsPage() {
                     <legend className="text-sm font-medium">Rating</legend>
                     <div className="flex items-center gap-1" role="radiogroup" aria-label="Rating">
                       {[1, 2, 3, 4, 5].map((rating) => (
-                        <Button key={rating} type="button" variant="ghost" size="icon" aria-label={`${rating} star${rating === 1 ? "" : "s"}`} aria-checked={reviewRating === rating} role="radio" onClick={() => setReviewRating(rating)} className={reviewRating >= rating ? "text-yellow-500" : "text-muted-foreground"}>
+                        <Button key={rating} type="button" variant="ghost" size="icon" aria-label={`${rating} star${rating === 1 ? "" : "s"}`} aria-checked={reviewRating === rating} role="radio" onClick={() => setReviewRating(rating)} className={reviewRating >= rating ? "text-primary" : "text-muted-foreground"}>
                           <Star className={`h-5 w-5 ${reviewRating >= rating ? "fill-current" : ""}`} />
                         </Button>
                       ))}
