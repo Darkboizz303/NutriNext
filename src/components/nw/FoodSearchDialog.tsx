@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { foodsForDiet, FOODS } from "@/data/foods";
+import { foodsForDiet } from "@/data/foods";
 import { useApp, type MealType } from "@/state/AppState";
 import { Plus, Search, Droplet, Star, Utensils, Sparkles, Check, Lightbulb, Leaf } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -47,8 +47,8 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
     return [...counts.entries()]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 6)
-      .map(([id]) => FOODS.find((f) => f.id === id))
-      .filter((f): f is NonNullable<typeof f> => !!f && available.some((a) => a.id === f.id));
+      .map(([id]) => available.find((f) => f.id === id))
+      .filter((f): f is NonNullable<typeof f> => !!f);
   }, [logs, meal, available]);
 
   // Curated typical foods for the meal (filtered by diet).
