@@ -96,7 +96,7 @@ export function BottomNav() {
   const { avatar, language } = useApp();
   const items = [
     { to: "/", icon: HomeIcon, label: t(language, "Home") },
-    { to: "/meals", icon: UtensilsCrossed, label: t(language, "Daily Meal"), highlight: true },
+    { to: "/meals", icon: UtensilsCrossed, label: language === "Hindi" ? "भोजन" : "Meals", highlight: true },
     { to: "/plan", icon: ShoppingBasket, label: t(language, "Plan") },
     { to: "/insights", icon: Activity, label: t(language, "Status") },
     { to: "/leaderboard", icon: Trophy, label: t(language, "Ranks") },
@@ -115,7 +115,7 @@ export function BottomNav() {
               to={it.to}
               data-tour={`nav-${it.to}`}
               className={cn(
-                "flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] transition-transform active:scale-90",
+                "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1.5 text-[10px] leading-tight transition-transform active:scale-90",
                 active ? "bg-leaf-soft text-leaf" : "text-muted-foreground hover:text-leaf",
               )}
             >
@@ -124,7 +124,7 @@ export function BottomNav() {
               ) : (
                 <Icon className="h-5 w-5" />
               )}
-              <span>{it.label}</span>
+              <span className="max-w-full truncate whitespace-nowrap">{it.label}</span>
             </Link>
           );
         })}
