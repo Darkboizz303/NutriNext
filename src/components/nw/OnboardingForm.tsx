@@ -73,15 +73,24 @@ export function OnboardingForm() {
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    const ageN = parseInt(age, 10);
+    const weightN = parseFloat(weight);
+    if (!name.trim()) return void toast.error("Please enter your name.");
+    if (!Number.isInteger(ageN) || ageN < 5 || ageN > 120) return void toast.error("Please enter an age between 5 and 120.");
+    if (!Number.isFinite(heightCm) || heightCm < 80 || heightCm > 250) return void toast.error("Please enter a height between 80 and 250 cm.");
+    if (!Number.isFinite(weightN) || weightN < 20 || weightN > 300) return void toast.error("Please enter a weight between 20 and 300 kg.");
     saveUser({
-      name, age: parseInt(age), gender,
-      height: heightCm, weight: parseFloat(weight),
+      name: name.trim(), age: ageN, gender,
+      height: heightCm, weight: weightN,
       activityLevel: activity, goal, conditions,
     });
     setDiet(diet);
     if (isEditing) {
       toast.success("Profile updated");
       nav({ to: "/settings" });
+    } else {
+      // New user: leave this form (it may be open on /onboarding after sign-in) and land on the dashboard.
+      nav({ to: "/" });
     }
   }
 
