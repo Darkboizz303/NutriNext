@@ -49,7 +49,7 @@ function caloriesScore(weight: number, ratio: number): number {
   else if (pct > 105 && pct <= 115) f = 0.85;
   else if (pct > 115 && pct <= 125) f = 0.65;
   else if (pct > 125 && pct <= 140) f = 0.4;
-  else if (pct < 80) f = Math.max(0, ratio); // proportional below 80% (covers under-eating)
+  else if (pct < 80) f = Math.max(0, ratio * (0.75 / 0.8)); // proportional below 80%, meeting the 0.75 band at exactly 80% so the score never drops as you eat more
   else f = 0; // > 140%
   return weight * f;
 }
