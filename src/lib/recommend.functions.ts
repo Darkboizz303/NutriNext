@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { wordReasons } from "./recommend.server";
 import { CONDITION_IDS } from "@/data/conditions";
+import { rateLimit } from "./rate-limit.server";
 
 const Gap = z.number().min(0).max(10000);
 
@@ -17,4 +18,8 @@ const InputSchema = z.object({
 
 export const getRecommendationReasons = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => InputSchema.parse(input))
-  .handler(async ({ data }) => wordReasons(data));
+  .handler(async ({ data }) => {
+    // Over the limit: quietly fall back to the built-in reasons.
+    if (!rateLimit("recommend", 30, 600).ok) return { ok: false, reasons: {} as Record<string, string> };
+    return wordReasons(data);
+  });
