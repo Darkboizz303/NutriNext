@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useApp, type Diet } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { Switch } from "@/components/ui/switch";
-import { Leaf, Drumstick, Sprout, Egg, Target, Ruler, Sun, Bell, User, Info, LogOut, ChevronRight, Check, Camera, Image as ImageIcon, Pencil, X, Languages, Lightbulb, MessageSquare, Star } from "lucide-react";
+import { Leaf, Drumstick, Sprout, Egg, Target, Ruler, Sun, Bell, User, Info, LogOut, ChevronRight, Check, Camera, Image as ImageIcon, Pencil, X, Languages, Lightbulb, MessageSquare, Star, ShieldCheck, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -105,11 +105,30 @@ function SettingsPage() {
   }
 
   function saveName() {
-    const v = nameDraft.trim();
+    const v = nameDraft.trim().slice(0, 40);
     if (!v) return toast.error("Name can't be empty");
     app.updateUser({ name: v });
     setEditingName(false);
     toast.success("Name updated");
+  }
+
+  async function deleteMyData() {
+    if (!window.confirm("Delete all your NutriNext data?\n\nThis erases your profile, meals, streak and photos from this device and from the cloud, and removes you from the leaderboard. This cannot be undone.")) return;
+    if (signedInUser) {
+      const { error } = await supabase.from("profiles").delete().eq("user_id", signedInUser.id);
+      if (error) {
+        toast.error("Couldn't delete your cloud data. Check your connection and try again.");
+        return; // nothing is wiped locally unless the cloud copy is gone too
+      }
+      const { error: boardError } = await supabase.from("leaderboard").delete().eq("user_id", signedInUser.id);
+      if (boardError) toast.warning("Your leaderboard entry couldn't be removed. Please tell us through the feedback form.");
+      try { await supabase.auth.signOut(); } catch { /* offline: still clear this device */ }
+    }
+    clearCloudMarkers();
+    app.importState(localResetState({ darkMode: app.darkMode, language: app.language }) as never);
+    try { localStorage.removeItem("nn_guest"); } catch { /* ignore */ }
+    toast.success("Your data has been deleted.");
+    nav({ to: "/" });
   }
 
   async function handleReviewSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -284,6 +303,7 @@ function SettingsPage() {
         <Row icon={User} title="Profile" sub="Manage your personal details" onClick={() => nav({ to: "/onboarding" })} />
         <Row icon={Lightbulb} tour="settings-replay" title="App Tutorial" sub="Replay the guided tour" onClick={startTutorial} />
         <Row icon={Info} title="About NutriNext" sub="App version and info" onClick={() => nav({ to: "/about" })} />
+        <Row icon={ShieldCheck} title="Privacy Policy" sub="How your data is used" onClick={() => nav({ to: "/privacy" })} />
       </section>
 
       <section className="rounded-2xl border bg-card p-4">
@@ -354,6 +374,13 @@ function SettingsPage() {
           </div>
         </div>
       </section>
+
+      <button
+        onClick={deleteMyData}
+        className="w-full rounded-2xl border border-destructive/30 py-3 text-destructive text-sm font-semibold flex items-center justify-center gap-2"
+      >
+        <Trash2 className="h-4 w-4" /> Delete my data
+      </button>
 
       <button
                onClick={async () => {
