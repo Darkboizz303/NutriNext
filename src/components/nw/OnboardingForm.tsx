@@ -149,7 +149,7 @@ export function OnboardingForm() {
 
         <form onSubmit={submit} data-tour="onboarding-form" className="mt-6 space-y-4">
           <Field label="Name">
-            <Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
+            <Input required maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Age">
