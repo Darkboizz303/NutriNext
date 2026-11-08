@@ -6,6 +6,8 @@ import {
   verifyItem,
   getRecipeSteps,
 } from "./meal-plan.server";
+import { rateLimit } from "./rate-limit.server";
+import { tooManyMessage } from "./rate-limit";
 
 const PlanInput = z.object({
   items: z.array(z.string().trim().min(1).max(60)).min(1).max(60),
@@ -24,7 +26,11 @@ const PlanInput = z.object({
 
 export const createMealPlan = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => PlanInput.parse(data))
-  .handler(async ({ data }) => buildMealPlan(data));
+  .handler(async ({ data }) => {
+    const limit = rateLimit("meal-plan", 6, 600);
+    if (!limit.ok) return { ok: false as const, reason: tooManyMessage(limit.retryAfterSec) };
+    return buildMealPlan(data);
+  });
 
 const ItemInput = z.object({
   name: z.string().min(1).max(60),
@@ -32,7 +38,11 @@ const ItemInput = z.object({
 
 export const checkPantryItem = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => ItemInput.parse(data))
-  .handler(async ({ data }) => verifyItem(data.name));
+  .handler(async ({ data }) => {
+    const limit = rateLimit("pantry-check", 40, 600);
+    if (!limit.ok) return { exists: false as const, reason: tooManyMessage(limit.retryAfterSec) };
+    return verifyItem(data.name);
+  });
 
 const RecipeInput = z.object({
   dish: z.string().min(1).max(80),
@@ -49,8 +59,10 @@ const RecipeInput = z.object({
 
 export const fetchRecipe = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => RecipeInput.parse(data))
-  .handler(async ({ data }) =>
-    getRecipeSteps(data.dish, data.items, data.language, {
+  .handler(async ({ data }) => {
+    const limit = rateLimit("recipe", 20, 600);
+    if (!limit.ok) return { ok: false as const, reason: tooManyMessage(limit.retryAfterSec) };
+    return getRecipeSteps(data.dish, data.items, data.language, {
       uses: data.uses,
       portion: data.portion,
       finder: data.finder,
@@ -58,5 +70,5 @@ export const fetchRecipe = createServerFn({ method: "POST" })
       diet: data.diet,
       meal: data.meal,
       conditions: data.conditions,
-    }),
-  );
+    });
+  });
