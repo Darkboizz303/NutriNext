@@ -1,5 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { rateLimit } from "./rate-limit.server";
+import { tooManyMessage } from "./rate-limit";
+
+// The feedback inbox lives in a separate Supabase project. Set these two env vars on your host;
+// the built-in values below are only a fallback and can be deleted once the env vars are set.
+const INBOX_URL = process.env.INQUIRIES_SUPABASE_URL || "https://fpwqidphvteotlqbgoum.supabase.co";
+const INBOX_KEY = process.env.INQUIRIES_SUPABASE_KEY || "sb_publishable_Gpu18xKpzs7wDX8cRfHLYg_vFdbO9V0";
 
 const reviewSchema = z.object({
   name: z.string().trim().min(1).max(100),
@@ -12,10 +19,12 @@ const reviewSchema = z.object({
 export const submitReview = createServerFn({ method: "POST" })
   .inputValidator((input) => reviewSchema.parse(input))
   .handler(async ({ data }) => {
-    const response = await fetch("https://fpwqidphvteotlqbgoum.supabase.co/rest/v1/inquiries", {
+    const limit = rateLimit("review", 5, 3600);
+    if (!limit.ok) throw new Error(tooManyMessage(limit.retryAfterSec));
+    const response = await fetch(`${INBOX_URL}/rest/v1/inquiries`, {
       method: "POST",
       headers: {
-        apikey: "sb_publishable_Gpu18xKpzs7wDX8cRfHLYg_vFdbO9V0",
+        apikey: INBOX_KEY,
         "Content-Type": "application/json",
         Prefer: "return=minimal",
       },
