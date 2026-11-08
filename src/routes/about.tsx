@@ -1,5 +1,5 @@
 import { APP_VERSION } from "@/lib/version";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { Leaf, Heart, Sparkles, Target } from "lucide-react";
 
@@ -89,7 +89,8 @@ function AboutPage() {
         </p>
       </section>
 
-      <p className="text-xs text-center text-muted-foreground pb-2 mt-2">Made with 💚 for a healthier India</p>
+      <p className="text-xs text-center text-muted-foreground mt-2"><Link to="/privacy" className="text-leaf underline underline-offset-2">Privacy Policy</Link></p>
+      <p className="text-xs text-center text-muted-foreground pb-2">Made with 💚 for a healthier India</p>
     </PhoneFrame>
   );
 }
