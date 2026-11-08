@@ -91,6 +91,7 @@ Keep the user's language where possible.
       output: Output.object({
         schema: ItemSchema,
       }),
+      abortSignal: AbortSignal.timeout(20_000),
       prompt,
     });
 
