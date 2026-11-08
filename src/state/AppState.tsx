@@ -75,18 +75,86 @@ const defaultState: State = {
   pantry: [],
 };
 
+/** Foods that were removed from the database, mapped to the food (and number of servings) that replaces them. */
+const RETIRED_FOODS: Record<string, { id: string; servings: number }> = {
+  "chapati-2": { id: "chapati", servings: 2 },
+  "chapati-3": { id: "chapati", servings: 3 },
+};
+
+const MEALS: MealType[] = ["Breakfast", "Lunch", "Evening", "Dinner"];
+const DIETS: Diet[] = ["Vegetarian", "Non Vegetarian", "Vegan", "Eggetarian"];
+const FAST_MODES_LIST: FastMode[] = ["water", "phalahar", "nirjala", "intermittent"];
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const isStr = (v: unknown): v is string => typeof v === "string";
+const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);
+
+function cleanLogs(v: unknown): LoggedFood[] {
+  if (!Array.isArray(v)) return [];
+  const out: LoggedFood[] = [];
+  for (const l of v) {
+    if (!isObj(l) || !isStr(l.id) || !isStr(l.foodId) || !isStr(l.date) || !DATE_RE.test(l.date)) continue;
+    const retired = RETIRED_FOODS[l.foodId];
+    const qty = isNum(l.quantity) && l.quantity > 0 ? Math.max(1, Math.round(l.quantity)) : 1;
+    out.push({
+      id: l.id,
+      foodId: retired ? retired.id : l.foodId,
+      meal: MEALS.includes(l.meal) ? l.meal : "Lunch",
+      date: l.date,
+      time: isStr(l.time) ? l.time : "00:00",
+      loggedAt: isNum(l.loggedAt) ? l.loggedAt : 0,
+      quantity: qty * (retired?.servings ?? 1),
+    });
+  }
+  return out;
+}
+
+function cleanFoods(v: unknown): FoodItem[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .filter((f) => isObj(f) && isStr(f.id) && isStr(f.name) && [f.calories, f.protein, f.carbs, f.fat].every((n) => isNum(n) && n >= 0))
+    .map((f) => ({ ...f, serving: isStr(f.serving) ? f.serving : "1 serving", category: f.category === "egg" || f.category === "nonveg" ? f.category : "veg" }) as FoodItem);
+}
+
+function cleanFasts(v: unknown): FastEntry[] {
+  if (!Array.isArray(v)) return [];
+  return v.filter((f) => isObj(f) && isStr(f.date) && DATE_RE.test(f.date) && FAST_MODES_LIST.includes(f.mode)).map((f) => ({ date: f.date, mode: f.mode }));
+}
+
+/** Makes saved or cloud data safe to use: wrong types are dropped, old food ids are upgraded. Only keys that are present are touched. */
+function sanitize(p: Record<string, any>): Partial<State> {
+  const out: Partial<State> = {};
+  if ("user" in p) {
+    const u = p.user;
+    out.user = isObj(u) && isStr(u.name) && isNum(u.age) && isNum(u.height) && isNum(u.weight) && u.age > 0 && u.height > 0 && u.weight > 0 ? (u as UserProfile) : null;
+  }
+  if ("logs" in p) out.logs = cleanLogs(p.logs);
+  if ("water" in p) out.water = isNum(p.water) && p.water >= 0 ? Math.round(p.water) : 0;
+  if ("waterDate" in p) out.waterDate = isStr(p.waterDate) ? p.waterDate : "";
+  if ("diet" in p) out.diet = DIETS.includes(p.diet) ? p.diet : "Vegetarian";
+  if ("calorieGoalOverride" in p) out.calorieGoalOverride = isNum(p.calorieGoalOverride) && p.calorieGoalOverride > 0 ? Math.round(p.calorieGoalOverride) : null;
+  if ("darkMode" in p) out.darkMode = p.darkMode === true;
+  if ("notifications" in p) out.notifications = p.notifications !== false;
+  if ("units" in p) out.units = p.units === "Imperial" ? "Imperial" : "Metric";
+  if ("avatar" in p) out.avatar = isStr(p.avatar) ? p.avatar : null;
+  if ("background" in p) out.background = isStr(p.background) ? p.background : null;
+  if ("cheatDates" in p) out.cheatDates = Array.isArray(p.cheatDates) ? p.cheatDates.filter((d: unknown) => isStr(d) && DATE_RE.test(d)) : [];
+  if ("fasts" in p) out.fasts = cleanFasts(p.fasts);
+  if ("customFoods" in p) out.customFoods = cleanFoods(p.customFoods);
+  if ("language" in p) out.language = p.language === "Hindi" ? "Hindi" : "English";
+  if ("pantry" in p) out.pantry = Array.isArray(p.pantry) ? p.pantry.filter(isStr).slice(0, 60) : [];
+  return out;
+}
+
 function load(): State {
   if (typeof window === "undefined") return defaultState;
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return defaultState;
-    // Normalize logs: ensure quantity defaults to 1 for any legacy entries.
-    const parsed = { ...defaultState, ...JSON.parse(raw) } as State;
-    if (parsed.logs && Array.isArray(parsed.logs)) {
-      parsed.logs = parsed.logs.map((l: any) => ({ ...l, quantity: typeof l.quantity === "number" && l.quantity > 0 ? l.quantity : 1 }));
-    }
-    if (!Array.isArray(parsed.fasts)) parsed.fasts = [];
-    return parsed;
+    const data = JSON.parse(raw);
+    if (!isObj(data)) return defaultState;
+    // Wrong types are dropped, legacy entries get quantity 1, removed foods are upgraded.
+    return { ...defaultState, ...sanitize(data) } as State;
   } catch {
     return defaultState;
   }
@@ -455,7 +523,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setLanguage: (language) => update({ language }),
     setPantry: (pantry) => update({ pantry }),
     exportState: () => s,
-    importState: (next) => update((p) => ({ ...p, ...next })),
+    importState: (next) => update((p) => ({ ...p, ...sanitize(next as Record<string, any>) })),
     allFoods,
     getFood,
     calorieTarget,
