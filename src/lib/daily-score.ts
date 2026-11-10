@@ -1,4 +1,5 @@
 import { computeScore } from "@/lib/score";
+import { estimateFibre } from "@/lib/fibre";
 
 type AppLike = {
   todayLogs: { food: { id: string; name: string; carbs: number } }[];
@@ -16,7 +17,8 @@ const MICRO_RICH =
 
 /** Today's Daily Nutrition Score (0–100) — same formula as the dashboard ring. */
 export function dailyScoreTotal(app: AppLike): number {
-  const fiberConsumed = app.todayLogs.reduce((s, l) => s + l.food.carbs * 0.1, 0);
+  // Estimated (the food list has no fibre column): high-fibre foods count 15% of their carbs, others 3%.
+  const fiberConsumed = app.todayLogs.reduce((s, l) => s + estimateFibre(l.food.name, l.food.carbs) * ((l as { quantity?: number }).quantity ?? 1), 0);
   const microRich = new Set(
     app.todayLogs.filter((l) => MICRO_RICH.test(l.food.name)).map((l) => l.food.id),
   ).size;
