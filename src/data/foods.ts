@@ -83,7 +83,7 @@ const VEG: FoodItem[] = [
   { id: "aloo-gobi", name: "Aloo Gobi", serving: "1 bowl", calories: 160, protein: 4, carbs: 22, fat: 6, category: "veg", emoji: "🥔" },
   { id: "dum-aloo", name: "Dum Aloo", serving: "1 bowl", calories: 240, protein: 4, carbs: 28, fat: 12, category: "veg", emoji: "🥔" },
   { id: "chole-masala", name: "Chole Masala", serving: "1 bowl", calories: 240, protein: 12, carbs: 38, fat: 4, category: "veg", emoji: "🫘" },
-  { id: "rajma-masala", name: "Rajma Masala", serving: "1 bowl", calories: 220, protein: 13, carbs: 35, fat: 1, category: "veg", emoji: "🫘" },
+  { id: "rajma-masala", name: "Rajma Masala", serving: "1 bowl", calories: 260, protein: 13, carbs: 34, fat: 8, category: "veg", emoji: "🫘" },
   { id: "mix-veg-curry", name: "Mix Veg Curry", serving: "1 bowl", calories: 180, protein: 5, carbs: 18, fat: 8, category: "veg", emoji: "🥘" },
   { id: "navratan-korma", name: "Navratan Korma", serving: "1 bowl", calories: 280, protein: 7, carbs: 24, fat: 16, category: "veg", emoji: "🥘" },
   { id: "malai-kofta", name: "Malai Kofta", serving: "1 bowl", calories: 350, protein: 8, carbs: 22, fat: 24, category: "veg", emoji: "🥘" },
@@ -119,7 +119,7 @@ const VEG: FoodItem[] = [
   { id: "french-fries", name: "French Fries", serving: "1 medium pack", calories: 365, protein: 4, carbs: 48, fat: 17, category: "veg", emoji: "🍟" },
   { id: "potato-chips", name: "Potato Chips", serving: "1 packet (50g)", calories: 270, protein: 3, carbs: 27, fat: 17, category: "veg", emoji: "🍟" },
   { id: "nachos", name: "Nachos", serving: "1 serving", calories: 300, protein: 5, carbs: 32, fat: 18, category: "veg", emoji: "🌮" },
-  { id: "instant-noodles", name: "Instant Noodles", serving: "1 packet", calories: 380, protein: 8, carbs: 55, fat: 14, category: "veg", emoji: "🍜" },
+  { id: "instant-noodles", name: "Instant Noodles", serving: "1 packet (70g)", calories: 305, protein: 7, carbs: 43, fat: 11.5, category: "veg", emoji: "🍜" },
   { id: "cheese-maggi", name: "Cheese Maggi", serving: "1 bowl", calories: 480, protein: 12, carbs: 58, fat: 22, category: "veg", emoji: "🍜" },
 
   // Rice & breakfast
@@ -141,7 +141,7 @@ const VEG: FoodItem[] = [
   { id: "makhana-roasted", name: "Makhana Roasted", serving: "1 cup", calories: 130, protein: 5, carbs: 20, fat: 2, category: "veg", emoji: "🌰" },
   { id: "almonds", name: "Almonds", serving: "15 almonds", calories: 105, protein: 4, carbs: 4, fat: 9, category: "veg", emoji: "🌰" },
   { id: "peanuts-roasted", name: "Peanuts Roasted", serving: "30g", calories: 170, protein: 7, carbs: 6, fat: 14, category: "veg", emoji: "🥜" },
-  { id: "walnuts", name: "Walnuts", serving: "7 halves", calories: 130, protein: 3, carbs: 3, fat: 13, category: "veg", emoji: "🌰" },
+  { id: "walnuts", name: "Walnuts", serving: "7 whole walnuts (28g)", calories: 185, protein: 4.3, carbs: 3.9, fat: 18.5, category: "veg", emoji: "🌰" },
   { id: "coconut-water", name: "Coconut Water", serving: "1 glass", calories: 45, protein: 1, carbs: 9, fat: 0, category: "veg", emoji: "🥥" },
 
   // Rotis
@@ -193,7 +193,7 @@ const VEG: FoodItem[] = [
   { id: "fruit-chaat-upwas", name: "Fruit Chaat (Upwas)", serving: "1 bowl", calories: 120, protein: 1, carbs: 30, fat: 0.5, category: "veg", tag: "Upwas", emoji: "🍉" },
   { id: "dates", name: "Dates (Khajur)", serving: "3 pieces", calories: 140, protein: 1, carbs: 38, fat: 0, category: "veg", emoji: "🌰" },
   { id: "raisins", name: "Raisins (Kishmish)", serving: "30g", calories: 90, protein: 1, carbs: 24, fat: 0, category: "veg", emoji: "🍇" },
-  { id: "cashews", name: "Cashews (Kaju)", serving: "10 pieces", calories: 105, protein: 3, carbs: 6, fat: 8, category: "veg", emoji: "🌰" },
+  { id: "cashews", name: "Cashews (Kaju)", serving: "10 pieces", calories: 90, protein: 3, carbs: 5, fat: 7, category: "veg", emoji: "🌰" },
 
 
 
