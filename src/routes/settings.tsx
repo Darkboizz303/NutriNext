@@ -5,6 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import { Leaf, Drumstick, Sprout, Egg, Target, Ruler, Sun, Bell, User, Info, LogOut, ChevronRight, Check, Camera, Image as ImageIcon, Pencil, X, Languages, Lightbulb, MessageSquare, Star, ShieldCheck, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { minimumCalories } from "@/lib/energy";
 import { supabase } from "@/integrations/supabase/client";
 import { clearCloudMarkers, localResetState } from "@/hooks/use-cloud-profile";
 import { useTutorial } from "@/components/nw/Tutorial";
@@ -279,7 +280,7 @@ function SettingsPage() {
 
       <section className="rounded-2xl border bg-card divide-y">
         <Row icon={Target} title="Daily Calorie Goal" sub={app.calorieGoalOverride ? "Custom goal — clear the box to go back to automatic" : "Set your daily calorie target"} value={`${app.calorieTarget} kcal${app.calorieGoalOverride ? " (custom)" : ""}`} onClick={() => {
-          const floor = app.user?.gender === "Male" ? 1500 : 1200; // same medical safety floor the automatic goal uses
+          const floor = app.user ? minimumCalories(app.user) : 1200; // same safety floor the automatic goal uses
           const ceiling = 6000;
           const v = prompt(`Daily calorie goal (${floor}–${ceiling} kcal). Leave empty to use the automatic goal.`, app.calorieGoalOverride ? String(app.calorieGoalOverride) : "");
           if (v === null) return; // cancelled
