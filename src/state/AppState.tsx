@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import type { ConditionId } from "@/data/conditions";
 import { localDateKey, shiftDateKey } from "@/lib/dates";
 import { uid } from "@/lib/uid";
+import { estimateCalorieTarget } from "@/lib/energy";
 
 export type Gender = "Male" | "Female";
 export type Activity = "Sedentary" | "Lightly Active" | "Moderately Active" | "Very Active" | "Extra Active";
@@ -236,33 +237,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const calorieTarget = useMemo(() => {
     if (s.calorieGoalOverride) return s.calorieGoalOverride;
     if (!s.user) return 2200;
-    const u = s.user;
-    // Mifflin-St Jeor BMR — most accurate predictive equation per the Academy of Nutrition & Dietetics.
-    const bmr =
-      u.gender === "Male"
-        ? 10 * u.weight + 6.25 * u.height - 5 * u.age + 5
-        : 10 * u.weight + 6.25 * u.height - 5 * u.age - 161;
-    const mult: Record<Activity, number> = {
-      Sedentary: 1.2,
-      "Lightly Active": 1.375,
-      "Moderately Active": 1.55,
-      "Very Active": 1.725,
-      "Extra Active": 1.9,
-    };
-    // TDEE = maintenance calories (the "average requirement" for this person).
-    const tdee = bmr * mult[u.activityLevel];
-    // Standard safe deficit/surplus: ~20% of TDEE, capped at 500 kcal/day (≈1 lb/week).
-    // Sources: NIH/CDC weight-management guidelines, Academy of Nutrition & Dietetics.
-    const delta = Math.min(500, Math.round(tdee * 0.2));
-    // Safety: no calorie deficit for anyone under 18 or who is already underweight (BMI < 18.5).
-    const bmiNow = u.height > 0 ? u.weight / Math.pow(u.height / 100, 2) : 22;
-    const noDeficit = u.age < 18 || bmiNow < 18.5;
-    let target = tdee;
-    if (u.goal === "Lose Weight" && !noDeficit) target = tdee - delta;
-    else if (u.goal === "Gain Weight") target = tdee + delta;
-    // Medical safety floor: never recommend below 1500 kcal (men) / 1200 kcal (women).
-    const floor = u.gender === "Male" ? 1500 : 1200;
-    return Math.max(floor, Math.round(target));
+    return estimateCalorieTarget(s.user);
   }, [s.user, s.calorieGoalOverride]);
 
   // Personalized macros based on body weight + goal (not fixed % splits).
