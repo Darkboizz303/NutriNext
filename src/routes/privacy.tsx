@@ -45,7 +45,7 @@ function PrivacyPage() {
           <li><b>Your tracking:</b> meals, water, streaks, cheat and fasting days, custom foods, the pantry list for meal plans, language and theme.</li>
           <li><b>Photos:</b> a profile picture or background, only if you add one.</li>
           <li><b>Account:</b> your email address and sign-in details if you sign in with Google or email.</li>
-          <li><b>Leaderboard:</b> your display name, best daily score and longest streak.</li>
+          <li><b>Leaderboard:</b> your display name, best daily score, longest streak and, if you have a profile picture, a very small copy of it.</li>
           <li><b>Feedback:</b> what you write, your rating and (unless you choose anonymous) your name and email.</li>
         </ul>
       </Section>
@@ -55,7 +55,7 @@ function PrivacyPage() {
       </Section>
 
       <Section title="Who can see it">
-        <p><b>Everyone</b> can see your display name, best score and longest streak if you sign in, because that is what the leaderboard shows. Your meals, measurements, health conditions and photos are not shown to other users.</p>
+        <p><b>Everyone</b> can see your display name, best score, longest streak and the small copy of your profile picture if you sign in, because that is what the leaderboard shows. Your meals, measurements, health conditions, background photo and full-size picture are not shown to other users.</p>
       </Section>
 
       <Section title="Services that help run NutriNext">
