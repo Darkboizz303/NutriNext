@@ -34,7 +34,21 @@ type Row = {
   display_name: string;
   best_score: number;
   best_streak: number;
+  avatar?: string | null;
 };
+
+/** Round profile picture, or the first letter of the name when there is none. */
+function Avatar({ src, name }: { src?: string | null; name: string }) {
+  // only our own small JPEGs are ever shown
+  if (src && src.startsWith("data:image/jpeg;base64,")) {
+    return <img src={src} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />;
+  }
+  return (
+    <span className="h-8 w-8 shrink-0 rounded-full bg-leaf-soft text-leaf text-xs font-bold flex items-center justify-center">
+      {(name.trim()[0] ?? "?").toUpperCase()}
+    </span>
+  );
+}
 
 
 function LeaderboardPage() {
@@ -50,12 +64,20 @@ function LeaderboardPage() {
     queryFn: async (): Promise<Row[]> => {
       const { data, error } = await supabase
         .from("leaderboard")
+        .select("user_id, display_name, best_score, best_streak, avatar")
+        .order("best_score", { ascending: false })
+        .order("best_streak", { ascending: false })
+        .limit(100);
+      if (!error) return data ?? [];
+      // Maybe the avatar column isn't in the database yet: load the board without pictures.
+      const plain = await supabase
+        .from("leaderboard")
         .select("user_id, display_name, best_score, best_streak")
         .order("best_score", { ascending: false })
         .order("best_streak", { ascending: false })
         .limit(100);
-      if (error) throw error;
-      return data ?? [];
+      if (plain.error) throw plain.error;
+      return plain.data ?? [];
     },
   });
 
@@ -112,7 +134,15 @@ function LeaderboardPage() {
       {user && (
         <section className="rounded-2xl border bg-card p-4">
           <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
+            <div className="min-w-0 flex items-center gap-3">
+              {app.avatar ? (
+                <img src={app.avatar} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
+              ) : (
+                <span className="h-11 w-11 shrink-0 rounded-full bg-leaf-soft text-leaf font-bold flex items-center justify-center">
+                  {((mine?.display_name ?? app.user?.name ?? "You").trim()[0] ?? "?").toUpperCase()}
+                </span>
+              )}
+              <div className="min-w-0">
               <div className="text-sm font-semibold text-leaf truncate">
                 {mine?.display_name ?? app.user?.name ?? "You"}
               </div>
@@ -123,6 +153,7 @@ function LeaderboardPage() {
                 Today: score {todayScore} · streak {app.streak}
               </div>
               <div className="text-[11px] text-leaf mt-1">Updates automatically when you set a new best 🏆</div>
+              </div>
             </div>
             <div className="flex flex-col gap-1.5 shrink-0">
               <button onClick={signOut} className="flex items-center gap-1 text-xs text-destructive">
@@ -199,6 +230,7 @@ function Board({
               >
                 {i + 1}
               </span>
+              <Avatar src={r.avatar} name={r.display_name} />
               <span className="flex-1 min-w-0 truncate text-sm font-medium">
                 {r.display_name}
                 {meIsMe(r) && <span className="ml-1 text-[10px] text-leaf">(you)</span>}
