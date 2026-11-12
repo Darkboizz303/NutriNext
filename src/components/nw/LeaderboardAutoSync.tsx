@@ -5,15 +5,16 @@ import { useSession } from "@/hooks/use-session";
 import { useApp } from "@/state/AppState";
 import { dailyScoreTotal } from "@/lib/daily-score";
 import { playSuccess } from "@/lib/sounds";
+import { makeThumbnail } from "@/lib/avatar-thumb";
 
-type Known = { score: number; streak: number; name: string; exists: boolean };
+type Known = { score: number; streak: number; name: string; exists: boolean; avatar: string | null };
 
 /**
  * Keeps a signed-in player's leaderboard entry up to date by itself — from any page.
  * It only writes when something actually improved:
  *   - today's score beats their best score, or
  *   - their streak beats their longest streak, or
- *   - their display name changed.
+ *   - their display name or profile picture changed.
  * Nothing is written before their profile is loaded (so a fresh device can never overwrite old results).
  */
 export function LeaderboardAutoSync() {
@@ -24,11 +25,22 @@ export function LeaderboardAutoSync() {
   const loadedFor = useRef<string | null>(null);
   const busy = useRef(false);
   const lastToast = useRef(0);
+  const supportsAvatar = useRef(true); // false if the database doesn't have the avatar column yet
+  // small copy of the profile picture shown on the leaderboard (undefined = not worked out yet)
+  const [thumb, setThumb] = useState<string | null | undefined>(undefined);
 
   const score = dailyScoreTotal(app);
   const streak = app.streak;
   const hasProfile = !!app.user;
   const name = (app.user?.name?.trim() || user?.email?.split("@")[0] || "Player").slice(0, 40); // the database allows 1–40 characters
+
+  // Make the small leaderboard picture whenever the profile picture changes.
+  useEffect(() => {
+    if (!app.avatar) { setThumb(null); return; }
+    let cancelled = false;
+    makeThumbnail(app.avatar).then((t) => { if (!cancelled) setThumb(t); });
+    return () => { cancelled = true; };
+  }, [app.avatar]);
 
   // 1) Learn the player's current leaderboard entry once per sign-in.
   useEffect(() => {
@@ -39,22 +51,34 @@ export function LeaderboardAutoSync() {
     }
     if (loadedFor.current === user.id) return;
     let cancelled = false;
-    supabase
-      .from("leaderboard")
-      .select("best_score, best_streak, display_name")
-      .eq("user_id", user.id)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (cancelled || error) return; // on a hiccup we simply try again later
-        known.current = {
-          score: data?.best_score ?? 0,
-          streak: data?.best_streak ?? 0,
-          name: data?.display_name ?? "",
-          exists: !!data,
-        };
-        loadedFor.current = user.id;
-        setTick((t) => t + 1);
-      });
+    (async () => {
+      let { data, error } = await supabase
+        .from("leaderboard")
+        .select("best_score, best_streak, display_name, avatar")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (error) {
+        // Maybe the avatar column isn't in the database yet: try again without it.
+        const retry = await supabase
+          .from("leaderboard")
+          .select("best_score, best_streak, display_name")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (retry.error) return; // on a hiccup we simply try again later
+        supportsAvatar.current = false;
+        data = retry.data ? { ...retry.data, avatar: null } : null;
+      }
+      if (cancelled) return;
+      known.current = {
+        score: data?.best_score ?? 0,
+        streak: data?.best_streak ?? 0,
+        name: data?.display_name ?? "",
+        exists: !!data,
+        avatar: data?.avatar ?? null,
+      };
+      loadedFor.current = user.id;
+      setTick((t) => t + 1);
+    })();
     return () => {
       cancelled = true;
     };
@@ -69,8 +93,9 @@ export function LeaderboardAutoSync() {
     const improvedStreak = streak > k.streak;
     const nameChanged = k.exists && name !== k.name;
     const firstEntry = !k.exists && (score > 0 || streak > 0); // no empty rows for people who haven't logged yet
+    const avatarChanged = supportsAvatar.current && k.exists && thumb !== undefined && (thumb ?? null) !== (k.avatar ?? null);
 
-    if (!improvedScore && !improvedStreak && !nameChanged && !firstEntry) return;
+    if (!improvedScore && !improvedStreak && !nameChanged && !avatarChanged && !firstEntry) return;
 
     const newScore = Math.max(score, k.score);
     const newStreak = Math.max(streak, k.streak);
@@ -79,13 +104,25 @@ export function LeaderboardAutoSync() {
       if (busy.current) return;
       busy.current = true;
       const { error } = await supabase.from("leaderboard").upsert(
-        { user_id: user.id, display_name: name, best_score: newScore, best_streak: newStreak },
+        {
+          user_id: user.id,
+          display_name: name,
+          best_score: newScore,
+          best_streak: newStreak,
+          ...(supportsAvatar.current && thumb !== undefined ? { avatar: thumb } : {}),
+        },
         { onConflict: "user_id" },
       );
       busy.current = false;
       if (error) return; // retried automatically on the next change
 
-      known.current = { score: newScore, streak: newStreak, name, exists: true };
+      known.current = {
+        score: newScore,
+        streak: newStreak,
+        name,
+        exists: true,
+        avatar: supportsAvatar.current && thumb !== undefined ? thumb : k.avatar,
+      };
       window.dispatchEvent(new Event("nutrinext:leaderboard-updated"));
 
       // celebrate (at most once a minute so logging several meals doesn't spam)
@@ -107,7 +144,7 @@ export function LeaderboardAutoSync() {
     }, 1500);
 
     return () => clearTimeout(timer);
-  }, [user?.id, hasProfile, score, streak, name, tick]);
+  }, [user?.id, hasProfile, score, streak, name, thumb, tick]);
 
   return null;
 }
