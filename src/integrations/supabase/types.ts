@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       leaderboard: {
         Row: {
+          avatar: string | null
           best_score: number
           best_streak: number
           created_at: string
@@ -24,6 +25,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          avatar?: string | null
           best_score?: number
           best_streak?: number
           created_at?: string
@@ -32,6 +34,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          avatar?: string | null
           best_score?: number
           best_streak?: number
           created_at?: string
