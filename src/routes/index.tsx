@@ -8,9 +8,9 @@ import { useCloudProfile } from "@/hooks/use-cloud-profile";
 import { useApp } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { FOODS } from "@/data/foods";
-import { getRecommendationPicks } from "@/data/recommend";
-import { getRecommendationReasons } from "@/lib/recommend.functions";
-import { Flame, Beef, Wheat, Droplet, Lightbulb, ChevronRight, Check, Leaf, Sparkles, Trophy, PartyPopper, AlertTriangle, MoonStar } from "lucide-react";
+import { getRecommendationPicks, type RecommendationPick } from "@/data/recommend";
+import { getAiRecommendations } from "@/lib/recommend.functions";
+import { Flame, Beef, Wheat, Droplet, Lightbulb, ChevronRight, Check, Leaf, Sparkles, Trophy, PartyPopper, AlertTriangle, MoonStar, Loader2 } from "lucide-react";
 import { fastModeInfo } from "@/data/fasts";
 import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
@@ -37,14 +37,15 @@ function Home() {
     try { return localStorage.getItem("nn_guest") === "1"; } catch { return false; }
   });
 
-  // Hybrid recommendations: instant local picks + AI-worded reasons (non-blocking).
+  // Recommendations: the AI chooses the foods. The built-in rules only (1) tell us whether anything is still
+  // missing today and (2) act as a safety net if the AI can't be reached.
   const targets = { protein: app.proteinTarget, carbs: app.carbsTarget, fat: app.fatTarget, calories: app.calorieTarget };
   const [hour, setHour] = useState(() => new Date().getHours());
   useEffect(() => {
     const timer = setInterval(() => setHour(new Date().getHours()), 60_000); // picks follow the time of day
     return () => clearInterval(timer);
   }, []);
-  const picks = useMemo(
+  const ruleBased = useMemo(
     () =>
       app.user
         ? getRecommendationPicks({
@@ -60,7 +61,8 @@ function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [app.user, app.diet, app.totals, app.todayLogs, app.proteinTarget, app.carbsTarget, app.fatTarget, app.calorieTarget, hour],
   );
-  const pickIds = picks.map((p) => p.id).join(",");
+  const needsFood = ruleBased.length > 0; // something is still missing today
+  const loggedKey = app.todayLogs.map((l) => l.food.id).join(",");
   const condKey = (app.user?.conditions ?? []).join(",");
   const gaps = {
     protein: Math.max(0, targets.protein - app.totals.protein),
@@ -70,39 +72,62 @@ function Home() {
   };
   // The reasons mention how much is still missing, so the cache must change when those numbers change.
   const gapKey = [Math.round(gaps.protein / 10), Math.round(gaps.carbs / 20), Math.round(gaps.fat / 10), Math.round(gaps.calories / 100)].join("_");
-  const [aiReasons, setAiReasons] = useState<Record<string, string>>({});
+  const moment = hour < 11 ? "breakfast" : hour < 15 ? "lunch" : hour < 19 ? "evening snack" : "dinner";
+  const [aiPicks, setAiPicks] = useState<{ id: string; reason: string }[] | null>(null);
+  const [aiState, setAiState] = useState<"idle" | "loading" | "ready" | "failed">("idle");
   useEffect(() => {
-    setAiReasons({}); // never show a reason that was written for a different situation
-    if (picks.length === 0 || app.isCheatToday || !app.user) return;
-    const cacheKey = `nn_rec_${pickIds}_${app.language}_${gapKey}_${condKey}`;
+    if (!app.user || !needsFood || app.isCheatToday || app.fastToday) {
+      setAiPicks(null);
+      setAiState("idle");
+      return;
+    }
+    const cacheKey = `nn_ai_rec_${app.diet}_${app.user.goal}_${moment}_${app.language}_${gapKey}_${condKey}_${loggedKey}`;
     try {
       const cached = sessionStorage.getItem(cacheKey);
-      if (cached) { setAiReasons(JSON.parse(cached)); return; }
+      if (cached) { setAiPicks(JSON.parse(cached)); setAiState("ready"); return; }
     } catch { /* ignore */ }
     let cancelled = false;
+    setAiState("loading"); // the previous picks stay on screen until the new ones arrive
     const timer = setTimeout(() => {
-      const moment = hour < 11 ? "breakfast" : hour < 15 ? "lunch" : hour < 19 ? "evening snack" : "dinner";
-      getRecommendationReasons({
+      getAiRecommendations({
         data: {
-          ids: picks.map((p) => p.id),
           diet: app.diet,
           goal: app.user?.goal ?? "Maintain Weight",
           moment,
           gaps,
+          targets,
+          loggedIds: app.todayLogs.map((l) => l.food.id),
           language: app.language === "Hindi" ? "hi" : "en",
           conditions: app.user?.conditions ?? [],
         },
       })
         .then((res) => {
-          if (cancelled || !res.ok) return;
-          setAiReasons(res.reasons);
-          try { sessionStorage.setItem(cacheKey, JSON.stringify(res.reasons)); } catch { /* ignore */ }
+          if (cancelled) return;
+          if (res.ok && res.picks.length >= 3) {
+            setAiPicks(res.picks);
+            setAiState("ready");
+            try { sessionStorage.setItem(cacheKey, JSON.stringify(res.picks)); } catch { /* ignore */ }
+          } else {
+            setAiPicks(null);
+            setAiState("failed"); // use the built-in rules instead
+          }
         })
-        .catch(() => { /* keep built-in reasons */ });
-    }, 1200);
+        .catch(() => { if (!cancelled) { setAiPicks(null); setAiState("failed"); } });
+    }, 800);
     return () => { cancelled = true; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pickIds, app.language, app.isCheatToday, gapKey, condKey]);
+  }, [needsFood, app.diet, app.user?.goal, moment, app.language, gapKey, condKey, loggedKey, app.isCheatToday, app.fastToday]);
+
+  // What the screen shows: the AI's picks (never a food already eaten), or the built-in rules if the AI failed.
+  const loggedNow = new Set(app.todayLogs.map((l) => l.food.id));
+  const picks: RecommendationPick[] =
+    !needsFood || app.isCheatToday
+      ? []
+      : aiState === "failed"
+        ? ruleBased
+        : (aiPicks ?? [])
+            .filter((p) => !loggedNow.has(p.id) && FOODS.some((f) => f.id === p.id))
+            .map((p) => ({ id: p.id, reason: p.reason, score: 0 }));
 
   if (!app.user) {
     if (authLoading || restoring) return <div className="min-h-screen bg-muted/40" />;
@@ -299,6 +324,14 @@ function Home() {
         )}
       </section>
 
+      {/* AI is choosing foods */}
+      {!app.isCheatToday && !app.fastToday && needsFood && picks.length === 0 && aiState !== "failed" && (
+        <section className="rounded-2xl border border-leaf/30 bg-leaf-soft/30 p-4 flex items-center gap-3">
+          <Loader2 className="h-5 w-5 text-leaf animate-spin" />
+          <div className="text-sm font-semibold text-leaf">Finding the best foods for you…</div>
+        </section>
+      )}
+
       {/* Recommended — hidden on cheat day or when the user has no deficiencies */}
       {!app.isCheatToday && !app.fastToday && picks.length > 0 && (
       <section data-tour="home-recommendations" className="relative rounded-2xl bg-gradient-to-br from-leaf-soft to-leaf-soft/40 p-4 ring-2 ring-leaf/40 shadow-lg shadow-leaf/10">
@@ -332,7 +365,7 @@ function Home() {
                             <span className="text-[10px] font-semibold text-leaf bg-leaf-soft rounded-full px-2 py-0.5 shrink-0">{f.tag ?? "Healthy"}</span>
                           </div>
                           <p className="text-[11px] text-muted-foreground">Serving: {f.serving}</p>
-                          <p className="text-[11px] text-leaf mt-0.5">{aiReasons[id] ?? p.reason}</p>
+                          <p className="text-[11px] text-leaf mt-0.5">{p.reason}</p>
                         </div>
                       </div>
                       <div className="mt-3 grid grid-cols-4 gap-2 text-center">
@@ -364,7 +397,7 @@ function Home() {
               <button key={p.id} onClick={() => setPreviewId(p.id)} className="shrink-0 w-28 text-left active:scale-95 transition">
                 <div className="h-24 w-28 rounded-xl bg-card border-2 border-leaf/20 flex items-center justify-center text-4xl shadow-sm">{f.emoji}</div>
                 <div className="mt-1.5 text-sm font-semibold leading-tight">{f.name}</div>
-                <div className="text-[11px] text-leaf leading-snug">{aiReasons[p.id] ?? p.reason}</div>
+                <div className="text-[11px] text-leaf leading-snug">{p.reason}</div>
               </button>
             );
           })}
@@ -385,7 +418,7 @@ function Home() {
                     <span className="text-2xl">{f.emoji}</span> {f.name}
                   </DialogTitle>
                   <DialogDescription>Serving: {f.serving} · {f.tag ?? "Healthy pick"}</DialogDescription>
-                  {(() => { const p = picks.find((x) => x.id === previewId); return p ? <p className="text-[11px] text-leaf">{aiReasons[p.id] ?? p.reason}</p> : null; })()}
+                  {(() => { const p = picks.find((x) => x.id === previewId); return p ? <p className="text-[11px] text-leaf">{p.reason}</p> : null; })()}
                 </DialogHeader>
                 <div className="grid grid-cols-4 gap-2 text-center mt-1">
                   {[
@@ -413,7 +446,7 @@ function Home() {
         </DialogContent>
       </Dialog>
 
-      {!app.isCheatToday && !app.fastToday && picks.length === 0 && app.todayLogs.length > 0 && (
+      {!app.isCheatToday && !app.fastToday && !needsFood && app.todayLogs.length > 0 && (
         <section className="rounded-2xl border border-leaf/30 bg-leaf-soft/30 p-4 flex items-center gap-3">
           <div className="h-10 w-10 rounded-xl bg-leaf/20 flex items-center justify-center"><Check className="h-5 w-5 text-leaf" /></div>
           <div className="flex-1 min-w-0">
