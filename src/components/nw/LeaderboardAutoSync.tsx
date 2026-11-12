@@ -65,6 +65,7 @@ export function LeaderboardAutoSync() {
           .eq("user_id", user.id)
           .maybeSingle();
         if (retry.error) return; // on a hiccup we simply try again later
+        console.warn("Leaderboard pictures are off: the database has no avatar column yet.", error.message);
         supportsAvatar.current = false;
         data = retry.data ? { ...retry.data, avatar: null } : null;
       }
@@ -114,7 +115,10 @@ export function LeaderboardAutoSync() {
         { onConflict: "user_id" },
       );
       busy.current = false;
-      if (error) return; // retried automatically on the next change
+      if (error) {
+        console.warn("Leaderboard update failed:", error.message); // retried automatically on the next change
+        return;
+      }
 
       known.current = {
         score: newScore,
