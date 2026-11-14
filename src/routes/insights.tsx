@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import { OnboardingForm } from "@/components/nw/OnboardingForm";
 import { useApp } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, PieChart, Pie, Cell } from "recharts";
+import { DayDetailsDialog } from "@/components/nw/DayDetailsDialog";
 import { localDateKey, shiftDateKey } from "@/lib/dates";
 
 export const Route = createFileRoute("/insights")({
@@ -12,6 +14,7 @@ export const Route = createFileRoute("/insights")({
 
 function Insights() {
   const app = useApp();
+  const [selectedDay, setSelectedDay] = useState<string | null>(null); // the day whose nutrition is open
   if (!app.user) return <OnboardingForm />;
 
   const todayKey = localDateKey();
@@ -24,7 +27,7 @@ function Insights() {
         .filter((l) => l.date === date)
         .reduce((s, l) => s + (app.getFood(l.foodId)?.calories ?? 0) * (l.quantity ?? 1), 0),
     );
-    return { day: new Date(y, m - 1, dd).toLocaleDateString(undefined, { weekday: "short" }), cals };
+    return { date, day: new Date(y, m - 1, dd).toLocaleDateString(undefined, { weekday: "short" }), cals };
   });
   const loggedDays = days.filter((d) => d.cals > 0);
   const avgCals = loggedDays.length ? Math.round(loggedDays.reduce((s, d) => s + d.cals, 0) / loggedDays.length) : 0;
@@ -45,9 +48,23 @@ function Insights() {
               <XAxis dataKey="day" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
               <YAxis hide />
               <Tooltip cursor={{ fill: "var(--muted)" }} />
-              <Bar dataKey="cals" fill="var(--leaf)" radius={[8, 8, 0, 0]} />
+              <Bar dataKey="cals" fill="var(--leaf)" radius={[8, 8, 0, 0]} cursor="pointer" onClick={(_: unknown, index: number) => setSelectedDay(days[index]?.date ?? null)} />
             </BarChart>
           </ResponsiveContainer>
+        </div>
+        <p className="mt-2 text-[11px] text-muted-foreground">Tap a day to see what you ate.</p>
+        <div className="mt-2 grid grid-cols-7 gap-1">
+          {days.map((d) => (
+            <button
+              key={d.date}
+              type="button"
+              onClick={() => setSelectedDay(d.date)}
+              className={`rounded-lg border px-0.5 py-1.5 text-center text-[10px] leading-tight ${d.date === todayKey ? "border-leaf bg-leaf-soft/60 text-leaf" : "bg-card"}`}
+            >
+              <div className="font-semibold">{d.day}</div>
+              <div className="text-muted-foreground">{d.cals ? d.cals : "–"}</div>
+            </button>
+          ))}
         </div>
       </section>
 
@@ -82,6 +99,7 @@ function Insights() {
             : "Log a meal to see your weekly summary. Consistency beats perfection."}
         </p>
       </section>
+      <DayDetailsDialog date={selectedDay} onOpenChange={(v) => { if (!v) setSelectedDay(null); }} />
     </PhoneFrame>
   );
 }
