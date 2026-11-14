@@ -11,6 +11,7 @@ import { useState } from "react";
 import { foodDisplayName } from "@/lib/i18n";
 import { localDateKey, shiftDateKey } from "@/lib/dates";
 import { FastPicker } from "@/components/nw/FastPicker";
+import { FoodInfoDialog } from "@/components/nw/FoodInfoDialog";
 import { fastModeInfo } from "@/data/fasts";
 
 export const Route = createFileRoute("/meals")({
@@ -183,19 +184,35 @@ function Stat({ icon: Icon, label, value, color, bar }: { icon: any; label: stri
 
 function MealGroup({ title, items }: { title: string; items: any[] }) {
   const { removeLog, addLog, moveLog, language, updateLogQuantity } = useApp();
+  const [info, setInfo] = useState<any | null>(null); // the logged item whose nutrition is open
   return (
     <div className="space-y-2 mb-3">
+      <FoodInfoDialog
+        open={!!info}
+        onOpenChange={(v) => { if (!v) setInfo(null); }}
+        food={info?.food ?? null}
+        quantity={info?.quantity ?? 1}
+        meal={info?.meal ?? "Breakfast"}
+        time={info?.time ?? ""}
+      />
       <div className="text-xs font-semibold text-leaf">{title}</div>
       {items.map((l) => {
         const qty = l.quantity ?? 1;
         return (
           <div key={l.id} className="rounded-2xl border bg-card p-3 flex gap-3 items-start">
-            <div className="h-16 w-16 rounded-xl bg-leaf-soft flex items-center justify-center text-3xl">{l.food.emoji}</div>
+            <button
+              type="button"
+              aria-label={`Nutrition info for ${l.food.name}`}
+              onClick={() => setInfo(l)}
+              className="h-16 w-16 shrink-0 rounded-xl bg-leaf-soft flex items-center justify-center text-3xl"
+            >
+              {l.food.emoji}
+            </button>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
+              <button type="button" onClick={() => setInfo(l)} className="flex w-full items-center gap-2 text-left">
                 <div className="font-semibold text-sm">{foodDisplayName(language, l.food.name)}</div>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-leaf-soft text-leaf">{l.meal} • {l.time}</span>
-              </div>
+              </button>
 
               <div className="mt-2 flex items-center justify-between gap-3">
                 <div className="text-[11px] text-muted-foreground truncate">{l.food.serving}</div>
