@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, Link } from "@tanstack/react-router";
 import { useApp, type Activity, type Gender, type Goal, type Diet } from "@/state/AppState";
 import { toast } from "sonner";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Leaf, Lightbulb, Mail, CheckCircle2, UserRound, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { suggestGoal } from "@/lib/goal-suggestion";
 import { CONDITIONS, cleanConditions, type ConditionId } from "@/data/conditions";
 import { useSession } from "@/hooks/use-session";
 import { lovable } from "@/integrations/lovable/index";
@@ -41,6 +42,8 @@ export function OnboardingForm() {
   const [weight, setWeight] = useState(String(user?.weight ?? 65));
   const [activity, setActivity] = useState<Activity>(user?.activityLevel ?? "Moderately Active");
   const [goal, setGoal] = useState<Goal>(user?.goal ?? "Maintain Weight");
+  // Until the person picks a goal themselves, we keep it on the one that suits their height and weight.
+  const [goalTouched, setGoalTouched] = useState(!!user);
   const [diet, setDietLocal] = useState<Diet>(currentDiet);
   const [conditions, setConditions] = useState<ConditionId[]>(cleanConditions(user?.conditions));
   const toggleCondition = (id: ConditionId) =>
@@ -51,6 +54,14 @@ export function OnboardingForm() {
     heightUnit === "cm"
       ? parseFloat(height)
       : Math.round(((parseInt(feet || "0") * 12 + parseFloat(inches || "0")) * 2.54) * 10) / 10;
+
+  const suggestion = useMemo(
+    () => suggestGoal({ age: parseInt(age, 10), heightCm, weightKg: parseFloat(weight) }),
+    [age, heightCm, weight],
+  );
+  useEffect(() => {
+    if (!goalTouched && suggestion) setGoal(suggestion.goal);
+  }, [goalTouched, suggestion]);
 
   function switchHeightUnit(next: "cm" | "ftin") {
     if (next === heightUnit) return;
@@ -212,14 +223,34 @@ export function OnboardingForm() {
             </Select>
           </Field>
           <Field label="Your Goal">
-            <Select value={goal} onValueChange={(v) => setGoal(v as Goal)}>
+            <Select value={goal} onValueChange={(v) => { setGoal(v as Goal); setGoalTouched(true); }}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 {(["Maintain Weight", "Lose Weight", "Gain Weight"] as Goal[]).map((g) => (
-                  <SelectItem key={g} value={g}>{g}</SelectItem>
+                  <SelectItem key={g} value={g}>
+                    {g}
+                    {suggestion?.goal === g && (
+                      <span className="ml-2 rounded-full bg-leaf-soft px-1.5 py-0.5 text-[10px] font-semibold text-leaf">Recommended</span>
+                    )}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
+            {suggestion && (
+              <div className="mt-1.5 rounded-lg border border-leaf/30 bg-leaf-soft/50 p-2 text-[11px] leading-snug">
+                <p className="text-foreground/80">{suggestion.message}</p>
+                <p className="mt-1 text-muted-foreground">BMI is only a guide. It can't tell muscle from fat, so pick what suits you.</p>
+                {goal !== suggestion.goal && (
+                  <button
+                    type="button"
+                    onClick={() => { setGoal(suggestion.goal); setGoalTouched(false); }}
+                    className="mt-1.5 font-semibold text-leaf underline underline-offset-2"
+                  >
+                    Use the suggested goal: {suggestion.goal}
+                  </button>
+                )}
+              </div>
+            )}
             {goal === "Lose Weight" && (
               <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
                 Safety: if you are under 18 or underweight (BMI below 18.5), NutriNext does not set a calorie deficit — it uses maintenance calories instead.
