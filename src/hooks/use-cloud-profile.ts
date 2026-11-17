@@ -31,10 +31,13 @@ const POLL_MS = 20_000; // how often an open, visible tab checks for changes fro
 
 const SYNC_KEYS = [
   "user", "logs", "water", "waterDate", "diet", "calorieGoalOverride", "darkMode", "notifications",
-  "units", "avatar", "background", "cheatDates", "fasts", "customFoods", "language", "pantry",
+  "units", "avatar", "background", "cheatDates", "fasts", "customFoods", "language", "pantry", "strictStreak", "weightLog", "eatingWindow",
 ] as const;
 
 const BASE: Record<string, unknown> = {
+  weightLog: [],
+  eatingWindow: null,
+  strictStreak: true,
   user: null,
   logs: [],
   water: 0,
@@ -283,7 +286,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
   }, [
     user?.id, restoring, tick, app.user, app.logs, app.water, app.waterDate, app.diet, app.avatar, app.background,
     app.cheatDates, app.fasts, app.customFoods, app.language, app.darkMode, app.calorieGoalOverride,
-    app.units, app.notifications, app.pantry,
+    app.units, app.notifications, app.pantry, app.strictStreak, app.weightLog, app.eatingWindow,
   ]);
 
   // ---- save when leaving the tab, refresh when coming back -----------------
