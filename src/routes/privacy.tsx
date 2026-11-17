@@ -42,7 +42,7 @@ function PrivacyPage() {
       <Section title="What we collect">
         <ul className="list-disc pl-5 space-y-1">
           <li><b>Profile:</b> name, age, gender, height, weight, activity level, goal, diet, and optional health conditions you choose to select.</li>
-          <li><b>Your tracking:</b> meals, water, streaks, cheat and fasting days, custom foods, the pantry list for meal plans, language and theme.</li>
+          <li><b>Your tracking:</b> meals, water, weight check-ins, streaks, cheat and fasting days, your intermittent-fasting eating window, custom foods, the pantry list for meal plans, language and theme.</li>
           <li><b>Photos:</b> a profile picture or background, only if you add one.</li>
           <li><b>Account:</b> your email address and sign-in details if you sign in with Google or email.</li>
           <li><b>Leaderboard:</b> your display name, best daily score, longest streak and, if you have a profile picture, a very small copy of it.</li>
