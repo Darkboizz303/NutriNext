@@ -13,6 +13,8 @@ import { getAiRecommendations } from "@/lib/recommend.functions";
 import { Flame, Beef, Wheat, Droplet, Lightbulb, ChevronRight, Check, Leaf, Sparkles, Trophy, PartyPopper, AlertTriangle, MoonStar, Loader2 } from "lucide-react";
 import { fastModeInfo } from "@/data/fasts";
 import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
+import { EatingWindowBanner } from "@/components/nw/EatingWindowBanner";
+import { WeighInReminder } from "@/components/nw/WeightDialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { computeScore } from "@/lib/score";
@@ -205,6 +207,8 @@ function Home() {
 
   return (
     <PhoneFrame>
+      <EatingWindowBanner />
+      <WeighInReminder />
       {/* Cheat day / fast / streak status */}
       <section className={`rounded-2xl border p-3 flex items-center gap-3 ${app.fastToday && app.fastRuleBrokenToday ? "bg-red-50 border-red-200" : app.fastToday ? "bg-orange-50 border-orange-200" : app.isCheatToday ? "bg-purple-50 border-purple-200" : app.streakBrokenToday ? "bg-red-50 border-red-200" : "bg-card"}`}>
         {app.fastToday && app.fastRuleBrokenToday ? (
