@@ -22,6 +22,15 @@ describe("cloud sync merge", () => {
     expect(merged.pantry).toEqual(["rice", "dal"]);
   });
 
+  it("keeps weight check-ins from both devices and follows the newest weight", () => {
+    const merged = mergeSnapshots(
+      { user: { name: "A", weight: 70 }, weightLog: [{ date: "2026-11-02", weight: 70 }] },
+      { user: { name: "A", weight: 71 }, weightLog: [{ date: "2026-11-01", weight: 71 }, { date: "2026-11-09", weight: 69.5 }] },
+    );
+    expect((merged.weightLog as any[]).map((e) => e.date)).toEqual(["2026-11-01", "2026-11-02", "2026-11-09"]);
+    expect((merged.user as any).weight).toBe(69.5);
+  });
+
   it("keeps this device's single values", () => {
     const merged = mergeSnapshots({ diet: "Vegan", user: { name: "A" } }, { diet: "Vegetarian", user: { name: "B" } });
     expect(merged.diet).toBe("Vegan");
