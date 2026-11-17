@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Leaf, Lightbulb, Mail, CheckCircle2, UserRound, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { suggestGoal } from "@/lib/goal-suggestion";
+import { weightFromKg, weightLabel, weightToKg } from "@/lib/units";
 import { CONDITIONS, cleanConditions, type ConditionId } from "@/data/conditions";
 import { useSession } from "@/hooks/use-session";
 import { lovable } from "@/integrations/lovable/index";
@@ -25,7 +26,8 @@ const TIPS = [
 ];
 
 export function OnboardingForm() {
-  const { saveUser, user, diet: currentDiet, setDiet, language } = useApp();
+  const { saveUser, user, diet: currentDiet, setDiet, language, units, setUnits } = useApp();
+  const wUnit = weightLabel(units);
   const hindi = language === "Hindi";
   const nav = useNavigate();
   const { user: authUser, loading: authLoading } = useSession();
@@ -35,11 +37,11 @@ export function OnboardingForm() {
   const [age, setAge] = useState(String(user?.age ?? 25));
   const [gender, setGender] = useState<Gender>(user?.gender ?? "Male");
   const [height, setHeight] = useState(String(user?.height ?? 170));
-  const [heightUnit, setHeightUnit] = useState<"cm" | "ftin">("cm");
+  const [heightUnit, setHeightUnit] = useState<"cm" | "ftin">(units === "Imperial" ? "ftin" : "cm");
   const initialCm = user?.height ?? 170;
   const [feet, setFeet] = useState(String(Math.floor(initialCm / 2.54 / 12)));
   const [inches, setInches] = useState(String(Math.round((initialCm / 2.54) % 12)));
-  const [weight, setWeight] = useState(String(user?.weight ?? 65));
+  const [weight, setWeight] = useState(String(weightFromKg(user?.weight ?? 65, units)));
   const [activity, setActivity] = useState<Activity>(user?.activityLevel ?? "Moderately Active");
   const [goal, setGoal] = useState<Goal>(user?.goal ?? "Maintain Weight");
   // Until the person picks a goal themselves, we keep it on the one that suits their height and weight.
@@ -55,13 +57,22 @@ export function OnboardingForm() {
       ? parseFloat(height)
       : Math.round(((parseInt(feet || "0") * 12 + parseFloat(inches || "0")) * 2.54) * 10) / 10;
 
+  const weightKg = weightToKg(parseFloat(weight), units); // what was typed, in kg
   const suggestion = useMemo(
-    () => suggestGoal({ age: parseInt(age, 10), heightCm, weightKg: parseFloat(weight) }),
-    [age, heightCm, weight],
+    () => suggestGoal({ age: parseInt(age, 10), heightCm, weightKg }),
+    [age, heightCm, weightKg],
   );
   useEffect(() => {
     if (!goalTouched && suggestion) setGoal(suggestion.goal);
   }, [goalTouched, suggestion]);
+
+  function switchWeightUnit() {
+    const next = units === "Metric" ? "Imperial" : "Metric";
+    const n = parseFloat(weight);
+    if (Number.isFinite(n)) setWeight(String(weightFromKg(weightToKg(n, units), next)));
+    setUnits(next);
+    switchHeightUnit(next === "Imperial" ? "ftin" : "cm");
+  }
 
   function switchHeightUnit(next: "cm" | "ftin") {
     if (next === heightUnit) return;
@@ -85,11 +96,11 @@ export function OnboardingForm() {
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const ageN = parseInt(age, 10);
-    const weightN = parseFloat(weight);
+    const weightN = Math.round(weightKg * 10) / 10; // always saved in kg
     if (!name.trim()) return void toast.error("Please enter your name.");
     if (!Number.isInteger(ageN) || ageN < 5 || ageN > 120) return void toast.error("Please enter an age between 5 and 120.");
     if (!Number.isFinite(heightCm) || heightCm < 80 || heightCm > 250) return void toast.error("Please enter a height between 80 and 250 cm.");
-    if (!Number.isFinite(weightN) || weightN < 20 || weightN > 300) return void toast.error("Please enter a weight between 20 and 300 kg.");
+    if (!Number.isFinite(weightN) || weightN < 20 || weightN > 300) return void toast.error(`Please enter a weight between ${weightFromKg(20, units)} and ${weightFromKg(300, units)} ${wUnit}.`);
     saveUser({
       name: name.trim(), age: ageN, gender,
       height: heightCm, weight: weightN,
@@ -210,7 +221,12 @@ export function OnboardingForm() {
               <p className="text-[11px] text-muted-foreground">= {heightCm || 0} cm</p>
             )}
           </div>
-          <Field label="Weight (kg)"><Input required type="number" value={weight} onChange={(e) => setWeight(e.target.value)} /></Field>
+          <Field label={`Weight (${wUnit})`}>
+            <Input required type="number" step="0.1" value={weight} onChange={(e) => setWeight(e.target.value)} />
+            <button type="button" onClick={switchWeightUnit} className="text-[11px] text-leaf underline underline-offset-2">
+              Use {units === "Metric" ? "pounds (lb) and feet" : "kilograms (kg) and cm"} instead
+            </button>
+          </Field>
 
           <Field label="Activity Level">
             <Select value={activity} onValueChange={(v) => setActivity(v as Activity)}>
