@@ -12,6 +12,7 @@ import { foodDisplayName } from "@/lib/i18n";
 import { localDateKey, shiftDateKey } from "@/lib/dates";
 import { FastPicker } from "@/components/nw/FastPicker";
 import { FoodInfoDialog } from "@/components/nw/FoodInfoDialog";
+import { EatingWindowBanner } from "@/components/nw/EatingWindowBanner";
 import { fastModeInfo } from "@/data/fasts";
 
 export const Route = createFileRoute("/meals")({
@@ -45,6 +46,7 @@ function Meals() {
 
   return (
     <PhoneFrame>
+      <EatingWindowBanner />
       <section className="rounded-2xl bg-leaf-soft/60 p-3 space-y-3">
         <div className="flex gap-2">
           <div className="relative flex-1">
