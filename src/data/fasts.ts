@@ -83,26 +83,6 @@ export const FAST_MODES: FastModeInfo[] = [
       "तबीयत ठीक न लगे तो यह उपवास न करें; सेहत पहले आती है।",
     ],
   },
-  {
-    id: "intermittent",
-    name: "Intermittent Fasting (16:8)",
-    nameHi: "इंटरमिटेंट फास्टिंग (16:8)",
-    emoji: "⏳",
-    blurb: "No meals during the 16-hour fasting window; water and zero-calorie drinks are fine.",
-    blurbHi: "16 घंटे के उपवास में भोजन नहीं; पानी और ज़ीरो-कैलोरी पेय चलेंगे।",
-    allowWater: true,
-    allowPhalahar: false,
-    tips: [
-      "Water, plain black tea or coffee (no sugar) are fine during the fasting window.",
-      "Undo the fast once your eating window opens so you can log your meals again.",
-      "Break the fast with a light, protein-rich meal — not fried or sugary food.",
-    ],
-    tipsHi: [
-      "उपवास के समय पानी, सादी काली चाय या कॉफ़ी (बिना चीनी) चलेगी।",
-      "खाने की खिड़की शुरू होते ही उपवास को वापस लें ताकि भोजन दर्ज कर सकें।",
-      "उपवास तोड़ें हल्की, प्रोटीन से भरपूर थाली से — तली या मीठी चीज़ नहीं।",
-    ],
-  },
 ];
 
 export function fastModeInfo(mode: FastMode): FastModeInfo {
@@ -128,5 +108,5 @@ export function canLogDuringFast(mode: FastMode, foodId: string): boolean {
   if (mode === "phalahar") {
     return PHALAHAR_IDS.has(foodId) || foodId.startsWith("custom-");
   }
-  return false; // water / nirjala / intermittent: no food logging at all
+  return false; // water / nirjala: no food logging at all
 }
