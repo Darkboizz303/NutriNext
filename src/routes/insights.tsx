@@ -5,6 +5,7 @@ import { useApp } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, PieChart, Pie, Cell } from "recharts";
 import { DayDetailsDialog } from "@/components/nw/DayDetailsDialog";
+import { WeightProgressCard } from "@/components/nw/WeightProgressCard";
 import { localDateKey, shiftDateKey } from "@/lib/dates";
 
 export const Route = createFileRoute("/insights")({
@@ -68,7 +69,13 @@ function Insights() {
         </div>
       </section>
 
-      <section className="rounded-2xl border bg-card p-4">
+      <section
+        role="button"
+        tabIndex={0}
+        onClick={() => setSelectedDay(todayKey)}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setSelectedDay(todayKey); }}
+        className="cursor-pointer rounded-2xl border bg-card p-4"
+      >
         <h2 className="text-xs font-bold tracking-wider text-leaf mb-3">MACRO BREAKDOWN — TODAY</h2>
         <div className="h-48 flex items-center">
           <ResponsiveContainer>
@@ -89,7 +96,10 @@ function Insights() {
             ))}
           </div>
         </div>
+        <p className="mt-1 text-[11px] text-muted-foreground">Tap to see everything you ate today.</p>
       </section>
+
+      <WeightProgressCard />
 
       <section className="rounded-2xl bg-leaf-soft/60 p-4 text-sm">
         <div className="font-semibold text-leaf">Weekly Summary</div>
