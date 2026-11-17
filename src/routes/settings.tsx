@@ -2,10 +2,13 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useApp, type Diet } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { Switch } from "@/components/ui/switch";
-import { Leaf, Drumstick, Sprout, Egg, Target, Ruler, Sun, Bell, User, Info, LogOut, ChevronRight, Check, Camera, Image as ImageIcon, Pencil, X, Languages, Lightbulb, MessageSquare, Star, ShieldCheck, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { Leaf, Drumstick, Sprout, Egg, Target, Ruler, Sun, Bell, User, Info, LogOut, ChevronRight, Check, Camera, Image as ImageIcon, Pencil, X, Languages, Lightbulb, MessageSquare, Star, ShieldCheck, Trash2, Flame, Timer, Volume2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { minimumCalories } from "@/lib/energy";
+import { isSoundEnabled, setSoundEnabled } from "@/lib/sounds";
+import { formatHM } from "@/lib/eating-window";
+import { EatingWindowDialog } from "@/components/nw/EatingWindowDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { clearCloudMarkers, localResetState } from "@/hooks/use-cloud-profile";
 import { useTutorial } from "@/components/nw/Tutorial";
@@ -68,6 +71,9 @@ function readImage(file: File, maxSide = 720): Promise<string> {
 
 function SettingsPage() {
   const app = useApp();
+  const [sound, setSound] = useState(true);
+  useEffect(() => setSound(isSoundEnabled()), []); // read after the page loads, so the server and browser agree
+  const [windowOpen, setWindowOpen] = useState(false);
   const { startTutorial } = useTutorial();
   const { user: signedInUser } = useSession();
   const sendReview = useServerFn(submitReview);
@@ -298,8 +304,11 @@ function SettingsPage() {
           toast.success(`Calorie goal set to ${n} kcal`);
         }} />
         <Row icon={Ruler} title="Units" sub="Choose your preferred units" value={app.units === "Metric" ? "Metric (kg, cm)" : "Imperial (lb, in)"} onClick={() => app.setUnits(app.units === "Metric" ? "Imperial" : "Metric")} />
+        <Row icon={Timer} title="Intermittent fasting" sub="Set a daily eating window" value={app.eatingWindow ? `${formatHM(app.eatingWindow.start)} – ${formatHM(app.eatingWindow.end)}` : "Off"} onClick={() => setWindowOpen(true)} />
+        <Row icon={Volume2} title="Sound effects" sub="Taps, pops and celebration sounds" right={<Switch checked={sound} onCheckedChange={(v) => { setSoundEnabled(v); setSound(v); }} />} />
         <Row icon={Sun} title="Theme" sub="Choose app appearance" value={app.darkMode ? "Dark Mode" : "Light Mode"} onClick={app.toggleDark} />
         <Row icon={Bell} title="Notifications" sub="Manage reminders and alerts" right={<Switch checked={app.notifications} onCheckedChange={app.toggleNotifications} />} />
+        <Row icon={Flame} title="Goal-based streak" sub="A day only counts if you nearly reach your goals" right={<Switch checked={app.strictStreak} onCheckedChange={app.setStrictStreak} />} />
         <Row icon={Languages} title="Language" sub="Choose app language" value={app.language === "Hindi" ? "हिन्दी" : "English"} onClick={() => app.setLanguage(app.language === "Hindi" ? "English" : "Hindi")} />
         <Row icon={User} title="Profile" sub="Manage your personal details" onClick={() => nav({ to: "/onboarding" })} />
         <Row icon={Lightbulb} tour="settings-replay" title="App Tutorial" sub="Replay the guided tour" onClick={startTutorial} />
@@ -395,6 +404,7 @@ function SettingsPage() {
       >
         <LogOut className="h-4 w-4" /> Log Out
       </button>
+      <EatingWindowDialog open={windowOpen} onOpenChange={setWindowOpen} />
     </PhoneFrame>
   );
 }
