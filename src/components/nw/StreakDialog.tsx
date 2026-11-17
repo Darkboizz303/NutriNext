@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Flame } from "lucide-react";
 import { useApp } from "@/state/AppState";
+import { STREAK_LIMITS } from "@/lib/streak-rules";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
@@ -25,7 +26,7 @@ function dayOfYear(d: Date) {
 }
 
 export function StreakDialog({ trigger }: { trigger: ReactNode }) {
-  const { streak, streakBrokenToday } = useApp();
+  const { streak, streakBrokenToday, strictStreak, streakCountsToday, streakGoalHintsToday } = useApp();
 
   const slogan = useMemo(() => SLOGANS[dayOfYear(new Date()) % SLOGANS.length], []);
 
@@ -75,6 +76,24 @@ export function StreakDialog({ trigger }: { trigger: ReactNode }) {
               You have turned healthy eating into a lifestyle
             </p>
           ) : null}
+          {strictStreak && !streakBrokenToday && (
+            <div className="w-full rounded-xl bg-muted/50 p-3 text-xs space-y-1">
+              {streakCountsToday ? (
+                <p className="font-semibold text-leaf">Today counts toward your streak ✓</p>
+              ) : (
+                <>
+                  <p className="font-semibold text-foreground">To count today, you still need:</p>
+                  <ul className="list-disc pl-4 text-muted-foreground">
+                    {streakGoalHintsToday.slice(0, 4).map((h) => <li key={h}>{h}</li>)}
+                  </ul>
+                </>
+              )}
+              <p className="text-muted-foreground pt-1">
+                A day counts when calories are within {STREAK_LIMITS.caloriesUnder} below / {STREAK_LIMITS.caloriesOver} above your goal,
+                protein is at most {STREAK_LIMITS.proteinUnder} g short, and carbs and fat are within {STREAK_LIMITS.carbsOff} g and {STREAK_LIMITS.fatOff} g.
+              </p>
+            </div>
+          )}
           <p className="text-center text-sm italic text-foreground/80">"{slogan}"</p>
         </div>
       </DialogContent>
