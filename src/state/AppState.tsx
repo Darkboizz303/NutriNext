@@ -7,6 +7,9 @@ import type { ConditionId } from "@/data/conditions";
 import { localDateKey, shiftDateKey } from "@/lib/dates";
 import { uid } from "@/lib/uid";
 import { estimateCalorieTarget } from "@/lib/energy";
+import { goalHints, meetsGoal, STRICT_STREAK_START } from "@/lib/streak-rules";
+import { upsertWeight, type WeightEntry } from "@/lib/weight-progress";
+import { isInsideWindow, isValidWindow, formatHM, ZERO_CAL_LIMIT, type EatingWindow } from "@/lib/eating-window";
 
 export type Gender = "Male" | "Female";
 export type Activity = "Sedentary" | "Lightly Active" | "Moderately Active" | "Very Active" | "Extra Active";
@@ -53,6 +56,9 @@ type State = {
   customFoods: FoodItem[]; // user-added meals with AI-looked-up nutrition
   language: "English" | "Hindi";
   pantry: string[]; // items the user has available at home (for meal planning)
+  strictStreak: boolean; // a day only counts toward the streak when the goals were (nearly) met
+  weightLog: WeightEntry[]; // weight check-ins (kg), one per day
+  eatingWindow: EatingWindow | null; // intermittent fasting: food can only be logged inside this window
 };
 
 const KEY = "nutriwise.v1";
@@ -74,6 +80,9 @@ const defaultState: State = {
   customFoods: [],
   language: "English",
   pantry: [],
+  strictStreak: true,
+  weightLog: [],
+  eatingWindow: null,
 };
 
 /** Foods that were removed from the database, mapped to the food (and number of servings) that replaces them. */
@@ -84,7 +93,7 @@ const RETIRED_FOODS: Record<string, { id: string; servings: number }> = {
 
 const MEALS: MealType[] = ["Breakfast", "Lunch", "Evening", "Dinner"];
 const DIETS: Diet[] = ["Vegetarian", "Non Vegetarian", "Vegan", "Eggetarian"];
-const FAST_MODES_LIST: FastMode[] = ["water", "phalahar", "nirjala", "intermittent"];
+const FAST_MODES_LIST: FastMode[] = ["water", "phalahar", "nirjala"]; // old one-day "intermittent" entries are dropped: it is an eating window now
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const isStr = (v: unknown): v is string => typeof v === "string";
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -144,6 +153,16 @@ function sanitize(p: Record<string, any>): Partial<State> {
   if ("customFoods" in p) out.customFoods = cleanFoods(p.customFoods);
   if ("language" in p) out.language = p.language === "Hindi" ? "Hindi" : "English";
   if ("pantry" in p) out.pantry = Array.isArray(p.pantry) ? p.pantry.filter(isStr).slice(0, 60) : [];
+  if ("strictStreak" in p) out.strictStreak = p.strictStreak !== false;
+  if ("weightLog" in p) {
+    const list = Array.isArray(p.weightLog) ? p.weightLog : [];
+    out.weightLog = list
+      .filter((e: unknown) => isObj(e) && isStr(e.date) && DATE_RE.test(e.date) && isNum(e.weight) && e.weight >= 20 && e.weight <= 300)
+      .map((e: any) => ({ date: e.date, weight: e.weight }))
+      .sort((a: WeightEntry, b: WeightEntry) => (a.date < b.date ? -1 : 1))
+      .slice(-730);
+  }
+  if ("eatingWindow" in p) out.eatingWindow = isValidWindow(p.eatingWindow) ? { start: p.eatingWindow.start, end: p.eatingWindow.end } : null;
   return out;
 }
 
@@ -155,7 +174,10 @@ function load(): State {
     const data = JSON.parse(raw);
     if (!isObj(data)) return defaultState;
     // Wrong types are dropped, legacy entries get quantity 1, removed foods are upgraded.
-    return { ...defaultState, ...sanitize(data) } as State;
+    const loaded = { ...defaultState, ...sanitize(data) } as State;
+    // Profiles made before weight check-ins existed: the profile weight is the first check-in.
+    if (loaded.user && loaded.weightLog.length === 0) loaded.weightLog = [{ date: today(), weight: loaded.user.weight }];
+    return loaded;
   } catch {
     return defaultState;
   }
@@ -201,6 +223,12 @@ type Ctx = State & {
   isCheatToday: boolean;
   cheatUsedThisMonth: boolean;
   streakBrokenToday: boolean;
+  strictStreak: boolean;
+  setStrictStreak: (on: boolean) => void;
+  logWeight: (kg: number) => void; // saves today's weight and updates the profile weight (and so the targets)
+  setEatingWindow: (w: EatingWindow | null) => void;
+  streakCountsToday: boolean; // today already counts toward the streak
+  streakGoalHintsToday: string[]; // what is still missing for today to count
   fastToday: { mode: FastMode; day: number } | null;
   fastRuleBrokenToday: boolean;
   fastStreakBeforeToday: number;
@@ -375,33 +403,43 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const monthPrefix = t.slice(0, 7);
   const cheatUsedThisMonth = s.cheatDates.some((d) => d.startsWith(monthPrefix));
 
+  // ---- Goal-based streak ----
+  // With "strictStreak" on, a day only counts when calories, protein, carbs and fat were close to the goals
+  // (see src/lib/streak-rules.ts). Days before STRICT_STREAK_START keep the old rule.
+  const targetsNow = { calories: calorieTarget, protein: proteinTarget, carbs: carbsTarget, fat: fatTarget };
+  const isStrictDay = (date: string) => s.strictStreak && date >= STRICT_STREAK_START;
+  const qualifies = (date: string) => meetsGoal(dailyTotals.get(date), targetsNow);
+  const streakGoalHintsToday = isStrictDay(t) && !isCheatToday && !fastEntry ? goalHints(dailyTotals.get(t), targetsNow) : [];
+  const streakCountsToday = !streakBrokenToday && streakGoalHintsToday.length === 0;
+
   // Walk backwards from today counting successful days.
-  // A single missed day (no logs at all) is forgiven — it does not add to the
-  // streak but keeps it alive. Two missed days in a row end the streak.
+  // A day that doesn't count (nothing logged, or goals missed on a strict day) is forgiven once:
+  // it adds nothing but keeps the streak alive. Two such days in a row end the streak.
+  // Today is still in progress, so it only ever adds to the streak, it never ends it.
   const streak = useMemo(() => {
     let count = 0;
     // If today already broken, streak is 0.
     if (streakBrokenToday) return 0;
-    // Count today only if user logged something, marked cheat, or is fasting.
-    if (dailyTotals.has(t) || s.cheatDates.includes(t) || fastOn(t)) count++;
+    // Count today if it's a cheat day, a fast day, or the day's goals are met (strict) / anything was logged (old rule).
+    if (s.cheatDates.includes(t) || fastOn(t) || (dailyTotals.has(t) && (!isStrictDay(t) || qualifies(t)))) count++;
     // Step back day by day.
     let missed = 0;
     for (let i = 1; i < 400; i++) {
       const key = shiftDateKey(t, -i);
       if (fastOn(key)) { if (isBroken(key)) break; missed = 0; count++; continue; }
       if (s.cheatDates.includes(key)) { missed = 0; count++; continue; }
-      if (!dailyTotals.has(key)) {
+      if (dailyTotals.has(key) && isBroken(key)) break; // a huge overshoot ends it at once
+      if (!dailyTotals.has(key) || (isStrictDay(key) && !qualifies(key))) {
         missed++;
-        if (missed > 1) break; // two blank days in a row ends it
+        if (missed > 1) break; // two days in a row that didn't count ends it
         continue; // one-day gap forgiven
       }
-      if (isBroken(key)) break;
       missed = 0;
       count++;
     }
     return count;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dailyTotals, s.cheatDates, s.fasts, t, calorieTarget, carbsTarget, fatTarget]);
+  }, [dailyTotals, s.cheatDates, s.fasts, s.strictStreak, t, calorieTarget, proteinTarget, carbsTarget, fatTarget]);
 
   // Celebrate with the winners sound whenever the streak goes up.
   const prevStreak = useRef<number | null>(null);
@@ -415,13 +453,36 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const value: Ctx = {
     ...s,
     water: s.waterDate === t ? s.water : 0, // water starts again at 0 every day
-    saveUser: (user) => update({ user }),
-    resetUser: () => update({ user: null, logs: [], water: 0, waterDate: "", cheatDates: [], fasts: [] }),
+    saveUser: (user) =>
+      update((p) => ({
+        ...p,
+        user,
+        // a new profile, or a changed weight, counts as today's weight check-in
+        weightLog: !p.user || p.user.weight !== user.weight ? upsertWeight(p.weightLog, today(), user.weight) : p.weightLog,
+      })),
+    resetUser: () => update({ user: null, logs: [], water: 0, waterDate: "", cheatDates: [], fasts: [], weightLog: [] }),
+    logWeight: (kg) => {
+      const w = Math.round(kg * 10) / 10;
+      if (!(w >= 20 && w <= 300)) return;
+      playPop();
+      update((p) => ({
+        ...p,
+        user: p.user ? { ...p.user, weight: w } : p.user,
+        weightLog: upsertWeight(p.weightLog, today(), w),
+      }));
+    },
+    setEatingWindow: (w) => update({ eatingWindow: w && isValidWindow(w) ? w : null }),
     addLog: (foodId, meal, quantity = 1) => {
       const fast = s.fasts.find((f) => f.date === today())?.mode;
       if (fast && !canLogDuringFast(fast, foodId)) {
         playError();
         toast.error(fast === "nirjala" ? "Nirjala fast today — no food can be logged." : "You're fasting — only water can be logged today.");
+        return;
+      }
+      // Intermittent fasting: outside the eating window only (nearly) zero-calorie things like black coffee can be logged.
+      if (!fast && s.eatingWindow && !isInsideWindow(new Date(), s.eatingWindow) && (getFood(foodId)?.calories ?? 1) > ZERO_CAL_LIMIT) {
+        playError();
+        toast.error(`You're in your fasting window. Eating opens at ${formatHM(s.eatingWindow.start)}.`);
         return;
       }
       playPop();
@@ -463,6 +524,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     },
     setDiet: (diet) => update({ diet }),
     setCalorieGoal: (n) => update({ calorieGoalOverride: n }),
+    setStrictStreak: (on) => update({ strictStreak: on }),
     toggleDark: () => update((p) => ({ ...p, darkMode: !p.darkMode })),
     toggleNotifications: () => update((p) => ({ ...p, notifications: !p.notifications })),
     setUnits: (units) => update({ units }),
@@ -513,6 +575,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     isCheatToday,
     cheatUsedThisMonth,
     streakBrokenToday,
+    strictStreak: s.strictStreak,
+    streakCountsToday,
+    streakGoalHintsToday,
     fastToday: fastEntry ? { mode: fastEntry.mode, day: consecutiveFasts(t) } : null,
     fastRuleBrokenToday: !!fastEntry && consecutiveFasts(t) > MAX_CONSECUTIVE_FASTS,
     fastStreakBeforeToday: consecutiveFasts(shiftDateKey(t, -1)),
