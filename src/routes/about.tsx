@@ -66,7 +66,7 @@ function AboutPage() {
       <section className="rounded-2xl border bg-card p-4 space-y-2">
         <div className="text-leaf font-semibold flex items-center gap-2"><Heart className="h-4 w-4" /> About the Developer</div>
         <p className="text-sm text-muted-foreground leading-relaxed">
-          Arham Chhajed is a 14-year-old student at Sanjivani Academy, India, with a passion for coding, robotics,
+          Arham Chhajed lives in India, with a passion for coding, robotics,
           soccer, and sketching. Driven by a desire to address the growing challenges of overweight and other
           health-related issues in India, he created NutriNext to promote healthier eating habits through simple
           and effective nutrition tracking. He believes that technology can inspire positive lifestyle changes
@@ -85,7 +85,7 @@ function AboutPage() {
       <section className="rounded-2xl border bg-card p-4 space-y-2">
         <div className="text-leaf font-semibold flex items-center gap-2"><Heart className="h-4 w-4" /> About the Technical Manager</div>
         <p className="text-sm text-muted-foreground leading-relaxed">
-        Daksh Narang, a 14 year old who has insane coding skills and loves technical programming. He is a cyber security analyst.  
+        Daksh Narang has who insane coding skills and loves technical programming. He is a cyber security analyst.  
         </p>
       </section>
 
