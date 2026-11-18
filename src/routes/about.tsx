@@ -94,4 +94,4 @@ function AboutPage() {
     </PhoneFrame>
   );
 }
-// and our 1 nd only billusha
+// We have Kunsh Gaikwad, also our comrade who has been a really nice helper to fix bugs. He is good at soccer and is physically really active.
