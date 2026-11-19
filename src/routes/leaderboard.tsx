@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/hooks/use-session";
@@ -7,7 +7,9 @@ import { useApp } from "@/state/AppState";
 import { dailyScoreTotal } from "@/lib/daily-score";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { Button } from "@/components/ui/button";
-import { Trophy, Flame, Medal, LogOut } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
+import { Trophy, Flame, Medal, LogOut, Pencil, Check, X, Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/leaderboard")({
   head: () => ({
@@ -39,7 +41,6 @@ type Row = {
 
 /** Round profile picture, or the first letter of the name when there is none. */
 function Avatar({ src, name }: { src?: string | null; name: string }) {
-  // only our own small JPEGs are ever shown
   if (src && src.startsWith("data:image/jpeg;base64,")) {
     return <img src={src} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />;
   }
@@ -50,12 +51,15 @@ function Avatar({ src, name }: { src?: string | null; name: string }) {
   );
 }
 
-
 function LeaderboardPage() {
   const app = useApp();
   const { user, loading } = useSession();
   const nav = useNavigate();
   const qc = useQueryClient();
+
+  const [editingName, setEditingName] = useState(false);
+  const [customName, setCustomName] = useState("");
+  const [savingName, setSavingName] = useState(false);
 
   const todayScore = useMemo(() => dailyScoreTotal(app), [app]);
 
@@ -69,7 +73,7 @@ function LeaderboardPage() {
         .order("best_streak", { ascending: false })
         .limit(100);
       if (!error) return data ?? [];
-      // Maybe the avatar column isn't in the database yet: load the board without pictures.
+
       const plain = await supabase
         .from("leaderboard")
         .select("user_id, display_name, best_score, best_streak")
@@ -90,13 +94,50 @@ function LeaderboardPage() {
   const byScore = useMemo(() => rows.slice(0, 10), [rows]);
   const mine = allRows.find((r) => r.user_id === user?.id);
 
-  // Your entry is updated automatically (from any page) whenever you set a new personal best.
-  // When that happens while this page is open, refresh the board.
   useEffect(() => {
     const refresh = () => void qc.invalidateQueries({ queryKey: ["leaderboard"] });
     window.addEventListener("nutrinext:leaderboard-updated", refresh);
     return () => window.removeEventListener("nutrinext:leaderboard-updated", refresh);
   }, [qc]);
+
+  const startEdit = () => {
+    setCustomName(mine?.display_name ?? app.user?.name ?? "");
+    setEditingName(true);
+  };
+
+  const saveUsername = async () => {
+    const trimmed = customName.trim();
+    if (!trimmed) {
+      toast.error("Username cannot be empty");
+      return;
+    }
+    if (trimmed.length > 40) {
+      toast.error("Username must be 40 characters or fewer");
+      return;
+    }
+    if (!user) return;
+
+    setSavingName(true);
+    try {
+      const { error } = await supabase
+        .from("leaderboard")
+        .update({ display_name: trimmed })
+        .eq("user_id", user.id);
+
+      if (error) throw error;
+
+      app.updateUser({ name: trimmed });
+      await qc.invalidateQueries({ queryKey: ["leaderboard"] });
+      window.dispatchEvent(new Event("nutrinext:leaderboard-updated"));
+
+      toast.success("Leaderboard username updated! 🏆");
+      setEditingName(false);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update username");
+    } finally {
+      setSavingName(false);
+    }
+  };
 
   async function signOut() {
     await qc.cancelQueries();
@@ -133,8 +174,8 @@ function LeaderboardPage() {
 
       {user && (
         <section className="rounded-2xl border bg-card p-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0 flex items-center gap-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 flex items-center gap-3 flex-1">
               {app.avatar ? (
                 <img src={app.avatar} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
               ) : (
@@ -142,19 +183,61 @@ function LeaderboardPage() {
                   {((mine?.display_name ?? app.user?.name ?? "You").trim()[0] ?? "?").toUpperCase()}
                 </span>
               )}
-              <div className="min-w-0">
-              <div className="text-sm font-semibold text-leaf truncate">
-                {mine?.display_name ?? app.user?.name ?? "You"}
-              </div>
-              <div className="text-xs text-muted-foreground">
-                Best score {Math.max(mine?.best_score ?? 0, todayScore)} · Best streak {Math.max(mine?.best_streak ?? 0, app.streak)} days
-              </div>
-              <div className="text-[11px] text-muted-foreground mt-0.5">
-                Today: score {todayScore} · streak {app.streak}
-              </div>
-              <div className="text-[11px] text-leaf mt-1">Updates automatically when you set a new best 🏆</div>
+
+              <div className="min-w-0 flex-1">
+                {editingName ? (
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <Input
+                      value={customName}
+                      onChange={(e) => setCustomName(e.target.value)}
+                      placeholder="New username"
+                      maxLength={40}
+                      className="h-8 text-xs rounded-lg max-w-[170px]"
+                      autoFocus
+                    />
+                    <Button
+                      size="sm"
+                      onClick={saveUsername}
+                      disabled={savingName}
+                      className="h-8 w-8 p-0 rounded-lg bg-leaf hover:bg-leaf/90 text-primary-foreground"
+                    >
+                      {savingName ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setEditingName(false)}
+                      disabled={savingName}
+                      className="h-8 w-8 p-0 rounded-lg text-muted-foreground hover:bg-muted"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm font-semibold text-leaf truncate">
+                      {mine?.display_name ?? app.user?.name ?? "You"}
+                    </span>
+                    <button
+                      onClick={startEdit}
+                      className="text-muted-foreground hover:text-leaf transition-colors p-0.5 rounded"
+                      title="Change leaderboard username"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                <div className="text-xs text-muted-foreground mt-0.5">
+                  Best score {Math.max(mine?.best_score ?? 0, todayScore)} · Best streak {Math.max(mine?.best_streak ?? 0, app.streak)} days
+                </div>
+                <div className="text-[11px] text-muted-foreground mt-0.5">
+                  Today: score {todayScore} · streak {app.streak}
+                </div>
+                <div className="text-[11px] text-leaf mt-1">Updates automatically when you set a new best 🏆</div>
               </div>
             </div>
+
             <div className="flex flex-col gap-1.5 shrink-0">
               <button onClick={signOut} className="flex items-center gap-1 text-xs text-destructive">
                 <LogOut className="h-3.5 w-3.5" /> Sign out
