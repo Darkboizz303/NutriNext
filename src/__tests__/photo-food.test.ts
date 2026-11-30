@@ -58,11 +58,33 @@ describe("photo food scanning", () => {
 
   it("turns API errors into friendly messages", async () => {
     process.env.GEMINI_API_KEY = "test-key";
-    for (const status of [400, 403, 429, 500]) {
+    for (const status of [400, 403, 429]) {
       const r = await analyzeFoodPhoto("QUJD", "image/jpeg", ok({}, status) as any);
       expect(r.ok).toBe(false);
     }
+    const busy = await analyzeFoodPhoto("QUJD", "image/jpeg", ok({}, 500) as any);
+    expect(busy.ok).toBe(false);
     const thrown = await analyzeFoodPhoto("QUJD", "image/jpeg", (async () => { throw new Error("net"); }) as any);
     expect(thrown.ok).toBe(false);
+  });
+
+  it("falls back to the next model when one is not available (404)", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    const tried: string[] = [];
+    const f = (async (url: string) => {
+      tried.push(decodeURIComponent(url.split("/models/")[1].split(":")[0]));
+      if (tried.length < 3) return new Response(JSON.stringify({ error: { message: "no longer available" } }), { status: 404 });
+      return new Response(JSON.stringify(gemini(JSON.stringify({ isFood: true, items: [{ name: "Burger", serving: "1 burger", calories: 600, protein: 30, carbs: 40, fat: 33, emoji: "🍔" }] }))), { status: 200 });
+    }) as any;
+    const r = await analyzeFoodPhoto("QUJD", "image/jpeg", f);
+    expect(r.ok).toBe(true);
+    expect(tried.length).toBe(3);
+  });
+
+  it("reports a clear message when no model is available", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    const r = await analyzeFoodPhoto("QUJD", "image/jpeg", (async () => new Response("{}", { status: 404 })) as any);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toContain("GEMINI_MODEL");
   });
 });
