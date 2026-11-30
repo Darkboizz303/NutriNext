@@ -1,0 +1,268 @@
+import { useRef, useState, type ReactNode } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Camera, ImagePlus, Loader2, Sparkles, X, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
+import { useApp, type MealType } from "@/state/AppState";
+import { scanMealPhoto } from "@/lib/photo-food.functions";
+import { resizePhoto } from "@/lib/image-resize";
+import { t } from "@/lib/i18n";
+
+type ScannedItem = {
+  key: string;
+  name: string;
+  serving: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  emoji: string;
+};
+
+const MEALS: MealType[] = ["Breakfast", "Lunch", "Evening", "Dinner"];
+
+function guessMeal(): MealType {
+  const h = new Date().getHours();
+  if (h < 11) return "Breakfast";
+  if (h < 16) return "Lunch";
+  if (h < 19) return "Evening";
+  return "Dinner";
+}
+
+export function PhotoMealDialog({ trigger, defaultMeal }: { trigger: ReactNode; defaultMeal?: MealType }) {
+  const { addLog, addCustomFood, customFoods, fastToday, language } = useApp();
+  const scan = useServerFn(scanMealPhoto);
+
+  const [open, setOpen] = useState(false);
+  const [meal, setMeal] = useState<MealType>(defaultMeal ?? guessMeal());
+  const [preview, setPreview] = useState<string | null>(null);
+  const [items, setItems] = useState<ScannedItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
+  const runId = useRef(0); // lets us ignore the answer of a scan the user has already abandoned
+
+  const reset = () => {
+    runId.current++;
+    setPreview(null);
+    setItems([]);
+    setError(null);
+    setLoading(false);
+  };
+
+  const onPick = async (file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setError("Please choose a photo (JPG, PNG or WebP).");
+      return;
+    }
+    const id = ++runId.current;
+    setError(null);
+    setItems([]);
+    setLoading(true);
+    try {
+      const photo = await resizePhoto(file);
+      if (id !== runId.current) return;
+      setPreview(photo.previewUrl);
+      const res = await scan({ data: { imageBase64: photo.base64, mimeType: photo.mimeType } });
+      if (id !== runId.current) return;
+      if (!res.ok) {
+        setError(res.reason);
+        return;
+      }
+      setItems(res.items.map((it, i) => ({ ...it, key: `${i}-${it.name}` })));
+    } catch {
+      if (id !== runId.current) return;
+      setError("We couldn't read that photo. Try a JPG or PNG, or check your connection.");
+    } finally {
+      if (id === runId.current) setLoading(false);
+    }
+  };
+
+  const totalKcal = items.reduce((a, x) => a + x.calories, 0);
+
+  const addAll = () => {
+    if (items.length === 0) return;
+    if (fastToday) {
+      toast.error("You're fasting today — meals can't be logged.");
+      return;
+    }
+    for (const it of items) {
+      // Re-use a saved food when the same one was scanned before, instead of piling up duplicates.
+      const existing = customFoods.find(
+        (f) => f.name.toLowerCase() === it.name.toLowerCase() && f.calories === it.calories && f.serving === it.serving,
+      );
+      const food =
+        existing ??
+        addCustomFood({
+          name: it.name,
+          serving: it.serving,
+          calories: it.calories,
+          protein: it.protein,
+          carbs: it.carbs,
+          fat: it.fat,
+          emoji: it.emoji,
+        });
+      addLog(food.id, meal);
+    }
+    toast.success(`${items.length} item${items.length > 1 ? "s" : ""} (${Math.round(totalKcal)} kcal) added to ${t(language, meal)}`);
+    setOpen(false);
+    reset();
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(v) => {
+        setOpen(v);
+        if (!v) reset();
+        else if (!defaultMeal) setMeal(guessMeal());
+      }}
+    >
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="text-leaf flex items-center gap-2">
+            <Camera className="h-4 w-4" /> Add a meal with a photo
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <input
+            ref={cameraRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={(e) => {
+              void onPick(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          <input
+            ref={galleryRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              void onPick(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+
+          {!preview && !loading && (
+            <>
+              <p className="text-xs text-muted-foreground">
+                Take or choose a photo of your food. AI will spot what&apos;s on the plate and estimate its calories and nutrition. You can review everything before it&apos;s added.
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => cameraRef.current?.click()}
+                  className="flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-leaf/50 bg-leaf-soft/50 p-5 text-leaf transition-colors hover:bg-leaf-soft"
+                >
+                  <Camera className="h-7 w-7" />
+                  <span className="text-sm font-semibold">Take photo</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => galleryRef.current?.click()}
+                  className="flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-leaf/50 bg-leaf-soft/50 p-5 text-leaf transition-colors hover:bg-leaf-soft"
+                >
+                  <ImagePlus className="h-7 w-7" />
+                  <span className="text-sm font-semibold">Choose from gallery</span>
+                </button>
+              </div>
+            </>
+          )}
+
+          {preview && (
+            <div className="relative overflow-hidden rounded-2xl border bg-muted">
+              <img src={preview} alt="Your meal" className="max-h-56 w-full object-cover" />
+              {loading && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/50 text-white">
+                  <Loader2 className="h-6 w-6 animate-spin" />
+                  <span className="text-xs font-medium">Analysing your meal…</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {loading && !preview && (
+            <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" /> Preparing photo…
+            </div>
+          )}
+
+          {error && (
+            <div className="rounded-xl border border-leaf/30 bg-leaf-soft/60 p-3 text-xs">
+              <div className="font-semibold text-leaf">Couldn&apos;t scan that photo</div>
+              <div className="mt-0.5 text-muted-foreground">{error}</div>
+            </div>
+          )}
+
+          {items.length > 0 && !loading && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-1.5 text-sm font-semibold text-leaf">
+                <Sparkles className="h-4 w-4" /> We found {items.length} item{items.length > 1 ? "s" : ""}
+              </div>
+              <div className="space-y-2">
+                {items.map((it) => (
+                  <div key={it.key} className="flex items-start gap-3 rounded-xl border bg-card p-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-leaf-soft text-2xl">{it.emoji}</div>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold">{it.name}</div>
+                      <div className="text-[11px] text-muted-foreground">{it.serving}</div>
+                      <div className="mt-1 text-[11px]">
+                        <span className="font-semibold text-leaf">{it.calories} kcal</span>
+                        <span className="text-muted-foreground"> · P {it.protein}g · C {it.carbs}g · F {it.fat}g</span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${it.name}`}
+                      onClick={() => setItems((xs) => xs.filter((x) => x.key !== it.key))}
+                      className="rounded p-1 text-muted-foreground hover:bg-muted"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="text-xs font-medium text-muted-foreground">Add to</div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {MEALS.map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setMeal(m)}
+                      className={`rounded-full border px-2 py-1 text-[11px] transition-colors ${meal === m ? "border-leaf bg-leaf text-primary-foreground" : "bg-card text-muted-foreground hover:bg-leaf-soft"}`}
+                    >
+                      {t(language, m)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <p className="text-[10px] text-muted-foreground">AI estimates can be off by a bit — you can change the quantity after adding.</p>
+
+              <Button onClick={addAll} className="w-full rounded-xl bg-leaf text-primary-foreground hover:bg-leaf/90">
+                Add {items.length} item{items.length > 1 ? "s" : ""} · {Math.round(totalKcal)} kcal
+              </Button>
+            </div>
+          )}
+
+          {(preview || error) && !loading && (
+            <Button type="button" variant="outline" onClick={reset} className="w-full rounded-xl">
+              <RefreshCw className="h-4 w-4" /> Try another photo
+            </Button>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
