@@ -1,0 +1,68 @@
+import { describe, it, expect, afterEach } from "vitest";
+import { analyzeFoodPhoto, cleanPhotoItem, parsePhotoAnswer } from "../lib/photo-food.server.ts";
+
+const ok = (body: unknown, status = 200) => async () => new Response(JSON.stringify(body), { status });
+const gemini = (text: string) => ({ candidates: [{ content: { parts: [{ text }] } }] });
+
+describe("photo food scanning", () => {
+  afterEach(() => {
+    delete process.env.GEMINI_API_KEY;
+  });
+
+  it("parses a good answer", () => {
+    const r = parsePhotoAnswer(
+      JSON.stringify({ isFood: true, items: [{ name: " Dal Tadka ", serving: "1 bowl", calories: 190, protein: 10, carbs: 25, fat: 5.5, emoji: "🍲" }] }),
+    );
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.items[0]).toMatchObject({ name: "Dal Tadka", calories: 190 });
+  });
+
+  it("rejects non-food and broken answers", () => {
+    expect(parsePhotoAnswer(JSON.stringify({ isFood: false, items: [] })).ok).toBe(false);
+    expect(parsePhotoAnswer("not json").ok).toBe(false);
+    expect(parsePhotoAnswer(JSON.stringify({ isFood: true, items: [] })).ok).toBe(false);
+  });
+
+  it("fixes calories that disagree with the macros and drops absurd items", () => {
+    const fixed = cleanPhotoItem({ name: "Rice", serving: "1 bowl", calories: 10, protein: 4, carbs: 45, fat: 1 });
+    expect(fixed?.calories).toBe(4 * 4 + 45 * 4 + 9);
+    expect(cleanPhotoItem({ name: "Bomb", serving: "x", calories: 9000, protein: 300, carbs: 900, fat: 400 })).toBeNull();
+    expect(cleanPhotoItem({ name: "", serving: "x", calories: 1, protein: 1, carbs: 1, fat: 1 })).toBeNull();
+  });
+
+  it("limits the number of items", () => {
+    const items = Array.from({ length: 12 }, (_, i) => ({ name: `Food ${i}`, serving: "1", calories: 100, protein: 5, carbs: 15, fat: 3, emoji: "🍽️" }));
+    const r = parsePhotoAnswer(JSON.stringify({ isFood: true, items }));
+    expect(r.ok && r.items.length).toBe(8);
+  });
+
+  it("needs the API key", async () => {
+    const r = await analyzeFoodPhoto("abc", "image/jpeg", ok({}) as any);
+    expect(r.ok).toBe(false);
+  });
+
+  it("calls Gemini with the key header and the image", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    let seen: any;
+    const f = (async (url: string, init: any) => {
+      seen = { url, init };
+      return new Response(JSON.stringify(gemini(JSON.stringify({ isFood: true, items: [{ name: "Apple", serving: "1 medium", calories: 95, protein: 0.5, carbs: 25, fat: 0.3, emoji: "🍎" }] }))), { status: 200 });
+    }) as any;
+    const r = await analyzeFoodPhoto("QUJD", "image/jpeg", f);
+    expect(r.ok).toBe(true);
+    expect(seen.url).toContain("generativelanguage.googleapis.com");
+    expect(seen.init.headers["x-goog-api-key"]).toBe("test-key");
+    const body = JSON.parse(seen.init.body);
+    expect(body.contents[0].parts[1].inline_data).toEqual({ mime_type: "image/jpeg", data: "QUJD" });
+  });
+
+  it("turns API errors into friendly messages", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    for (const status of [400, 403, 429, 500]) {
+      const r = await analyzeFoodPhoto("QUJD", "image/jpeg", ok({}, status) as any);
+      expect(r.ok).toBe(false);
+    }
+    const thrown = await analyzeFoodPhoto("QUJD", "image/jpeg", (async () => { throw new Error("net"); }) as any);
+    expect(thrown.ok).toBe(false);
+  });
+});
