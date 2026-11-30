@@ -14,7 +14,6 @@ export type PhotoFoodItem = {
 
 export type PhotoAnalysis = { ok: true; items: PhotoFoodItem[] } | { ok: false; reason: string };
 
-const DEFAULT_MODEL = "gemini-2.5-flash";
 const MAX_ITEMS = 8;
 
 const PROMPT = [
@@ -95,6 +94,12 @@ export function parsePhotoAnswer(text: string): PhotoAnalysis {
   return { ok: true, items };
 }
 
+/** Models to try, newest first. Google retires and restricts models over time, so if one is unavailable we move to the next. */
+export function modelCandidates(): string[] {
+  const list = [process.env.GEMINI_MODEL, "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"];
+  return list.filter((m, i): m is string => !!m && list.indexOf(m) === i);
+}
+
 export async function analyzeFoodPhoto(
   imageBase64: string,
   mimeType: string,
@@ -103,44 +108,63 @@ export async function analyzeFoodPhoto(
   const key = process.env.GEMINI_API_KEY;
   if (!key) return { ok: false, reason: "Photo scanning isn't set up yet (missing GEMINI_API_KEY)." };
 
-  const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
-  const generationConfig: Record<string, unknown> = {
-    temperature: 0.2,
-    maxOutputTokens: 2048,
-    responseMimeType: "application/json",
-    responseSchema: RESPONSE_SCHEMA,
-  };
-  // Photo recognition does not need "thinking"; switching it off makes answers faster and cheaper.
-  if (/2\.5-flash/.test(model)) generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  let lastStatus = 0;
+  for (const model of modelCandidates()) {
+    const generationConfig: Record<string, unknown> = {
+      temperature: 0.2,
+      maxOutputTokens: 4096,
+      responseMimeType: "application/json",
+      responseSchema: RESPONSE_SCHEMA,
+    };
+    // Older 2.5 models can have "thinking" switched off, which makes answers faster and cheaper.
+    if (/2\.5-flash/.test(model)) generationConfig.thinkingConfig = { thinkingBudget: 0 };
 
-  try {
-    const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: PROMPT }, { inline_data: { mime_type: mimeType, data: imageBase64 } }] }],
-        generationConfig,
-      }),
-      signal: AbortSignal.timeout(30_000),
-    });
+    try {
+      const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: PROMPT }, { inline_data: { mime_type: mimeType, data: imageBase64 } }] }],
+          generationConfig,
+        }),
+        signal: AbortSignal.timeout(30_000),
+      });
 
-    if (!res.ok) {
-      if (res.status === 429) return { ok: false, reason: "Too many requests right now — please try again in a minute." };
-      if (res.status === 401 || res.status === 403) return { ok: false, reason: "Photo scanning isn't available right now (the API key was rejected)." };
-      if (res.status === 400) return { ok: false, reason: "That photo couldn't be processed. Try a different one." };
-      return { ok: false, reason: "Photo scanning failed. Please try again." };
+      if (!res.ok) {
+        lastStatus = res.status;
+        let detail = "";
+        try {
+          detail = String(((await res.json()) as any)?.error?.message ?? "").slice(0, 300);
+        } catch {
+          /* ignore */
+        }
+        console.error(`[photo-food] ${model} -> HTTP ${res.status} ${detail}`);
+        if (res.status === 429) return { ok: false, reason: "Too many requests right now — please try again in a minute." };
+        if (res.status === 401 || res.status === 403) return { ok: false, reason: "Photo scanning isn't available right now (the API key was rejected)." };
+        // 404 = model not available to this key, 5xx = Google busy: try the next model.
+        if (res.status === 404 || res.status >= 500) continue;
+        return { ok: false, reason: `That photo couldn't be processed (error ${res.status}). Try a different one.` };
+      }
+
+      const json: any = await res.json();
+      if (json?.promptFeedback?.blockReason) {
+        return { ok: false, reason: "That photo couldn't be analysed. Try a different one." };
+      }
+      const parts = json?.candidates?.[0]?.content?.parts;
+      const text = Array.isArray(parts) ? parts.map((p: any) => (typeof p?.text === "string" ? p.text : "")).join("") : "";
+      if (!text) return { ok: false, reason: "We couldn't read that photo. Try a clearer one." };
+      return parsePhotoAnswer(text);
+    } catch (error) {
+      console.error(`[photo-food] ${model} failed:`, error);
+      const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+      if (timedOut) continue;
+      return { ok: false, reason: "Photo scanning failed. Check your connection and try again." };
     }
-
-    const json: any = await res.json();
-    if (json?.promptFeedback?.blockReason) {
-      return { ok: false, reason: "That photo couldn't be analysed. Try a different one." };
-    }
-    const parts = json?.candidates?.[0]?.content?.parts;
-    const text = Array.isArray(parts) ? parts.map((p: any) => (typeof p?.text === "string" ? p.text : "")).join("") : "";
-    if (!text) return { ok: false, reason: "We couldn't read that photo. Try a clearer one." };
-    return parsePhotoAnswer(text);
-  } catch (error) {
-    const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
-    return { ok: false, reason: timedOut ? "That took too long. Please try again." : "Photo scanning failed. Check your connection and try again." };
   }
+  return {
+    ok: false,
+    reason: lastStatus === 404
+      ? "No AI model is available for this API key right now. Set GEMINI_MODEL to a model your key can use."
+      : "The AI service is busy right now. Please try again in a moment.",
+  };
 }
