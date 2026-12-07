@@ -24,6 +24,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar?: string | null
           best_score?: number
@@ -47,21 +48,22 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           email: string | null
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           email?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           email?: string | null
           updated_at?: string
           user_id?: string
