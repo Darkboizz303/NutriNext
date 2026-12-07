@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { analyzeFoodPhoto, cleanPhotoItem, parsePhotoAnswer } from "../lib/photo-food.server.ts";
+import { analyzeFoodPhoto, cleanPhotoItem, modelCandidates, parsePhotoAnswer } from "../lib/photo-food.server.ts";
+import { photoFoodKey } from "../lib/photo-food.ts";
 
 const ok = (body: unknown, status = 200) => async () => new Response(JSON.stringify(body), { status });
 const gemini = (text: string) => ({ candidates: [{ content: { parts: [{ text }] } }] });
@@ -7,6 +8,7 @@ const gemini = (text: string) => ({ candidates: [{ content: { parts: [{ text }] 
 describe("photo food scanning", () => {
   afterEach(() => {
     delete process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_MODEL;
   });
 
   it("parses a good answer", () => {
@@ -21,6 +23,31 @@ describe("photo food scanning", () => {
     expect(parsePhotoAnswer(JSON.stringify({ isFood: false, items: [] })).ok).toBe(false);
     expect(parsePhotoAnswer("not json").ok).toBe(false);
     expect(parsePhotoAnswer(JSON.stringify({ isFood: true, items: [] })).ok).toBe(false);
+  });
+
+  it("parses Gemini JSON wrapped in markdown fences", () => {
+    const text = "```json\n" + JSON.stringify({
+      isFood: true,
+      items: [{ name: "Poha", serving: "1 bowl", calories: 250, protein: 6, carbs: 44, fat: 6, emoji: "🍲" }],
+    }) + "\n```";
+    const result = parsePhotoAnswer(text);
+    expect(result.ok).toBe(true);
+  });
+
+  it("uses the configured Gemini model followed by a current stable fallback", () => {
+    process.env.GEMINI_MODEL = "my-gemini-model";
+    expect(modelCandidates()).toEqual(["my-gemini-model", "gemini-3.1-flash-lite"]);
+    process.env.GEMINI_MODEL = "gemini-3.1-flash-lite";
+    expect(modelCandidates()).toEqual(["gemini-3.1-flash-lite"]);
+  });
+
+  it("reuses saved-food identity despite case and spacing differences", () => {
+    expect(photoFoodKey({ name: " Dal  Tadka ", serving: "1 BOWL", calories: 190 })).toBe(
+      photoFoodKey({ name: "dal tadka", serving: "1 bowl", calories: 190 }),
+    );
+    expect(photoFoodKey({ name: "Dal Tadka", serving: "2 bowls", calories: 190 })).not.toBe(
+      photoFoodKey({ name: "Dal Tadka", serving: "1 bowl", calories: 190 }),
+    );
   });
 
   it("fixes calories that disagree with the macros and drops absurd items", () => {
@@ -70,15 +97,16 @@ describe("photo food scanning", () => {
 
   it("falls back to the next model when one is not available (404)", async () => {
     process.env.GEMINI_API_KEY = "test-key";
+    process.env.GEMINI_MODEL = "unavailable-model";
     const tried: string[] = [];
     const f = (async (url: string) => {
       tried.push(decodeURIComponent(url.split("/models/")[1].split(":")[0]));
-      if (tried.length < 3) return new Response(JSON.stringify({ error: { message: "no longer available" } }), { status: 404 });
+      if (tried.length < 2) return new Response(JSON.stringify({ error: { message: "no longer available" } }), { status: 404 });
       return new Response(JSON.stringify(gemini(JSON.stringify({ isFood: true, items: [{ name: "Burger", serving: "1 burger", calories: 600, protein: 30, carbs: 40, fat: 33, emoji: "🍔" }] }))), { status: 200 });
     }) as any;
     const r = await analyzeFoodPhoto("QUJD", "image/jpeg", f);
     expect(r.ok).toBe(true);
-    expect(tried.length).toBe(3);
+    expect(tried).toEqual(["unavailable-model", "gemini-3.1-flash-lite"]);
   });
 
   it("reports a clear message when no model is available", async () => {

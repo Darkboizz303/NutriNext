@@ -6,6 +6,7 @@ import { Camera, ImagePlus, Loader2, Sparkles, X, RefreshCw } from "lucide-react
 import { toast } from "sonner";
 import { useApp, type MealType } from "@/state/AppState";
 import { scanMealPhoto } from "@/lib/photo-food.functions";
+import { photoFoodKey } from "@/lib/photo-food";
 import { resizePhoto } from "@/lib/image-resize";
 import { t } from "@/lib/i18n";
 
@@ -21,6 +22,7 @@ type ScannedItem = {
 };
 
 const MEALS: MealType[] = ["Breakfast", "Lunch", "Evening", "Dinner"];
+const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
 
 function guessMeal(): MealType {
   const h = new Date().getHours();
@@ -54,11 +56,20 @@ export function PhotoMealDialog({ trigger, defaultMeal }: { trigger: ReactNode; 
 
   const onPick = async (file: File | undefined) => {
     if (!file) return;
+    if (fastToday) {
+      setError("Photo meal logging is unavailable during Fast Mode. Undo the fast before adding food.");
+      return;
+    }
     if (!file.type.startsWith("image/")) {
       setError("Please choose a photo (JPG, PNG or WebP).");
       return;
     }
+    if (file.size > MAX_PHOTO_BYTES) {
+      setError("That photo is too large to prepare. Choose an image under 20 MB.");
+      return;
+    }
     const id = ++runId.current;
+    let stage: "prepare" | "scan" = "prepare";
     setError(null);
     setItems([]);
     setLoading(true);
@@ -66,6 +77,7 @@ export function PhotoMealDialog({ trigger, defaultMeal }: { trigger: ReactNode; 
       const photo = await resizePhoto(file);
       if (id !== runId.current) return;
       setPreview(photo.previewUrl);
+      stage = "scan";
       const res = await scan({ data: { imageBase64: photo.base64, mimeType: photo.mimeType } });
       if (id !== runId.current) return;
       if (!res.ok) {
@@ -75,7 +87,11 @@ export function PhotoMealDialog({ trigger, defaultMeal }: { trigger: ReactNode; 
       setItems(res.items.map((it, i) => ({ ...it, key: `${i}-${it.name}` })));
     } catch {
       if (id !== runId.current) return;
-      setError("We couldn't read that photo. Try a JPG or PNG, or check your connection.");
+      setError(
+        stage === "prepare"
+          ? "We couldn't prepare that image. Try a clear JPG, PNG, or WebP photo."
+          : "Gemini couldn't scan this photo right now. Check your connection and try again.",
+      );
     } finally {
       if (id === runId.current) setLoading(false);
     }
@@ -89,14 +105,12 @@ export function PhotoMealDialog({ trigger, defaultMeal }: { trigger: ReactNode; 
       toast.error("You're fasting today — meals can't be logged.");
       return;
     }
+    const foodsByKey = new Map(customFoods.map((food) => [photoFoodKey(food), food]));
     for (const it of items) {
-      // Re-use a saved food when the same one was scanned before, instead of piling up duplicates.
-      const existing = customFoods.find(
-        (f) => f.name.toLowerCase() === it.name.toLowerCase() && f.calories === it.calories && f.serving === it.serving,
-      );
-      const food =
-        existing ??
-        addCustomFood({
+      const key = photoFoodKey(it);
+      let food = foodsByKey.get(key);
+      if (!food) {
+        food = addCustomFood({
           name: it.name,
           serving: it.serving,
           calories: it.calories,
@@ -105,6 +119,8 @@ export function PhotoMealDialog({ trigger, defaultMeal }: { trigger: ReactNode; 
           fat: it.fat,
           emoji: it.emoji,
         });
+        foodsByKey.set(key, food);
+      }
       addLog(food.id, meal);
     }
     toast.success(`${items.length} item${items.length > 1 ? "s" : ""} (${Math.round(totalKcal)} kcal) added to ${t(language, meal)}`);
@@ -152,7 +168,11 @@ export function PhotoMealDialog({ trigger, defaultMeal }: { trigger: ReactNode; 
             }}
           />
 
-          {!preview && !loading && (
+          {!preview && !loading && (fastToday ? (
+            <div role="status" className="rounded-xl border border-orange-300 bg-orange-50 p-3 text-sm text-orange-900 dark:bg-orange-950/30 dark:text-orange-100">
+              Photo meal logging is unavailable during Fast Mode. Undo the fast before adding food.
+            </div>
+          ) : (
             <>
               <p className="text-xs text-muted-foreground">
                 Take or choose a photo of your food. AI will spot what&apos;s on the plate and estimate its calories and nutrition. You can review everything before it&apos;s added.
@@ -176,7 +196,7 @@ export function PhotoMealDialog({ trigger, defaultMeal }: { trigger: ReactNode; 
                 </button>
               </div>
             </>
-          )}
+          ))}
 
           {preview && (
             <div className="relative overflow-hidden rounded-2xl border bg-muted">
@@ -250,9 +270,15 @@ export function PhotoMealDialog({ trigger, defaultMeal }: { trigger: ReactNode; 
 
               <p className="text-[10px] text-muted-foreground">AI estimates can be off by a bit — you can change the quantity after adding.</p>
 
-              <Button onClick={addAll} className="w-full rounded-xl bg-leaf text-primary-foreground hover:bg-leaf/90">
-                Add {items.length} item{items.length > 1 ? "s" : ""} · {Math.round(totalKcal)} kcal
-              </Button>
+              {fastToday ? (
+                <div role="alert" className="rounded-xl border border-orange-300 bg-orange-50 p-3 text-xs text-orange-900 dark:bg-orange-950/30 dark:text-orange-100">
+                  Fast Mode is active. Undo the fast before adding these foods.
+                </div>
+              ) : (
+                <Button onClick={addAll} className="w-full rounded-xl bg-leaf text-primary-foreground hover:bg-leaf/90">
+                  Add {items.length} item{items.length > 1 ? "s" : ""} · {Math.round(totalKcal)} kcal
+                </Button>
+              )}
             </div>
           )}
 

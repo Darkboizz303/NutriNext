@@ -80,11 +80,16 @@ export function cleanPhotoItem(raw: unknown): PhotoFoodItem | null {
 export function parsePhotoAnswer(text: string): PhotoAnalysis {
   let data: any;
   try {
-    data = JSON.parse(text);
+    const cleaned = text
+      .trim()
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/, "")
+      .trim();
+    data = JSON.parse(cleaned);
   } catch {
     return { ok: false, reason: "Couldn't read the AI's answer. Please try another photo." };
   }
-  if (!data || data.isFood === false || !Array.isArray(data.items)) {
+  if (!data || data.isFood !== true || !Array.isArray(data.items)) {
     return { ok: false, reason: "We couldn't spot any food in that photo. Try a clearer, closer picture." };
   }
   const items = data.items.map(cleanPhotoItem).filter((x: PhotoFoodItem | null): x is PhotoFoodItem => !!x).slice(0, MAX_ITEMS);
@@ -94,10 +99,11 @@ export function parsePhotoAnswer(text: string): PhotoAnalysis {
   return { ok: true, items };
 }
 
-/** Models to try, newest first. Google retires and restricts models over time, so if one is unavailable we move to the next. */
+/** Use the configured Gemini model first, then the current stable low-latency vision model. */
 export function modelCandidates(): string[] {
-  const list = [process.env.GEMINI_MODEL, "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"];
-  return list.filter((m, i): m is string => !!m && list.indexOf(m) === i);
+  const configured = process.env["GEMINI_MODEL"]?.trim();
+  const list = [configured, "gemini-3.1-flash-lite"];
+  return list.filter((model, index): model is string => !!model && list.indexOf(model) === index);
 }
 
 export async function analyzeFoodPhoto(
@@ -108,16 +114,14 @@ export async function analyzeFoodPhoto(
   const key = process.env.GEMINI_API_KEY;
   if (!key) return { ok: false, reason: "Photo scanning isn't set up yet (missing GEMINI_API_KEY)." };
 
-  let lastStatus = 0;
+  let sawModelUnavailable = false;
+  let sawProviderBusy = false;
   for (const model of modelCandidates()) {
     const generationConfig: Record<string, unknown> = {
-      temperature: 0.2,
       maxOutputTokens: 4096,
       responseMimeType: "application/json",
       responseSchema: RESPONSE_SCHEMA,
     };
-    // Older 2.5 models can have "thinking" switched off, which makes answers faster and cheaper.
-    if (/2\.5-flash/.test(model)) generationConfig.thinkingConfig = { thinkingBudget: 0 };
 
     try {
       const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -127,11 +131,10 @@ export async function analyzeFoodPhoto(
           contents: [{ role: "user", parts: [{ text: PROMPT }, { inline_data: { mime_type: mimeType, data: imageBase64 } }] }],
           generationConfig,
         }),
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout(15_000),
       });
 
       if (!res.ok) {
-        lastStatus = res.status;
         let detail = "";
         try {
           detail = String(((await res.json()) as any)?.error?.message ?? "").slice(0, 300);
@@ -141,8 +144,15 @@ export async function analyzeFoodPhoto(
         console.error(`[photo-food] ${model} -> HTTP ${res.status} ${detail}`);
         if (res.status === 429) return { ok: false, reason: "Too many requests right now — please try again in a minute." };
         if (res.status === 401 || res.status === 403) return { ok: false, reason: "Photo scanning isn't available right now (the API key was rejected)." };
-        // 404 = model not available to this key, 5xx = Google busy: try the next model.
-        if (res.status === 404 || res.status >= 500) continue;
+        // A 404 means this key cannot use that model; 5xx can be a temporary Google outage.
+        if (res.status === 404) {
+          sawModelUnavailable = true;
+          continue;
+        }
+        if (res.status >= 500) {
+          sawProviderBusy = true;
+          continue;
+        }
         return { ok: false, reason: `That photo couldn't be processed (error ${res.status}). Try a different one.` };
       }
 
@@ -163,7 +173,9 @@ export async function analyzeFoodPhoto(
   }
   return {
     ok: false,
-    reason: lastStatus === 404
+    reason: sawProviderBusy
+      ? "The AI service is busy right now. Please try again in a moment."
+      : sawModelUnavailable
       ? "No AI model is available for this API key right now. Set GEMINI_MODEL to a model your key can use."
       : "The AI service is busy right now. Please try again in a moment.",
   };
