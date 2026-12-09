@@ -1,7 +1,3 @@
-// Scans a photo of food with Google Gemini and returns the foods it sees with their nutrition.
-// Uses plain fetch (no extra dependency). The API key is read from the GEMINI_API_KEY environment variable
-// on the server only; it is never sent to the browser.
-
 export type PhotoFoodItem = {
   name: string;
   serving: string;
@@ -99,84 +95,107 @@ export function parsePhotoAnswer(text: string): PhotoAnalysis {
   return { ok: true, items };
 }
 
-/** Use the configured Gemini model first, then the current stable low-latency vision model. */
+/** The configured model first, then backups. Backups are only used when a model is unavailable (404), busy (5xx) or too slow. */
 export function modelCandidates(): string[] {
   const configured = process.env["GEMINI_MODEL"]?.trim();
-  const list = [configured, "gemini-3.1-flash-lite"];
+  const list = [configured, "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.5-flash-lite"];
   return list.filter((model, index): model is string => !!model && list.indexOf(model) === index);
+}
+
+type Attempt = { kind: "done"; result: PhotoAnalysis } | { kind: "unavailable" } | { kind: "busy" };
+
+const TOO_COMPLEX = "That photo has too much in it to read in one go. Try a closer photo of fewer items.";
+
+async function tryModel(model: string, key: string, imageBase64: string, mimeType: string, fetchImpl: typeof fetch): Promise<Attempt> {
+  const generationConfig: Record<string, unknown> = {
+    maxOutputTokens: 8192,
+    responseMimeType: "application/json",
+    responseSchema: RESPONSE_SCHEMA,
+  };
+
+  try {
+    const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: PROMPT }, { inline_data: { mime_type: mimeType, data: imageBase64 } }] }],
+        generationConfig,
+      }),
+      signal: AbortSignal.timeout(15_000),
+    });
+
+    if (!res.ok) {
+      let detail = "";
+      try {
+        detail = String(((await res.json()) as any)?.error?.message ?? "").slice(0, 300);
+      } catch {
+        /* ignore */
+      }
+      console.error(`[photo-food] ${model} -> HTTP ${res.status} ${detail}`);
+      if (res.status === 429) return { kind: "done", result: { ok: false, reason: "Too many requests right now — please try again in a minute." } };
+      if (res.status === 401 || res.status === 403) return { kind: "done", result: { ok: false, reason: "Photo scanning isn't available right now (the API key was rejected)." } };
+      // A 404 means this key cannot use that model; 5xx can be a temporary Google outage.
+      if (res.status === 404) return { kind: "unavailable" };
+      if (res.status >= 500) return { kind: "busy" };
+      return { kind: "done", result: { ok: false, reason: `That photo couldn't be processed (error ${res.status}). Try a different one.` } };
+    }
+
+    const json: any = await res.json();
+    if (json?.promptFeedback?.blockReason) {
+      return { kind: "done", result: { ok: false, reason: "That photo couldn't be analysed. Try a different one." } };
+    }
+    const candidate = json?.candidates?.[0];
+    const finish = candidate?.finishReason;
+    const parts = candidate?.content?.parts;
+    const text = Array.isArray(parts) ? parts.map((p: any) => (typeof p?.text === "string" ? p.text : "")).join("") : "";
+    if (!text) {
+      const reason = finish === "MAX_TOKENS" ? TOO_COMPLEX : "We couldn't read that photo. Try a clearer one.";
+      return { kind: "done", result: { ok: false, reason } };
+    }
+    const parsed = parsePhotoAnswer(text);
+    // An answer that was cut off mid-way cannot be parsed; say why instead of a vague error.
+    if (!parsed.ok && finish === "MAX_TOKENS") return { kind: "done", result: { ok: false, reason: TOO_COMPLEX } };
+    return { kind: "done", result: parsed };
+  } catch (error) {
+    console.error(`[photo-food] ${model} failed:`, error);
+    const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+    if (timedOut) return { kind: "busy" };
+    return { kind: "done", result: { ok: false, reason: "Photo scanning failed. Check your connection and try again." } };
+  }
 }
 
 export async function analyzeFoodPhoto(
   imageBase64: string,
   mimeType: string,
   fetchImpl: typeof fetch = fetch,
+  retryDelayMs = 800,
 ): Promise<PhotoAnalysis> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return { ok: false, reason: "Photo scanning isn't set up yet (missing GEMINI_API_KEY)." };
 
+  const deadline = Date.now() + 40_000; // never keep the user waiting longer than this in total
   let sawModelUnavailable = false;
   let sawProviderBusy = false;
+
   for (const model of modelCandidates()) {
-    const generationConfig: Record<string, unknown> = {
-      maxOutputTokens: 4096,
-      responseMimeType: "application/json",
-      responseSchema: RESPONSE_SCHEMA,
-    };
-
-    try {
-      const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: PROMPT }, { inline_data: { mime_type: mimeType, data: imageBase64 } }] }],
-          generationConfig,
-        }),
-        signal: AbortSignal.timeout(15_000),
-      });
-
-      if (!res.ok) {
-        let detail = "";
-        try {
-          detail = String(((await res.json()) as any)?.error?.message ?? "").slice(0, 300);
-        } catch {
-          /* ignore */
-        }
-        console.error(`[photo-food] ${model} -> HTTP ${res.status} ${detail}`);
-        if (res.status === 429) return { ok: false, reason: "Too many requests right now — please try again in a minute." };
-        if (res.status === 401 || res.status === 403) return { ok: false, reason: "Photo scanning isn't available right now (the API key was rejected)." };
-        // A 404 means this key cannot use that model; 5xx can be a temporary Google outage.
-        if (res.status === 404) {
-          sawModelUnavailable = true;
-          continue;
-        }
-        if (res.status >= 500) {
-          sawProviderBusy = true;
-          continue;
-        }
-        return { ok: false, reason: `That photo couldn't be processed (error ${res.status}). Try a different one.` };
+    // Google being briefly overloaded is common, so a busy model gets one quick retry before we move on.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (Date.now() > deadline) break;
+      const r = await tryModel(model, key, imageBase64, mimeType, fetchImpl);
+      if (r.kind === "done") return r.result;
+      if (r.kind === "unavailable") {
+        sawModelUnavailable = true;
+        break;
       }
-
-      const json: any = await res.json();
-      if (json?.promptFeedback?.blockReason) {
-        return { ok: false, reason: "That photo couldn't be analysed. Try a different one." };
-      }
-      const parts = json?.candidates?.[0]?.content?.parts;
-      const text = Array.isArray(parts) ? parts.map((p: any) => (typeof p?.text === "string" ? p.text : "")).join("") : "";
-      if (!text) return { ok: false, reason: "We couldn't read that photo. Try a clearer one." };
-      return parsePhotoAnswer(text);
-    } catch (error) {
-      console.error(`[photo-food] ${model} failed:`, error);
-      const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
-      if (timedOut) continue;
-      return { ok: false, reason: "Photo scanning failed. Check your connection and try again." };
+      sawProviderBusy = true;
+      if (attempt === 0 && retryDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
     }
   }
   return {
     ok: false,
-    reason: sawProviderBusy
-      ? "The AI service is busy right now. Please try again in a moment."
-      : sawModelUnavailable
-      ? "No AI model is available for this API key right now. Set GEMINI_MODEL to a model your key can use."
-      : "The AI service is busy right now. Please try again in a moment.",
+    reason:
+      !sawProviderBusy && sawModelUnavailable
+        ? "No AI model is available for this API key right now. Set GEMINI_MODEL to a model your key can use."
+        : "The AI service is busy right now. Please try again in a moment.",
   };
 }
