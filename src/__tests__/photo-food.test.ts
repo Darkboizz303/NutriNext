@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { analyzeFoodPhoto, cleanPhotoItem, modelCandidates, parsePhotoAnswer } from "../lib/photo-food.server.ts";
-import { photoFoodKey } from "../lib/photo-food.ts";
+import { findSavedFood, groupScannedItems, photoFoodKey } from "../lib/photo-food.ts";
 
 const ok = (body: unknown, status = 200) => async () => new Response(JSON.stringify(body), { status });
 const gemini = (text: string) => ({ candidates: [{ content: { parts: [{ text }] } }] });
@@ -36,9 +36,9 @@ describe("photo food scanning", () => {
 
   it("uses the configured Gemini model followed by a current stable fallback", () => {
     process.env.GEMINI_MODEL = "my-gemini-model";
-    expect(modelCandidates()).toEqual(["my-gemini-model", "gemini-3.1-flash-lite"]);
+    expect(modelCandidates()).toEqual(["my-gemini-model", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.5-flash-lite"]);
     process.env.GEMINI_MODEL = "gemini-3.1-flash-lite";
-    expect(modelCandidates()).toEqual(["gemini-3.1-flash-lite"]);
+    expect(modelCandidates()).toEqual(["gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.5-flash-lite"]);
   });
 
   it("reuses saved-food identity despite case and spacing differences", () => {
@@ -89,7 +89,7 @@ describe("photo food scanning", () => {
       const r = await analyzeFoodPhoto("QUJD", "image/jpeg", ok({}, status) as any);
       expect(r.ok).toBe(false);
     }
-    const busy = await analyzeFoodPhoto("QUJD", "image/jpeg", ok({}, 500) as any);
+    const busy = await analyzeFoodPhoto("QUJD", "image/jpeg", ok({}, 500) as any, 0);
     expect(busy.ok).toBe(false);
     const thrown = await analyzeFoodPhoto("QUJD", "image/jpeg", (async () => { throw new Error("net"); }) as any);
     expect(thrown.ok).toBe(false);
@@ -104,15 +104,51 @@ describe("photo food scanning", () => {
       if (tried.length < 2) return new Response(JSON.stringify({ error: { message: "no longer available" } }), { status: 404 });
       return new Response(JSON.stringify(gemini(JSON.stringify({ isFood: true, items: [{ name: "Burger", serving: "1 burger", calories: 600, protein: 30, carbs: 40, fat: 33, emoji: "🍔" }] }))), { status: 200 });
     }) as any;
-    const r = await analyzeFoodPhoto("QUJD", "image/jpeg", f);
+    const r = await analyzeFoodPhoto("QUJD", "image/jpeg", f, 0);
     expect(r.ok).toBe(true);
     expect(tried).toEqual(["unavailable-model", "gemini-3.1-flash-lite"]);
   });
 
   it("reports a clear message when no model is available", async () => {
     process.env.GEMINI_API_KEY = "test-key";
-    const r = await analyzeFoodPhoto("QUJD", "image/jpeg", (async () => new Response("{}", { status: 404 })) as any);
+    const r = await analyzeFoodPhoto("QUJD", "image/jpeg", (async () => new Response("{}", { status: 404 })) as any, 0);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.reason).toContain("GEMINI_MODEL");
+  });
+
+  it("retries a busy model once, then succeeds", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    let calls = 0;
+    const f = (async () => {
+      calls++;
+      if (calls === 1) return new Response("{}", { status: 503 });
+      return new Response(JSON.stringify(gemini(JSON.stringify({ isFood: true, items: [{ name: "Apple", serving: "1", calories: 95, protein: 0.5, carbs: 25, fat: 0.3, emoji: "🍎" }] }))), { status: 200 });
+    }) as any;
+    const r = await analyzeFoodPhoto("QUJD", "image/jpeg", f, 0);
+    expect(r.ok).toBe(true);
+    expect(calls).toBe(2);
+  });
+
+  it("explains an answer that was cut off", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    const f = (async () => new Response(JSON.stringify({ candidates: [{ finishReason: "MAX_TOKENS", content: { parts: [{ text: '{"isFood":true,"items":[{"name":"Da' }] } }] }), { status: 200 })) as any;
+    const r = await analyzeFoodPhoto("QUJD", "image/jpeg", f, 0);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toContain("too much");
+  });
+
+  it("reuses a saved food with near-identical calories", () => {
+    const saved = [{ id: "a", name: "Burger", serving: "1 burger", calories: 600 }];
+    expect(findSavedFood(saved, { name: "burger", serving: "1 Burger", calories: 630 })?.id).toBe("a");
+    expect(findSavedFood(saved, { name: "Burger", serving: "1 burger", calories: 800 })).toBeUndefined();
+    expect(findSavedFood(saved, { name: "Burger", serving: "2 burgers", calories: 600 })).toBeUndefined();
+  });
+
+  it("merges identical items from one photo into a quantity", () => {
+    const roti = { name: "Roti", serving: "1 piece", calories: 100 };
+    const g = groupScannedItems([roti, { name: "Dal", serving: "1 bowl", calories: 180 }, { ...roti }]);
+    expect(g.length).toBe(2);
+    expect(g[0].quantity).toBe(2);
+    expect(g[1].quantity).toBe(1);
   });
 });
