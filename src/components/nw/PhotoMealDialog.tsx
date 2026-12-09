@@ -6,7 +6,8 @@ import { Camera, ImagePlus, Loader2, Sparkles, X, RefreshCw } from "lucide-react
 import { toast } from "sonner";
 import { useApp, type MealType } from "@/state/AppState";
 import { scanMealPhoto } from "@/lib/photo-food.functions";
-import { photoFoodKey } from "@/lib/photo-food";
+import { findSavedFood, groupScannedItems } from "@/lib/photo-food";
+import { formatHM, isInsideWindow, ZERO_CAL_LIMIT } from "@/lib/eating-window";
 import { resizePhoto } from "@/lib/image-resize";
 import { t } from "@/lib/i18n";
 
@@ -33,7 +34,7 @@ function guessMeal(): MealType {
 }
 
 export function PhotoMealDialog({ trigger, defaultMeal }: { trigger: ReactNode; defaultMeal?: MealType }) {
-  const { addLog, addCustomFood, customFoods, fastToday, language } = useApp();
+  const { addLog, addCustomFood, customFoods, fastToday, eatingWindow, language } = useApp();
   const scan = useServerFn(scanMealPhoto);
 
   const [open, setOpen] = useState(false);
@@ -45,9 +46,11 @@ export function PhotoMealDialog({ trigger, defaultMeal }: { trigger: ReactNode; 
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const runId = useRef(0); // lets us ignore the answer of a scan the user has already abandoned
+  const adding = useRef(false); // stops a double-tap from adding everything twice
 
   const reset = () => {
     runId.current++;
+    adding.current = false;
     setPreview(null);
     setItems([]);
     setError(null);
@@ -99,29 +102,39 @@ export function PhotoMealDialog({ trigger, defaultMeal }: { trigger: ReactNode; 
 
   const totalKcal = items.reduce((a, x) => a + x.calories, 0);
 
+  // Intermittent fasting: outside the eating window only (nearly) zero-calorie things can be logged.
+  const windowBlocked =
+    !!eatingWindow && !isInsideWindow(new Date(), eatingWindow) && items.some((i) => i.calories > ZERO_CAL_LIMIT);
+  const windowMessage = eatingWindow ? `You're in your fasting window. Eating opens at ${formatHM(eatingWindow.start)}.` : "";
+
   const addAll = () => {
-    if (items.length === 0) return;
+    if (items.length === 0 || adding.current) return;
     if (fastToday) {
       toast.error("You're fasting today — meals can't be logged.");
       return;
     }
-    const foodsByKey = new Map(customFoods.map((food) => [photoFoodKey(food), food]));
-    for (const it of items) {
-      const key = photoFoodKey(it);
-      let food = foodsByKey.get(key);
+    if (windowBlocked) {
+      toast.error(windowMessage);
+      return;
+    }
+    adding.current = true;
+    // Foods already saved (plus the ones we add below, which are not in state yet) so nothing is saved twice.
+    const saved = [...customFoods];
+    for (const { item, quantity } of groupScannedItems(items)) {
+      let food = findSavedFood(saved, item);
       if (!food) {
         food = addCustomFood({
-          name: it.name,
-          serving: it.serving,
-          calories: it.calories,
-          protein: it.protein,
-          carbs: it.carbs,
-          fat: it.fat,
-          emoji: it.emoji,
+          name: item.name,
+          serving: item.serving,
+          calories: item.calories,
+          protein: item.protein,
+          carbs: item.carbs,
+          fat: item.fat,
+          emoji: item.emoji,
         });
-        foodsByKey.set(key, food);
+        saved.push(food);
       }
-      addLog(food.id, meal);
+      addLog(food.id, meal, quantity);
     }
     toast.success(`${items.length} item${items.length > 1 ? "s" : ""} (${Math.round(totalKcal)} kcal) added to ${t(language, meal)}`);
     setOpen(false);
@@ -274,12 +287,20 @@ export function PhotoMealDialog({ trigger, defaultMeal }: { trigger: ReactNode; 
                 <div role="alert" className="rounded-xl border border-orange-300 bg-orange-50 p-3 text-xs text-orange-900 dark:bg-orange-950/30 dark:text-orange-100">
                   Fast Mode is active. Undo the fast before adding these foods.
                 </div>
+              ) : windowBlocked ? (
+                <div role="alert" className="rounded-xl border border-orange-300 bg-orange-50 p-3 text-xs text-orange-900 dark:bg-orange-950/30 dark:text-orange-100">
+                  {windowMessage} You can add these foods once it opens.
+                </div>
               ) : (
                 <Button onClick={addAll} className="w-full rounded-xl bg-leaf text-primary-foreground hover:bg-leaf/90">
                   Add {items.length} item{items.length > 1 ? "s" : ""} · {Math.round(totalKcal)} kcal
                 </Button>
               )}
             </div>
+          )}
+
+          {preview && !loading && !error && items.length === 0 && (
+            <div className="rounded-xl border bg-muted/40 p-3 text-xs text-muted-foreground">No items left. Try another photo to start again.</div>
           )}
 
           {(preview || error) && !loading && (
