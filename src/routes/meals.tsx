@@ -4,6 +4,7 @@ import { useApp, type MealType } from "@/state/AppState";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
 import { PhotoMealDialog } from "@/components/nw/PhotoMealDialog";
+import { pt } from "@/lib/photo-i18n";
 import { Input } from "@/components/ui/input";
 import { Search, SlidersHorizontal, Plus, Sun, Sunrise, Sunset, Moon, MoreVertical, Flame, Beef, Wheat, Droplet, Copy, Trash2, Replace, MoonStar, Camera } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -111,8 +112,8 @@ function Meals() {
             <button className="flex w-full items-center gap-2.5 rounded-xl border border-leaf/40 bg-card px-3 py-2.5 text-left transition-colors hover:bg-leaf-soft">
               <Camera className="h-5 w-5 shrink-0 text-leaf" />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-leaf">Add with a Photo</span>
-                <span className="block text-[10px] text-muted-foreground">Snap your food — AI finds the calories &amp; nutrition</span>
+                <span className="block text-sm font-semibold text-leaf">{pt(app.language, "Add with a Photo")}</span>
+                <span className="block text-[10px] text-muted-foreground">{pt(app.language, "Snap your food — AI finds the calories & nutrition")}</span>
               </span>
               <span className="shrink-0 text-leaf" aria-hidden="true">›</span>
             </button>
