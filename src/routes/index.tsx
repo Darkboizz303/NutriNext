@@ -10,13 +10,15 @@ import { PhoneFrame } from "@/components/nw/Shell";
 import { FOODS } from "@/data/foods";
 import { getRecommendationPicks, type RecommendationPick } from "@/data/recommend";
 import { getAiRecommendations } from "@/lib/recommend.functions";
-import { Flame, Beef, Wheat, Droplet, Lightbulb, ChevronRight, Check, Leaf, Sparkles, Trophy, PartyPopper, AlertTriangle, MoonStar, Loader2 } from "lucide-react";
+import { Flame, Beef, Wheat, Droplet, Lightbulb, ChevronRight, Check, Leaf, Sparkles, Trophy, PartyPopper, AlertTriangle, MoonStar, Loader2, BookOpen } from "lucide-react";
 import { fastModeInfo } from "@/data/fasts";
 import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
 import { EatingWindowBanner } from "@/components/nw/EatingWindowBanner";
 import { WeighInReminder } from "@/components/nw/WeightDialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { FoodRecipeDialog } from "@/components/nw/FoodRecipeDialog";
+import { rt } from "@/lib/recipe-i18n";
 import { computeScore } from "@/lib/score";
 
 export const Route = createFileRoute("/")({
@@ -33,6 +35,7 @@ function Home() {
   const app = useApp();
   const [trophy, setTrophy] = useState(false);
   const [previewId, setPreviewId] = useState<string | null>(null);
+  const [recipeId, setRecipeId] = useState<string | null>(null);
   const { user: authUser, loading: authLoading } = useSession();
   const { restoring } = useCloudProfile();
   const [guest, setGuest] = useState(() => {
@@ -386,7 +389,10 @@ function Home() {
                           </div>
                         ))}
                       </div>
-                      <button onClick={() => quickAddRecommended(id)} className="mt-3 w-full rounded-xl bg-leaf text-primary-foreground text-xs font-semibold py-2 active:scale-95 transition">+ Log this meal</button>
+                      <div className="mt-3 grid grid-cols-2 gap-2">
+                        <button onClick={() => setRecipeId(id)} className="flex items-center justify-center gap-1.5 rounded-xl border border-leaf/40 text-leaf text-xs font-semibold py-2 active:scale-95 transition"><BookOpen className="h-3.5 w-3.5" /> {rt(app.language, "See the recipe")}</button>
+                        <button onClick={() => quickAddRecommended(id)} className="rounded-xl bg-leaf text-primary-foreground text-xs font-semibold py-2 active:scale-95 transition">+ Log this meal</button>
+                      </div>
                     </div>
                   );
                 })}
@@ -439,8 +445,14 @@ function Home() {
                   ))}
                 </div>
                 <button
+                  onClick={() => { setRecipeId(f.id); setPreviewId(null); }}
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border-2 border-leaf/40 text-leaf text-sm font-semibold py-2.5 active:scale-95 transition"
+                >
+                  <BookOpen className="h-4 w-4" /> {rt(app.language, "See the recipe")}
+                </button>
+                <button
                   onClick={() => { quickAddRecommended(f.id); setPreviewId(null); }}
-                  className="mt-3 w-full rounded-xl bg-leaf text-primary-foreground text-sm font-semibold py-2.5 active:scale-95 transition"
+                  className="mt-2 w-full rounded-xl bg-leaf text-primary-foreground text-sm font-semibold py-2.5 active:scale-95 transition"
                 >
                   + Add this meal
                 </button>
@@ -449,6 +461,13 @@ function Home() {
           })()}
         </DialogContent>
       </Dialog>
+
+      {/* AI recipe for a recommended food */}
+      <FoodRecipeDialog
+        food={FOODS.find((x) => x.id === recipeId) ?? null}
+        onClose={() => setRecipeId(null)}
+        onLog={(id) => { quickAddRecommended(id); setRecipeId(null); }}
+      />
 
       {!app.isCheatToday && !app.fastToday && !needsFood && app.todayLogs.length > 0 && (
         <section className="rounded-2xl border border-leaf/30 bg-leaf-soft/30 p-4 flex items-center gap-3">
