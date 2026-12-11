@@ -1,12 +1,34 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { OnboardingForm } from "@/components/nw/OnboardingForm";
 import { useApp, type MealType } from "@/state/AppState";
+import { useSession } from "@/hooks/use-session";
 import { PhoneFrame } from "@/components/nw/Shell";
 import { FoodSearchDialog } from "@/components/nw/FoodSearchDialog";
 import { PhotoMealDialog } from "@/components/nw/PhotoMealDialog";
 import { pt } from "@/lib/photo-i18n";
 import { Input } from "@/components/ui/input";
-import { Search, SlidersHorizontal, Plus, Sun, Sunrise, Sunset, Moon, MoreVertical, Flame, Beef, Wheat, Droplet, Copy, Trash2, Replace, MoonStar, Camera } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Search,
+  SlidersHorizontal,
+  Plus,
+  Sun,
+  Sunrise,
+  Sunset,
+  Moon,
+  MoreVertical,
+  Flame,
+  Beef,
+  Wheat,
+  Droplet,
+  Copy,
+  Trash2,
+  Replace,
+  MoonStar,
+  Camera,
+  Coins,
+  Check,
+} from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { useState } from "react";
@@ -16,6 +38,7 @@ import { FastPicker } from "@/components/nw/FastPicker";
 import { FoodInfoDialog } from "@/components/nw/FoodInfoDialog";
 import { EatingWindowBanner } from "@/components/nw/EatingWindowBanner";
 import { fastModeInfo } from "@/data/fasts";
+import { dailyScorePointsBreakdown } from "@/lib/nutri-points";
 
 export const Route = createFileRoute("/meals")({
   head: () => ({ meta: [{ title: "Daily Meal — NutriNext" }] }),
@@ -33,6 +56,7 @@ type MealFilter = MealType | "All";
 
 function Meals() {
   const app = useApp();
+  const { user: authUser } = useSession();
   const [q, setQ] = useState("");
   const [mealFilter, setMealFilter] = useState<MealFilter>("All");
   if (!app.user) return <OnboardingForm />;
@@ -45,6 +69,15 @@ function Meals() {
   const filteredYesterday = yLogs.filter(passesFilter);
 
   const filters: MealFilter[] = ["All", "Breakfast", "Lunch", "Evening", "Dinner"];
+
+  const scorePts = dailyScorePointsBreakdown(app.todayLogs.length > 0, app.todayScoreValue);
+
+  const handleClaimScorePoints = () => {
+    const pts = app.claimDailyScorePoints();
+    if (pts > 0) {
+      toast.success(`🪙 Claimed +${pts} Nutri Points!`);
+    }
+  };
 
   return (
     <PhoneFrame>
@@ -72,7 +105,8 @@ function Meals() {
             <button
               key={f}
               onClick={() => setMealFilter(f)}
-              className={`w-full px-2 py-1 rounded-full text-[11px] border transition-colors ${mealFilter === f ? "bg-leaf text-primary-foreground border-leaf" : "bg-card text-muted-foreground hover:bg-leaf-soft"}`}>
+              className={`w-full px-2 py-1 rounded-full text-[11px] border transition-colors ${mealFilter === f ? "bg-leaf text-primary-foreground border-leaf" : "bg-card text-muted-foreground hover:bg-leaf-soft"}`}
+            >
               {f}
             </button>
           ))}
@@ -151,6 +185,59 @@ function Meals() {
         )}
       </section>
 
+      {/* Daily Score Nutri Points Claim Card */}
+      <section className="rounded-2xl border border-amber-200 dark:border-amber-800/50 bg-amber-50/60 dark:bg-amber-950/25 p-3.5 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Coins className="h-4 w-4 text-amber-600 dark:text-amber-300" />
+            <h2 className="text-xs font-bold tracking-wider text-amber-800 dark:text-amber-300">
+              DAILY SCORE NUTRI POINTS
+            </h2>
+          </div>
+          <span className="text-xs font-semibold text-muted-foreground">
+            Score: <span className="text-leaf font-bold">{app.todayScoreValue}/100</span>
+          </span>
+        </div>
+
+        <div className="grid grid-cols-4 gap-1.5 text-center text-[10px]">
+          <div className={`rounded-lg border px-1 py-1.5 ${app.todayLogs.length > 0 ? "border-leaf/40 bg-leaf-soft/70 text-leaf font-semibold" : "bg-card text-muted-foreground"}`}>
+            Meal<br />+5 pts
+          </div>
+          <div className={`rounded-lg border px-1 py-1.5 ${app.todayScoreValue >= 70 && app.todayScoreValue <= 80 ? "border-leaf/40 bg-leaf-soft/70 text-leaf font-semibold" : "bg-card text-muted-foreground"}`}>
+            70+ Score<br />+10 pts
+          </div>
+          <div className={`rounded-lg border px-1 py-1.5 ${app.todayScoreValue > 80 && app.todayScoreValue < 90 ? "border-leaf/40 bg-leaf-soft/70 text-leaf font-semibold" : "bg-card text-muted-foreground"}`}>
+            &gt;80 Score<br />+15 pts
+          </div>
+          <div className={`rounded-lg border px-1 py-1.5 ${app.todayScoreValue >= 90 ? "border-leaf/40 bg-leaf-soft/70 text-leaf font-semibold" : "bg-card text-muted-foreground"}`}>
+            90+ Score<br />+20 pts
+          </div>
+        </div>
+
+        {!authUser ? (
+          <Link to="/auth" className="block">
+            <Button variant="outline" className="w-full rounded-xl border-leaf/40 text-leaf">
+              Sign in to access Nutri Points
+            </Button>
+          </Link>
+        ) : app.claimableDailyScorePoints > 0 ? (
+          <Button
+            onClick={handleClaimScorePoints}
+            className="w-full rounded-xl bg-leaf text-primary-foreground hover:bg-leaf/90"
+          >
+            <Coins className="h-4 w-4" /> Claim +{app.claimableDailyScorePoints} Nutri Points
+          </Button>
+        ) : scorePts.total > 0 ? (
+          <div className="rounded-xl border border-leaf/25 bg-card/80 py-2 text-center text-xs font-semibold text-leaf flex items-center justify-center gap-1">
+            <Check className="h-3.5 w-3.5" /> Claimed {app.dailyScoreClaimedToday} pts today — reach higher score tiers for more!
+          </div>
+        ) : (
+          <div className="text-center text-[11px] text-muted-foreground">
+            Log a meal today to earn +5 Nutri Points, plus up to +20 bonus for a high daily score.
+          </div>
+        )}
+      </section>
+
       <section>
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-sm font-bold">Recently Consumed</h2>
@@ -200,7 +287,7 @@ function Stat({ icon: Icon, label, value, color, bar }: { icon: any; label: stri
 
 function MealGroup({ title, items }: { title: string; items: any[] }) {
   const { removeLog, addLog, moveLog, language, updateLogQuantity } = useApp();
-  const [info, setInfo] = useState<any | null>(null); // the logged item whose nutrition is open
+  const [info, setInfo] = useState<any | null>(null);
   return (
     <div className="space-y-2 mb-3">
       <FoodInfoDialog
@@ -264,7 +351,6 @@ function MealGroup({ title, items }: { title: string; items: any[] }) {
               <DropdownMenuContent align="end" className="w-44">
                 <DropdownMenuItem
                   onClick={() => {
-                    // duplicate with same quantity
                     addLog(l.food.id, l.meal, qty);
                     toast.success(`Duplicated ${l.food.name}`);
                   }}
