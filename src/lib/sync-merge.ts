@@ -15,7 +15,7 @@ function unionById(local: unknown, remote: unknown, key = "id"): any[] {
 
 /**
  * Combines this device's data with the cloud copy when BOTH changed since they last synced.
- * Lists (meals, custom foods, fasts, cheat days, pantry, weight check-ins) are joined so nothing logged on either device is lost.
+ * Lists (meals, custom foods, fasts, cheat days, pantry, weight check-ins, badges, streak savers) are joined so nothing logged on either device is lost.
  * Single values (profile, diet, goal, theme...) keep this device's version.
  */
 export function mergeSnapshots(local: Snap, remote: Snap): Snap {
@@ -24,6 +24,8 @@ export function mergeSnapshots(local: Snap, remote: Snap): Snap {
   merged.customFoods = unionById(local.customFoods, remote.customFoods);
   merged.fasts = unionById(local.fasts, remote.fasts, "date");
   merged.cheatDates = [...new Set([...arr(remote.cheatDates), ...arr(local.cheatDates)].filter((d) => typeof d === "string"))].sort();
+  merged.streakSaverDates = [...new Set([...arr(remote.streakSaverDates), ...arr(local.streakSaverDates)].filter((d) => typeof d === "string"))].sort();
+  merged.ownedBadges = [...new Set([...arr(remote.ownedBadges), ...arr(local.ownedBadges)].filter((b) => typeof b === "string"))];
   // Weight check-ins from both devices (one per day); the profile weight follows the newest one.
   merged.weightLog = unionById(local.weightLog, remote.weightLog, "date").sort((a, b) => (String(a.date) < String(b.date) ? -1 : 1));
   const newest = (merged.weightLog as any[])[(merged.weightLog as any[]).length - 1];
@@ -41,6 +43,25 @@ export function mergeSnapshots(local: Snap, remote: Snap): Snap {
   } else if (rw === lw) {
     merged.water = Math.max(Number(local.water) || 0, Number(remote.water) || 0);
   }
+
+  // Daily score claims belong to one day too: prevent double-claiming across devices on the same day.
+  const ld = String(local.dailyScoreClaimDate ?? "");
+  const rd = String(remote.dailyScoreClaimDate ?? "");
+  if (rd > ld) {
+    merged.dailyScoreClaimDate = rd;
+    merged.dailyScoreClaimedAmount = Number(remote.dailyScoreClaimedAmount) || 0;
+  } else if (rd === ld) {
+    merged.dailyScoreClaimedAmount = Math.max(
+      Number(local.dailyScoreClaimedAmount) || 0,
+      Number(remote.dailyScoreClaimedAmount) || 0,
+    );
+  }
+
+  // Streak claim date: keep the newest date so a day isn't claimed twice across devices.
+  const lsc = String(local.streakClaimDate ?? "");
+  const rsc = String(remote.streakClaimDate ?? "");
+  if (rsc > lsc) merged.streakClaimDate = rsc;
+
   return merged;
 }
 
