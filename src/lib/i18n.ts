@@ -13,6 +13,9 @@ const UI_HINDI: Record<string, string> = {
   "Status": "स्थिति",
   "Ranks": "रैंक",
   "Leaderboards": "लीडरबोर्ड",
+  "Shop": "दुकान",
+  "Nutri Shop": "न्यूट्री शॉप",
+  "Nutri Points": "न्यूट्री पॉइंट्स",
 
   // Meal planner
   "Plan": "योजना",
@@ -30,10 +33,10 @@ const UI_HINDI: Record<string, string> = {
   "Meal planning failed. Please try again.": "भोजन योजना नहीं बन सकी। पुनः प्रयास करें।",
   "Tell us what you have at home and we'll build a healthy day of meals from it.": "बताइए घर में क्या उपलब्ध है, हम उसी से पूरे दिन की सेहतमंद भोजन योजना बनाएँगे।",
   "YOUR PLAN FOR TODAY": "आज की आपकी योजना",
-  "YOUR ITEMS — HEALTHIEST FIRST": "आपकी सामग्री — सबसे सेहतमंद पहले",  "Add at least 4 items for a full plan.": "पूरी योजना के लिए कम से कम 4 सामग्री जोड़ें।",
+  "YOUR ITEMS — HEALTHIEST FIRST": "आपकी सामग्री — सबसे सेहतमंद पहले",
+  "Add at least 4 items for a full plan.": "पूरी योजना के लिए कम से कम 4 सामग्री जोड़ें।",
   "DAY TOTAL VS TARGET": "आज का कुल बनाम लक्ष्य",
   "WORTH BUYING NEXT": "अगली बार खरीदने योग्य",
-
 
   "Profile": "प्रोफ़ाइल",
   "Settings": "सेटिंग्स",
@@ -109,7 +112,6 @@ const UI_HINDI: Record<string, string> = {
 };
 
 const FOOD_HINDI: Record<string, string> = {
-  // Beverages
   "Masala Chai (with milk & sugar)": "मसाला चाय (दूध और चीनी)",
   "Milk Tea (no sugar)": "दूध वाली चाय (बिना चीनी)",
   "Black Tea (plain)": "काली चाय",
@@ -121,7 +123,6 @@ const FOOD_HINDI: Record<string, string> = {
   "Black Coffee (no sugar)": "ब्लैक कॉफ़ी",
   "Cold Coffee": "कोल्ड कॉफ़ी",
   "Cappuccino": "कैपुचीनो",
-  // Snacks
   "Bhutta (Roasted Corn)": "भुट्टा",
   "Boiled Corn": "उबला हुआ भुट्टा",
   "Poha Chivda": "पोहा चिवड़ा",
@@ -139,7 +140,6 @@ const FOOD_HINDI: Record<string, string> = {
   "Roasted Chana": "भुना चना",
   "Moong Dal Chivda": "मूंग दाल चिवड़ा",
   "Banana Chips": "केले के चिप्स",
-  // Common breakfasts / staples
   "Poha": "पोहा",
   "Upma": "उपमा",
   "Idli": "इडली",
@@ -171,7 +171,6 @@ const FOOD_HINDI: Record<string, string> = {
   "Methi Paratha": "मेथी पराठा",
   "Thepla": "थेपला",
   "Puri": "पूरी",
-  // Dals
   "Toor Dal": "तूर दाल",
   "Moong Dal": "मूंग दाल",
   "Masoor Dal": "मसूर दाल",
@@ -188,7 +187,6 @@ const FOOD_HINDI: Record<string, string> = {
   "Dal Makhani": "दाल मखनी",
   "Besan Chilla": "बेसन चीला",
   "Sattu Drink": "सत्तू",
-  // Dairy
   "Milk (Toned)": "टोन्ड दूध",
   "Full Cream Milk": "फुल क्रीम दूध",
   "Curd (Dahi)": "दही",
@@ -205,7 +203,6 @@ const FOOD_HINDI: Record<string, string> = {
   "Cheese (Processed)": "चीज़",
   "Butter": "मक्खन",
   "Ghee": "घी",
-  // Fruits
   "Banana": "केला",
   "Apple": "सेब",
   "Orange": "संतरा",
@@ -222,7 +219,6 @@ const FOOD_HINDI: Record<string, string> = {
   "Sapota (Chikoo)": "चीकू",
   "Custard Apple (Sitaphal)": "सीताफल",
   "Coconut Water": "नारियल पानी",
-  // Sabzis (short list)
   "Aloo Sabzi": "आलू की सब्ज़ी",
   "Bhindi Sabzi": "भिंडी की सब्ज़ी",
   "Baingan Sabzi": "बैंगन की सब्ज़ी",
@@ -230,7 +226,6 @@ const FOOD_HINDI: Record<string, string> = {
   "Methi Sabzi": "मेथी की सब्ज़ी",
   "Gobi Sabzi": "गोभी की सब्ज़ी",
   "Mixed Vegetable Sabzi": "मिक्स वेज सब्ज़ी",
-  // Snacks/street
   "Samosa": "समोसा",
   "Kachori": "कचोरी",
   "Vada Pav": "वडा पाव",
@@ -240,14 +235,12 @@ const FOOD_HINDI: Record<string, string> = {
   "Bhel Puri": "भेल पुरी",
   "Sev Puri": "सेव पुरी",
   "Dahi Puri": "दही पुरी",
-  // Sweets
   "Kheer": "खीर",
   "Gulab Jamun": "गुलाब जामुन",
   "Rasgulla": "रसगुल्ला",
   "Jalebi": "जलेबी",
   "Gajar Halwa": "गाजर का हलवा",
   "Besan Ladoo": "बेसन लड्डू",
-  // Eggs & meat (short)
   "Boiled Egg": "उबला अंडा",
   "Scrambled Eggs": "स्क्रैम्बल्ड अंडे",
   "Plain Omelette": "सादा ऑमलेट",
@@ -258,12 +251,10 @@ const FOOD_HINDI: Record<string, string> = {
   "Chicken Biryani": "चिकन बिरयानी",
   "Mutton Curry": "मटन करी",
   "Fish Curry": "मछली करी",
-  // Nuts / water etc
   "Almonds": "बादाम",
   "Walnuts": "अखरोट",
   "Peanuts Roasted": "भुनी मूंगफली",
   "Makhana Roasted": "भुना मखाना",
-  // Sabzis / veg dishes
   "Aloo Gobi": "आलू गोभी",
   "Aloo Matar": "आलू मटर",
   "Aloo Tikki": "आलू टिक्की",
@@ -298,7 +289,6 @@ const FOOD_HINDI: Record<string, string> = {
   "Veg Kolhapuri": "वेज कोल्हापुरी",
   "White Peas (Safed Vatana)": "सफ़ेद वटाना",
   "Chole Masala": "छोले मसाला",
-  // Street / snacks
   "Anda Bhurji Pav": "अंडा भुर्जी पाव",
   "Batata Vada": "बटाटा वड़ा",
   "Bread Pakora": "ब्रेड पकोड़ा",
@@ -308,7 +298,6 @@ const FOOD_HINDI: Record<string, string> = {
   "Fried Momos": "फ्राइड मोमोज़",
   "Veg Momos": "वेज मोमोज़",
   "Chicken Momos": "चिकन मोमोज़",
-  // Fast food / western
   "Cheese Maggi": "चीज़ मैगी",
   "Instant Noodles": "इंस्टेंट नूडल्स",
   "Chow Mein (Veg)": "चाउ मीन (वेज)",
@@ -320,7 +309,6 @@ const FOOD_HINDI: Record<string, string> = {
   "Potato Chips": "आलू चिप्स",
   "Nachos": "नाचोज़",
   "Chicken Shawarma": "चिकन शावरमा",
-  // Sweets
   "Barfi (Kaju/Milk)": "बर्फ़ी",
   "Basundi": "बासुंदी",
   "Chikki": "चिक्की",
@@ -340,16 +328,13 @@ const FOOD_HINDI: Record<string, string> = {
   "Cream Biscuit": "क्रीम बिस्किट",
   "Milkshake": "मिल्कशेक",
   "Soft Drink": "सॉफ्ट ड्रिंक",
-  // Chutneys
   "Coconut Chutney": "नारियल चटनी",
   "Peanut Chutney": "मूंगफली चटनी",
-  // Fruits
   "Dragon Fruit": "ड्रैगन फ्रूट",
   "Jamun": "जामुन",
   "Kiwi": "कीवी",
   "Lychee": "लीची",
   "Strawberry": "स्ट्रॉबेरी",
-  // Eggs
   "Egg Bhurji": "अंडा भुर्जी",
   "Egg Biryani": "अंडा बिरयानी",
   "Egg Fried Rice": "अंडा फ्राइड राइस",
@@ -359,7 +344,6 @@ const FOOD_HINDI: Record<string, string> = {
   "Egg Sandwich": "अंडा सैंडविच",
   "Egg White": "अंडे का सफ़ेद भाग",
   "Deviled Eggs": "डेविल्ड एग्स",
-  // Chicken
   "Butter Chicken": "बटर चिकन",
   "Chicken 65": "चिकन 65",
   "Chicken Do Pyaza": "चिकन दो प्याज़ा",
@@ -373,7 +357,6 @@ const FOOD_HINDI: Record<string, string> = {
   "Chicken Vindaloo": "चिकन विंदालू",
   "Chilli Chicken": "चिली चिकन",
   "Tandoori Chicken": "तंदूरी चिकन",
-  // Mutton / lamb / pork / beef
   "Lamb Kofta": "लैंब कोफ्ता",
   "Mutton Biryani": "मटन बिरयानी",
   "Mutton Chops": "मटन चॉप्स",
@@ -390,7 +373,6 @@ const FOOD_HINDI: Record<string, string> = {
   "Bacon": "बेकन",
   "Ham": "हैम",
   "Roast Duck": "रोस्ट डक",
-  // Fish / seafood
   "Fish Fry": "फिश फ्राई",
   "Tandoori Fish": "तंदूरी फिश",
   "Pomfret Fry": "पॉम्फ्रेट फ्राई",
@@ -405,9 +387,6 @@ const FOOD_HINDI: Record<string, string> = {
   "Tuna (Canned)": "टूना (डिब्बाबंद)",
 };
 
-// English aliases — for foods commonly known by BOTH a Hindi and English name.
-// Displayed as "Primary / Alias" in English mode; both are searchable.
-// Leave universal names (Milk, Tea, Coffee, Rice, Paneer, Chapati…) alone.
 const FOOD_ALIAS_EN: Record<string, string> = {
   "Lauki Sabzi": "Bottle Gourd",
   "Karela Sabzi": "Bitter Gourd",
@@ -486,16 +465,12 @@ export function foodName(lang: Lang, englishName: string): string {
   return FOOD_HINDI[englishName] ?? englishName;
 }
 
-// Display name used in food lists. In English, appends the alt name when
-// the food is commonly known by another term (e.g. "Lauki Sabzi / Bottle Gourd").
-// In Hindi, returns the pure Hindi translation.
 export function foodDisplayName(lang: Lang, englishName: string): string {
   if (lang === "Hindi") return FOOD_HINDI[englishName] ?? englishName;
   const alt = FOOD_ALIAS_EN[englishName];
   return alt ? `${englishName} / ${alt}` : englishName;
 }
 
-// Match a query against a food name in either language plus its English alias.
 export function foodMatches(englishName: string, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
