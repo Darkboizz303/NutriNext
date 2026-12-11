@@ -173,3 +173,4 @@ export function StreakDialog({ trigger }: { trigger: ReactNode }) {
       </DialogContent>
     </Dialog>
   );
+}
