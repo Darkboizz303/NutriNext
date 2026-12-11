@@ -13,25 +13,17 @@ import { useSession } from "@/hooks/use-session";
 import { useApp } from "@/state/AppState";
 import { mergeSnapshots, toMillis } from "@/lib/sync-merge";
 
-/**
- * Cloud sync for signed-in users.
- *
- * - After login (Google or email) on ANY device, the account's saved data is restored.
- * - Changes are pushed to the cloud a moment after they happen.
- * - Coming back to the tab (and every 20 seconds while it is open) pulls changes made on another device.
- * - If BOTH devices changed things, the two copies are merged so no meal is lost.
- * - Data from one account is never mixed into another account on a shared device.
- */
-
-const OWNER_KEY = "nutrinext:cloud-owner"; // which account this device's data belongs to
-const DIRTY_KEY = "nutrinext:cloud-dirty"; // "1" while there are changes not yet uploaded
-const SYNCED_KEY = "nutrinext:cloud-synced"; // fingerprint of the data known to match the cloud
-const SYNCED_AT_KEY = "nutrinext:cloud-synced-at"; // when the cloud copy we last synced with was saved (ms)
-const POLL_MS = 20_000; // how often an open, visible tab checks for changes from another device
+const OWNER_KEY = "nutrinext:cloud-owner";
+const DIRTY_KEY = "nutrinext:cloud-dirty";
+const SYNCED_KEY = "nutrinext:cloud-synced";
+const SYNCED_AT_KEY = "nutrinext:cloud-synced-at";
+const POLL_MS = 20_000;
 
 const SYNC_KEYS = [
   "user", "logs", "water", "waterDate", "diet", "calorieGoalOverride", "darkMode", "notifications",
   "units", "avatar", "background", "cheatDates", "fasts", "customFoods", "language", "pantry", "strictStreak", "weightLog", "eatingWindow",
+  "pointsBalance", "streakClaimDate", "dailyScoreClaimDate", "dailyScoreClaimedAmount", "rank1Claimed",
+  "ownedBadges", "equippedBadge", "streakSavers", "streakSaverDates",
 ] as const;
 
 const BASE: Record<string, unknown> = {
@@ -54,6 +46,15 @@ const BASE: Record<string, unknown> = {
   customFoods: [],
   language: "English",
   pantry: [],
+  pointsBalance: 0,
+  streakClaimDate: "",
+  dailyScoreClaimDate: "",
+  dailyScoreClaimedAmount: 0,
+  rank1Claimed: { score: false, streak: false },
+  ownedBadges: [],
+  equippedBadge: null,
+  streakSavers: 0,
+  streakSaverDates: [],
 };
 
 const store = {
@@ -68,12 +69,10 @@ const store = {
   },
 };
 
-/** Empty local state (used when logging out). */
 export function localResetState(keep: Record<string, unknown> = {}) {
   return { ...BASE, ...keep };
 }
 
-/** Forget which account this device belonged to (used when logging out). */
 export function clearCloudMarkers() {
   store.del(OWNER_KEY);
   store.del(DIRTY_KEY);
@@ -87,7 +86,6 @@ function pick(src: Record<string, unknown>) {
   return out;
 }
 
-/** JSON with sorted keys, so the same data always gives the same text. */
 function stable(v: unknown): string {
   if (Array.isArray(v)) return "[" + v.map(stable).join(",") + "]";
   if (v && typeof v === "object") {
@@ -108,7 +106,6 @@ const fingerprint = (src: Record<string, unknown>) => hash(stable(pick(src)));
 type SyncCtx = { restoring: boolean };
 const SyncContext = createContext<SyncCtx>({ restoring: false });
 
-/** Read whether the cloud restore is still running (used by the home page). */
 export function useCloudProfile() {
   return useContext(SyncContext);
 }
@@ -123,22 +120,22 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
   const [tick, setTick] = useState(0);
   const restoredFor = useRef<string | null>(null);
   const lastPushed = useRef("");
-  const pushing = useRef(false); // a save is in flight
-  const queued = useRef(false); // another save was asked for while one was running
+  const pushing = useRef(false);
+  const queued = useRef(false);
   const lastFailToast = useRef(0);
 
   const snapshotOf = () => pick(appRef.current.exportState() as unknown as Record<string, unknown>);
 
   function reportFailure(message: string) {
     console.warn("Cloud sync failed (will retry on next change):", message);
-    if (Date.now() - lastFailToast.current < 180_000) return; // at most once every 3 minutes
+    if (Date.now() - lastFailToast.current < 180_000) return;
     lastFailToast.current = Date.now();
     toast.error("Couldn't sync with the cloud. Your data is safe on this device and will sync when the connection is back.");
   }
 
   async function pushNow(u: { id: string; email?: string | null }, snapshot: Record<string, unknown>, sig: string) {
     if (pushing.current) {
-      queued.current = true; // run again as soon as the current save finishes
+      queued.current = true;
       return;
     }
     pushing.current = true;
@@ -146,7 +143,6 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
       let toSend = snapshot;
       let finalSig = sig;
 
-      // Never overwrite the cloud blindly: has another device saved since we last synced?
       const head = await supabase.from("profiles").select("updated_at").eq("user_id", u.id).maybeSingle();
       if (head.error) return reportFailure(head.error.message);
       if (head.data && toMillis(head.data.updated_at) > Number(store.get(SYNCED_AT_KEY) ?? 0)) {
@@ -156,7 +152,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
         if (remote && remote["user"]) {
           toSend = pick(mergeSnapshots(snapshot, remote));
           finalSig = hash(stable(toSend));
-          appRef.current.importState(toSend as never); // show the combined result on this device too
+          appRef.current.importState(toSend as never);
         }
       }
 
@@ -178,14 +174,13 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
       pushing.current = false;
       if (queued.current) {
         queued.current = false;
-        setTick((t) => t + 1); // re-run the upload check
+        setTick((t) => t + 1);
       }
     }
   }
 
-  /** Download the account's data. Returns true when we now know the cloud state. */
   async function pull(userId: string, focus: boolean): Promise<boolean> {
-    if (focus && pushing.current) return true; // our own save is running; nothing to fetch yet
+    if (focus && pushing.current) return true;
     try {
       const { data, error } = await supabase
         .from("profiles")
@@ -206,19 +201,16 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
         const remoteSig = fingerprint(remote as Record<string, unknown>);
         if (dirty) {
           if (remoteAt > Number(store.get(SYNCED_AT_KEY) ?? 0)) {
-            // Both this device AND another device changed things: combine them so no meal is lost.
             const merged = pick(mergeSnapshots(snapshotOf(), remote as Record<string, unknown>));
-            lastPushed.current = ""; // make sure the combined data gets uploaded
+            lastPushed.current = "";
             a.importState(merged as never);
             store.set(OWNER_KEY, userId);
-            store.set(SYNCED_AT_KEY, String(remoteAt)); // we have now seen that cloud copy
+            store.set(SYNCED_AT_KEY, String(remoteAt));
           }
-          // Otherwise only this device changed — keep it, it will be pushed.
         } else if (sameAccount && a.user && store.get(SYNCED_KEY) === remoteSig) {
-          lastPushed.current = remoteSig; // already identical to the cloud
+          lastPushed.current = remoteSig;
           store.set(SYNCED_AT_KEY, String(remoteAt));
         } else {
-          // New device, a different account, or another device changed the data: the cloud wins.
           const next = { ...BASE, ...remote };
           lastPushed.current = remoteSig;
           a.importState(next as never);
@@ -229,22 +221,19 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
           toast.success(focus && sameAccount ? "Updated from your other device" : "Welcome back — your data has been restored");
         }
       } else if (owner && owner !== userId) {
-        // Another account's data is on this device and this account has none yet: start clean.
         lastPushed.current = "";
         a.importState(localResetState({ darkMode: a.darkMode, language: a.language }) as never);
       }
-      // No cloud profile and no other owner: keep local data (e.g. guest data) and upload it.
       return true;
     } catch (e) {
       console.warn("Could not load cloud data:", e);
-      return false; // never upload over the cloud if we couldn't read it
+      return false;
     }
   }
 
   const pullRef = useRef(pull);
   pullRef.current = pull;
 
-  // ---- restore after login -------------------------------------------------
   useEffect(() => {
     if (loading) return;
     if (!user) {
@@ -271,7 +260,6 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, loading]);
 
-  // ---- upload changes ------------------------------------------------------
   useEffect(() => {
     if (!user || restoring || restoredFor.current !== user.id) return;
     const snapshot = snapshotOf();
@@ -287,9 +275,10 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     user?.id, restoring, tick, app.user, app.logs, app.water, app.waterDate, app.diet, app.avatar, app.background,
     app.cheatDates, app.fasts, app.customFoods, app.language, app.darkMode, app.calorieGoalOverride,
     app.units, app.notifications, app.pantry, app.strictStreak, app.weightLog, app.eatingWindow,
+    app.pointsBalance, app.streakClaimDate, app.dailyScoreClaimDate, app.dailyScoreClaimedAmount,
+    app.rank1Claimed, app.ownedBadges, app.equippedBadge, app.streakSavers, app.streakSaverDates,
   ]);
 
-  // ---- save when leaving the tab, refresh when coming back -----------------
   useEffect(() => {
     if (!user) return;
 
@@ -325,13 +314,11 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
-  // ---- while the app is open, notice changes made on another device ----------
   useEffect(() => {
     if (!user) return;
     const timer = setInterval(async () => {
       if (document.visibilityState !== "visible" || restoredFor.current !== user.id || pushing.current) return;
       try {
-        // Cheap check first (just the save time); download everything only if it changed.
         const { data } = await supabase.from("profiles").select("updated_at").eq("user_id", user.id).maybeSingle();
         if (data && toMillis(data.updated_at) > Number(store.get(SYNCED_AT_KEY) ?? 0)) {
           await pullRef.current(user.id, true);
@@ -344,7 +331,6 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
-  // While a signed-in user's data is being restored on a fresh device, don't flash onboarding.
   if (user && restoring && !app.user) {
     return createElement(
       "div",
