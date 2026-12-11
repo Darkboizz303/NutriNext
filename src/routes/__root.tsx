@@ -19,6 +19,7 @@ import { WhatsNewDialog } from "@/components/nw/WhatsNewDialog";
 import { CloudSyncProvider } from "@/hooks/use-cloud-profile";
 import { TutorialProvider } from "@/components/nw/Tutorial";
 import { LeaderboardAutoSync } from "@/components/nw/LeaderboardAutoSync";
+import { NutriPointsWatcher } from "@/components/nw/NutriPointsWatcher";
 
 function NotFoundComponent() {
   return (
@@ -110,7 +111,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Poppins:wght@400;500;600;700&display=swap" },
     ],
-
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -146,9 +146,10 @@ function RootComponent() {
           <TutorialProvider>
             <Outlet />
           </TutorialProvider>
+          <LeaderboardAutoSync />
+          <NutriPointsWatcher />
         </CloudSyncProvider>
         <WhatsNewDialog />
-        <LeaderboardAutoSync />
         <Toaster richColors position="top-center" />
       </AppStateProvider>
     </QueryClientProvider>
