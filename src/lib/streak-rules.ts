@@ -5,14 +5,14 @@ export const STRICT_STREAK_START = "2026-11-12";
 
 /**
  * How far from the daily goals a day may be and still count.
- * Calories is the main check; the others only stop very lopsided days.
+ * Calories, carbs, and fat have symmetric +/- tolerances; protein only checks if you are short.
  */
 export const STREAK_LIMITS = {
-  caloriesUnder: 300, // up to 300 kcal below the goal
-  caloriesOver: 200, // up to 200 kcal above the goal (going over hurts more than going under)
+  caloriesUnder: 800, // up to 800 kcal below the goal
+  caloriesOver: 800, // up to 800 kcal above the goal
   proteinUnder: 10, // at most 10 g short of the protein goal; more protein is always fine
-  carbsOff: 60, // within 60 g either way
-  fatOff: 20, // within 20 g either way
+  carbsOff: 100, // within 100 g either way
+  fatOff: 15, // within 15 g either way
 } as const;
 
 export type Totals = { calories: number; protein: number; carbs: number; fat: number };
