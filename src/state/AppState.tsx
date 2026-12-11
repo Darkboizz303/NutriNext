@@ -10,6 +10,18 @@ import { estimateCalorieTarget } from "@/lib/energy";
 import { goalHints, meetsGoal, STRICT_STREAK_START } from "@/lib/streak-rules";
 import { upsertWeight, type WeightEntry } from "@/lib/weight-progress";
 import { isInsideWindow, isValidWindow, formatHM, ZERO_CAL_LIMIT, type EatingWindow } from "@/lib/eating-window";
+import {
+  dailyScorePointsBreakdown,
+  evaluateRank1Change,
+  getShopItem,
+  isBadgeId,
+  streakPointsForDay,
+  type BadgeId,
+  type Rank1State,
+  type ShopItemId,
+} from "@/lib/nutri-points";
+import { computeScore } from "@/lib/score";
+import { estimateFibre } from "@/lib/fibre";
 
 export type Gender = "Male" | "Female";
 export type Activity = "Sedentary" | "Lightly Active" | "Moderately Active" | "Very Active" | "Extra Active";
@@ -59,6 +71,16 @@ type State = {
   strictStreak: boolean; // a day only counts toward the streak when the goals were (nearly) met
   weightLog: WeightEntry[]; // weight check-ins (kg), one per day
   eatingWindow: EatingWindow | null; // intermittent fasting: food can only be logged inside this window
+  // Nutri Points & Shop
+  pointsBalance: number;
+  streakClaimDate: string; // yyyy-mm-dd when streak points were last claimed
+  dailyScoreClaimDate: string; // yyyy-mm-dd for dailyScoreClaimedAmount
+  dailyScoreClaimedAmount: number; // points already claimed today from daily score tiers
+  rank1Claimed: Rank1State; // whether #1 bonus was already awarded for current stint on each leaderboard
+  ownedBadges: BadgeId[];
+  equippedBadge: BadgeId | null;
+  streakSavers: number;
+  streakSaverDates: string[]; // yyyy-mm-dd dates saved using a Streak Saver
 };
 
 const KEY = "nutriwise.v1";
@@ -83,6 +105,15 @@ const defaultState: State = {
   strictStreak: true,
   weightLog: [],
   eatingWindow: null,
+  pointsBalance: 0,
+  streakClaimDate: "",
+  dailyScoreClaimDate: "",
+  dailyScoreClaimedAmount: 0,
+  rank1Claimed: { score: false, streak: false },
+  ownedBadges: [],
+  equippedBadge: null,
+  streakSavers: 0,
+  streakSaverDates: [],
 };
 
 /** Foods that were removed from the database, mapped to the food (and number of servings) that replaces them. */
@@ -93,11 +124,13 @@ const RETIRED_FOODS: Record<string, { id: string; servings: number }> = {
 
 const MEALS: MealType[] = ["Breakfast", "Lunch", "Evening", "Dinner"];
 const DIETS: Diet[] = ["Vegetarian", "Non Vegetarian", "Vegan", "Eggetarian"];
-const FAST_MODES_LIST: FastMode[] = ["water", "phalahar", "nirjala"]; // old one-day "intermittent" entries are dropped: it is an eating window now
+const FAST_MODES_LIST: FastMode[] = ["water", "phalahar", "nirjala"];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const isStr = (v: unknown): v is string => typeof v === "string";
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);
+const MICRO_RICH_RE =
+  /palak|methi|moong|guava|orange|mosambi|curd|yogurt|milk|paneer|egg|salmon|tuna|spinach|beetroot|drumstick|pomegranate|kiwi/i;
 
 function cleanLogs(v: unknown): LoggedFood[] {
   if (!Array.isArray(v)) return [];
@@ -131,7 +164,6 @@ function cleanFasts(v: unknown): FastEntry[] {
   return v.filter((f) => isObj(f) && isStr(f.date) && DATE_RE.test(f.date) && FAST_MODES_LIST.includes(f.mode)).map((f) => ({ date: f.date, mode: f.mode }));
 }
 
-/** Makes saved or cloud data safe to use: wrong types are dropped, old food ids are upgraded. Only keys that are present are touched. */
 function sanitize(p: Record<string, any>): Partial<State> {
   const out: Partial<State> = {};
   if ("user" in p) {
@@ -163,6 +195,27 @@ function sanitize(p: Record<string, any>): Partial<State> {
       .slice(-730);
   }
   if ("eatingWindow" in p) out.eatingWindow = isValidWindow(p.eatingWindow) ? { start: p.eatingWindow.start, end: p.eatingWindow.end } : null;
+  if ("pointsBalance" in p) out.pointsBalance = isNum(p.pointsBalance) && p.pointsBalance >= 0 ? Math.round(p.pointsBalance) : 0;
+  if ("streakClaimDate" in p) out.streakClaimDate = isStr(p.streakClaimDate) && DATE_RE.test(p.streakClaimDate) ? p.streakClaimDate : "";
+  if ("dailyScoreClaimDate" in p) out.dailyScoreClaimDate = isStr(p.dailyScoreClaimDate) && DATE_RE.test(p.dailyScoreClaimDate) ? p.dailyScoreClaimDate : "";
+  if ("dailyScoreClaimedAmount" in p) out.dailyScoreClaimedAmount = isNum(p.dailyScoreClaimedAmount) && p.dailyScoreClaimedAmount >= 0 ? Math.round(p.dailyScoreClaimedAmount) : 0;
+  if ("rank1Claimed" in p) {
+    const r = p.rank1Claimed;
+    out.rank1Claimed = isObj(r) ? { score: r.score === true, streak: r.streak === true } : { score: false, streak: false };
+  }
+  if ("ownedBadges" in p) {
+    const list = Array.isArray(p.ownedBadges) ? p.ownedBadges.filter(isBadgeId) : [];
+    out.ownedBadges = Array.from(new Set(list));
+  }
+  if ("equippedBadge" in p) {
+    out.equippedBadge = isBadgeId(p.equippedBadge) ? p.equippedBadge : null;
+  }
+  if ("streakSavers" in p) out.streakSavers = isNum(p.streakSavers) && p.streakSavers >= 0 ? Math.round(p.streakSavers) : 0;
+  if ("streakSaverDates" in p) {
+    out.streakSaverDates = Array.isArray(p.streakSaverDates)
+      ? Array.from(new Set(p.streakSaverDates.filter((d: unknown) => isStr(d) && DATE_RE.test(d))))
+      : [];
+  }
   return out;
 }
 
@@ -173,9 +226,10 @@ function load(): State {
     if (!raw) return defaultState;
     const data = JSON.parse(raw);
     if (!isObj(data)) return defaultState;
-    // Wrong types are dropped, legacy entries get quantity 1, removed foods are upgraded.
     const loaded = { ...defaultState, ...sanitize(data) } as State;
-    // Profiles made before weight check-ins existed: the profile weight is the first check-in.
+    if (loaded.equippedBadge && !loaded.ownedBadges.includes(loaded.equippedBadge)) {
+      loaded.equippedBadge = null;
+    }
     if (loaded.user && loaded.weightLog.length === 0) loaded.weightLog = [{ date: today(), weight: loaded.user.weight }];
     return loaded;
   } catch {
@@ -208,6 +262,13 @@ type Ctx = State & {
   setPantry: (items: string[]) => void;
   exportState: () => State;
   importState: (next: Partial<State>) => void;
+  // Nutri Points & Shop actions
+  claimStreakPoints: () => number;
+  claimDailyScorePoints: () => number;
+  applyRank1Reward: (current: Rank1State) => { awarded: number; newlyWon: ("score" | "streak")[] };
+  buyShopItem: (id: ShopItemId) => boolean;
+  equipBadge: (id: BadgeId | null) => void;
+  useStreakSaver: () => boolean;
   // derived
   calorieTarget: number;
   proteinTarget: number;
@@ -221,17 +282,26 @@ type Ctx = State & {
   todayStr: string;
   streak: number;
   isCheatToday: boolean;
+  isStreakSavedToday: boolean;
   cheatUsedThisMonth: boolean;
   streakBrokenToday: boolean;
   strictStreak: boolean;
   setStrictStreak: (on: boolean) => void;
-  logWeight: (kg: number) => void; // saves today's weight and updates the profile weight (and so the targets)
+  logWeight: (kg: number) => void;
   setEatingWindow: (w: EatingWindow | null) => void;
-  streakCountsToday: boolean; // today already counts toward the streak
-  streakGoalHintsToday: string[]; // what is still missing for today to count
+  streakCountsToday: boolean;
+  streakGoalHintsToday: string[];
   fastToday: { mode: FastMode; day: number } | null;
   fastRuleBrokenToday: boolean;
   fastStreakBeforeToday: number;
+  // Nutri Points derived
+  streakPointsForToday: number;
+  streakClaimedToday: boolean;
+  canClaimStreakPoints: boolean;
+  todayScoreValue: number;
+  dailyScorePointsEntitled: number;
+  dailyScoreClaimedToday: number;
+  claimableDailyScorePoints: number;
 };
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -254,7 +324,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(KEY, JSON.stringify(s));
     } catch {
-      /* storage full or blocked (e.g. private mode): keep running, just don't save */
+      /* storage full or blocked */
     }
     document.documentElement.classList.toggle("dark", s.darkMode);
   }, [s, hydrated]);
@@ -268,8 +338,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     return estimateCalorieTarget(s.user);
   }, [s.user, s.calorieGoalOverride]);
 
-  // Personalized macros based on body weight + goal (not fixed % splits).
-  // Ranges follow ACSM / ISSN / Academy of Nutrition & Dietetics guidance.
   const { proteinTarget, fatTarget, carbsTarget, waterTarget } = useMemo(() => {
     const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
     if (!s.user) {
@@ -282,32 +350,23 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     }
     const w = s.user.weight;
     const goal = s.user.goal;
-    // Protein is based on a healthy REFERENCE weight. Above BMI 25 we use an adjusted weight
-    // (ideal weight + 25% of the excess); using full body weight gives unrealistically high targets.
     const heightCm = s.user.height;
-    const idealKg = (s.user.gender === "Male" ? 50 : 45.5) + 0.9065 * Math.max(0, heightCm - 152.4); // Devine formula
+    const idealKg = (s.user.gender === "Male" ? 50 : 45.5) + 0.9065 * Math.max(0, heightCm - 152.4);
     const bmi = heightCm > 0 ? w / Math.pow(heightCm / 100, 2) : 22;
     const refKg = bmi >= 25 ? Math.min(w, idealKg + 0.25 * (w - idealKg)) : w;
-    // Protein g/kg: ICMR-NIN RDA is ~0.83 g/kg; higher values only for weight loss / muscle gain. Kidney disease: keep at 0.8.
     const kidney = s.user.conditions?.includes("kidney");
     const proteinPerKg = kidney ? 0.8 : goal === "Lose Weight" ? 1.4 : goal === "Gain Weight" ? 1.6 : 1.0;
     let protein = Math.round(refKg * proteinPerKg);
-    // Safety: keep protein within sane bounds (0.6–2.0 g/kg of reference weight).
     protein = clamp(protein, Math.round(refKg * 0.6), Math.round(refKg * 2.0));
 
-    // Fat % of total calories — midpoint per goal.
     const fatPct = goal === "Lose Weight" ? 0.225 : goal === "Gain Weight" ? 0.30 : 0.25;
     let fat = Math.round((calorieTarget * fatPct) / 9);
-    // Safety floor: ≥ 0.5 g/kg for hormonal health.
     fat = Math.max(fat, Math.round(w * 0.5));
 
-    // Carbs = remaining calories.
     const remaining = calorieTarget - protein * 4 - fat * 9;
-    let carbs = Math.max(Math.round(w * 2), Math.round(remaining / 4)); // floor ~2 g/kg
-    // Cap carbs so we don't exceed total energy wildly.
+    let carbs = Math.max(Math.round(w * 2), Math.round(remaining / 4));
     carbs = clamp(carbs, Math.round(w * 1.5), Math.round((calorieTarget * 0.7) / 4));
 
-    // Water — 35 ml/kg baseline, +500 ml for very/extra active. Convert to 250 ml glasses.
     const actBonus = s.user.activityLevel === "Very Active" || s.user.activityLevel === "Extra Active" ? 500 : 0;
     const waterMl = Math.round(w * 35 + actBonus);
     const water = clamp(Math.round(waterMl / 250), 6, 16);
@@ -315,7 +374,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     return { proteinTarget: protein, fatTarget: fat, carbsTarget: carbs, waterTarget: water };
   }, [s.user, calorieTarget]);
 
-  // The current day, kept fresh: it rolls over at local midnight even if the app stays open overnight.
   const [t, setT] = useState(today);
   useEffect(() => {
     const check = () =>
@@ -352,7 +410,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     );
   }, [todayLogs]);
 
-  // Aggregate totals per day across all logs (for streak evaluation)
   const dailyTotals = useMemo(() => {
     const map = new Map<string, { calories: number; protein: number; carbs: number; fat: number }>();
     for (const l of s.logs) {
@@ -369,9 +426,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     return map;
   }, [s.logs, allFoods]);
 
-  // ---- Fasting ----
-  // A fast day is protected: skipping meals on it never breaks the streak.
-  // But fasting more than MAX_CONSECUTIVE_FASTS days in a row breaks the streak immediately.
   const fastOn = (date: string) => s.fasts.find((f) => f.date === date)?.mode;
   const consecutiveFasts = (date: string) => {
     let n = 0;
@@ -383,8 +437,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     return n;
   };
 
-  // A day is "broken" when limits exceeded (and not a cheat/fast day)
   const isBroken = (date: string) => {
+    if (s.streakSaverDates.includes(date)) return false;
     if (fastOn(date)) return consecutiveFasts(date) > MAX_CONSECUTIVE_FASTS;
     if (s.cheatDates.includes(date)) return false;
     const tot = dailyTotals.get(date);
@@ -394,54 +448,65 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       tot.carbs > carbsTarget + 250 ||
       tot.fat > fatTarget + 50
     );
-    // Note: protein overage never breaks the streak.
   };
 
   const streakBrokenToday = isBroken(t);
   const isCheatToday = s.cheatDates.includes(t);
+  const isStreakSavedToday = s.streakSaverDates.includes(t);
   const fastEntry = s.fasts.find((f) => f.date === t) ?? null;
   const monthPrefix = t.slice(0, 7);
   const cheatUsedThisMonth = s.cheatDates.some((d) => d.startsWith(monthPrefix));
 
-  // ---- Goal-based streak ----
-  // With "strictStreak" on, a day only counts when calories, protein, carbs and fat were close to the goals
-  // (see src/lib/streak-rules.ts). Days before STRICT_STREAK_START keep the old rule.
   const targetsNow = { calories: calorieTarget, protein: proteinTarget, carbs: carbsTarget, fat: fatTarget };
   const isStrictDay = (date: string) => s.strictStreak && date >= STRICT_STREAK_START;
   const qualifies = (date: string) => meetsGoal(dailyTotals.get(date), targetsNow);
-  const streakGoalHintsToday = isStrictDay(t) && !isCheatToday && !fastEntry ? goalHints(dailyTotals.get(t), targetsNow) : [];
+  const streakGoalHintsToday =
+    isStrictDay(t) && !isCheatToday && !isStreakSavedToday && !fastEntry ? goalHints(dailyTotals.get(t), targetsNow) : [];
   const streakCountsToday = !streakBrokenToday && streakGoalHintsToday.length === 0;
 
-  // Walk backwards from today counting successful days.
-  // A day that doesn't count (nothing logged, or goals missed on a strict day) is forgiven once:
-  // it adds nothing but keeps the streak alive. Two such days in a row end the streak.
-  // Today is still in progress, so it only ever adds to the streak, it never ends it.
   const streak = useMemo(() => {
     let count = 0;
-    // If today already broken, streak is 0.
     if (streakBrokenToday) return 0;
-    // Count today if it's a cheat day, a fast day, or the day's goals are met (strict) / anything was logged (old rule).
-    if (s.cheatDates.includes(t) || fastOn(t) || (dailyTotals.has(t) && (!isStrictDay(t) || qualifies(t)))) count++;
-    // Step back day by day.
+    if (
+      s.cheatDates.includes(t) ||
+      s.streakSaverDates.includes(t) ||
+      fastOn(t) ||
+      (dailyTotals.has(t) && (!isStrictDay(t) || qualifies(t)))
+    ) {
+      count++;
+    }
     let missed = 0;
     for (let i = 1; i < 400; i++) {
       const key = shiftDateKey(t, -i);
-      if (fastOn(key)) { if (isBroken(key)) break; missed = 0; count++; continue; }
-      if (s.cheatDates.includes(key)) { missed = 0; count++; continue; }
-      if (dailyTotals.has(key) && isBroken(key)) break; // a huge overshoot ends it at once
+      if (s.streakSaverDates.includes(key)) {
+        missed = 0;
+        count++;
+        continue;
+      }
+      if (fastOn(key)) {
+        if (isBroken(key)) break;
+        missed = 0;
+        count++;
+        continue;
+      }
+      if (s.cheatDates.includes(key)) {
+        missed = 0;
+        count++;
+        continue;
+      }
+      if (dailyTotals.has(key) && isBroken(key)) break;
       if (!dailyTotals.has(key) || (isStrictDay(key) && !qualifies(key))) {
         missed++;
-        if (missed > 1) break; // two days in a row that didn't count ends it
-        continue; // one-day gap forgiven
+        if (missed > 1) break;
+        continue;
       }
       missed = 0;
       count++;
     }
     return count;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dailyTotals, s.cheatDates, s.fasts, s.strictStreak, t, calorieTarget, proteinTarget, carbsTarget, fatTarget]);
+  }, [dailyTotals, s.cheatDates, s.streakSaverDates, s.fasts, s.strictStreak, t, calorieTarget, proteinTarget, carbsTarget, fatTarget]);
 
-  // Celebrate with the winners sound whenever the streak goes up.
   const prevStreak = useRef<number | null>(null);
   useEffect(() => {
     if (prevStreak.current !== null && streak > prevStreak.current) {
@@ -450,17 +515,53 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     prevStreak.current = streak;
   }, [streak]);
 
+  const activeWater = s.waterDate === t ? s.water : 0;
+
+  const todayScoreValue = useMemo(() => {
+    const fiberConsumed = todayLogs.reduce((sum, l) => sum + estimateFibre(l.food.name, l.food.carbs) * (l.quantity ?? 1), 0);
+    const microRich = new Set(todayLogs.filter((l) => MICRO_RICH_RE.test(l.food.name)).map((l) => l.food.id)).size;
+    return computeScore({
+      calories: { consumed: totals.calories, required: calorieTarget },
+      protein: { consumed: totals.protein, required: proteinTarget },
+      carbs: { consumed: totals.carbs, required: carbsTarget },
+      fat: { consumed: totals.fat, required: fatTarget },
+      fiber: { consumed: fiberConsumed, required: 25 },
+      water: { consumed: activeWater, required: waterTarget },
+      micronutrients: { consumed: microRich, required: 3 },
+    }).total;
+  }, [todayLogs, totals, calorieTarget, proteinTarget, carbsTarget, fatTarget, activeWater, waterTarget]);
+
+  const streakPointsForToday = streak > 0 && !streakBrokenToday ? streakPointsForDay(streak) : 0;
+  const streakClaimedToday = s.streakClaimDate === t;
+  const canClaimStreakPoints = streakPointsForToday > 0 && !streakClaimedToday;
+
+  const dailyScorePointsEntitled = dailyScorePointsBreakdown(todayLogs.length > 0, todayScoreValue).total;
+  const dailyScoreClaimedToday = s.dailyScoreClaimDate === t ? s.dailyScoreClaimedAmount : 0;
+  const claimableDailyScorePoints = Math.max(0, dailyScorePointsEntitled - dailyScoreClaimedToday);
+
+  const stateRef = useRef(s);
+  stateRef.current = s;
+
   const value: Ctx = {
     ...s,
-    water: s.waterDate === t ? s.water : 0, // water starts again at 0 every day
+    water: activeWater,
     saveUser: (user) =>
       update((p) => ({
         ...p,
         user,
-        // a new profile, or a changed weight, counts as today's weight check-in
         weightLog: !p.user || p.user.weight !== user.weight ? upsertWeight(p.weightLog, today(), user.weight) : p.weightLog,
       })),
-    resetUser: () => update({ user: null, logs: [], water: 0, waterDate: "", cheatDates: [], fasts: [], weightLog: [] }),
+    resetUser: () =>
+      update({
+        user: null,
+        logs: [],
+        water: 0,
+        waterDate: "",
+        cheatDates: [],
+        fasts: [],
+        weightLog: [],
+        streakSaverDates: [],
+      }),
     logWeight: (kg) => {
       const w = Math.round(kg * 10) / 10;
       if (!(w >= 20 && w <= 300)) return;
@@ -479,7 +580,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         toast.error(fast === "nirjala" ? "Nirjala fast today — no food can be logged." : "You're fasting — only water can be logged today.");
         return;
       }
-      // Intermittent fasting: outside the eating window only (nearly) zero-calorie things like black coffee can be logged.
       if (!fast && s.eatingWindow && !isInsideWindow(new Date(), s.eatingWindow) && (getFood(foodId)?.calories ?? 1) > ZERO_CAL_LIMIT) {
         playError();
         toast.error(`You're in your fasting window. Eating opens at ${formatHM(s.eatingWindow.start)}.`);
@@ -491,7 +591,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         id: uid(),
         foodId,
         meal,
-        date: today(), // read at the moment of logging, never a stale value
+        date: today(),
         time: now.toTimeString().slice(0, 5),
         loggedAt: now.getTime(),
         quantity: Math.max(1, Math.round(quantity || 1)),
@@ -503,7 +603,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       update((p) => ({ ...p, logs: p.logs.filter((l) => l.id !== id) }));
     },
     moveLog: (id, meal) => {
-      // Change the meal in place: keeps the original date, time and quantity, and can never lose the entry.
       playPop();
       update((p) => ({ ...p, logs: p.logs.map((l) => (l.id === id ? { ...l, meal } : l)) }));
     },
@@ -536,7 +635,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       update((p) => {
         const today_ = today();
         const mp = today_.slice(0, 7);
-        if (p.cheatDates.some((d) => d.startsWith(mp))) return p; // already used this month
+        if (p.cheatDates.some((d) => d.startsWith(mp))) return p;
         return { ...p, cheatDates: [...p.cheatDates, today_] };
       });
     },
@@ -561,6 +660,122 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setPantry: (pantry) => update({ pantry }),
     exportState: () => s,
     importState: (next) => update((p) => ({ ...p, ...sanitize(next as Record<string, any>) })),
+
+    claimStreakPoints: () => {
+      if (!canClaimStreakPoints) return 0;
+      const pts = streakPointsForToday;
+      playSuccess();
+      update((p) => {
+        const day = today();
+        if (p.streakClaimDate === day) return p;
+        return {
+          ...p,
+          pointsBalance: p.pointsBalance + pts,
+          streakClaimDate: day,
+        };
+      });
+      return pts;
+    },
+    claimDailyScorePoints: () => {
+      const pts = claimableDailyScorePoints;
+      if (pts <= 0) return 0;
+      playSuccess();
+      update((p) => {
+        const day = today();
+        const already = p.dailyScoreClaimDate === day ? p.dailyScoreClaimedAmount : 0;
+        const delta = Math.max(0, dailyScorePointsEntitled - already);
+        if (delta <= 0) return p;
+        return {
+          ...p,
+          pointsBalance: p.pointsBalance + delta,
+          dailyScoreClaimDate: day,
+          dailyScoreClaimedAmount: already + delta,
+        };
+      });
+      return pts;
+    },
+    applyRank1Reward: (current) => {
+      const res = evaluateRank1Change(stateRef.current.rank1Claimed, current);
+      if (
+        res.awarded === 0 &&
+        res.next.score === stateRef.current.rank1Claimed.score &&
+        res.next.streak === stateRef.current.rank1Claimed.streak
+      ) {
+        return { awarded: 0, newlyWon: [] };
+      }
+      update((p) => {
+        const check = evaluateRank1Change(p.rank1Claimed, current);
+        if (
+          check.awarded === 0 &&
+          check.next.score === p.rank1Claimed.score &&
+          check.next.streak === p.rank1Claimed.streak
+        ) {
+          return p;
+        }
+        return {
+          ...p,
+          pointsBalance: p.pointsBalance + check.awarded,
+          rank1Claimed: check.next,
+        };
+      });
+      return { awarded: res.awarded, newlyWon: res.newlyWon };
+    },
+    buyShopItem: (id) => {
+      const item = getShopItem(id);
+      const cur = stateRef.current;
+      if (cur.pointsBalance < item.price) {
+        playError();
+        return false;
+      }
+      if (item.kind === "badge" && cur.ownedBadges.includes(id as BadgeId)) {
+        playError();
+        return false;
+      }
+      playSuccess();
+      update((p) => {
+        if (p.pointsBalance < item.price) return p;
+        if (item.kind === "badge") {
+          const bid = id as BadgeId;
+          if (p.ownedBadges.includes(bid)) return p;
+          return {
+            ...p,
+            pointsBalance: p.pointsBalance - item.price,
+            ownedBadges: [...p.ownedBadges, bid],
+          };
+        }
+        return {
+          ...p,
+          pointsBalance: p.pointsBalance - item.price,
+          streakSavers: p.streakSavers + 1,
+        };
+      });
+      return true;
+    },
+    equipBadge: (id) => {
+      playPop();
+      update((p) => ({
+        ...p,
+        equippedBadge: id && p.ownedBadges.includes(id) ? id : null,
+      }));
+    },
+    useStreakSaver: () => {
+      if (!streakBrokenToday || stateRef.current.streakSavers <= 0) {
+        playError();
+        return false;
+      }
+      playSuccess();
+      update((p) => {
+        const day = today();
+        if (p.streakSavers <= 0 || p.streakSaverDates.includes(day)) return p;
+        return {
+          ...p,
+          streakSavers: p.streakSavers - 1,
+          streakSaverDates: [...p.streakSaverDates, day],
+        };
+      });
+      return true;
+    },
+
     allFoods,
     getFood,
     calorieTarget,
@@ -573,6 +788,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     todayStr: t,
     streak,
     isCheatToday,
+    isStreakSavedToday,
     cheatUsedThisMonth,
     streakBrokenToday,
     strictStreak: s.strictStreak,
@@ -581,6 +797,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     fastToday: fastEntry ? { mode: fastEntry.mode, day: consecutiveFasts(t) } : null,
     fastRuleBrokenToday: !!fastEntry && consecutiveFasts(t) > MAX_CONSECUTIVE_FASTS,
     fastStreakBeforeToday: consecutiveFasts(shiftDateKey(t, -1)),
+    streakPointsForToday,
+    streakClaimedToday,
+    canClaimStreakPoints,
+    todayScoreValue,
+    dailyScorePointsEntitled,
+    dailyScoreClaimedToday,
+    claimableDailyScorePoints,
   };
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
