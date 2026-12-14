@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { rateLimit } from "./rate-limit.server";
 import { tooManyMessage } from "./rate-limit";
+import { saveReview } from "./reviews.server";
 
 // The feedback inbox lives in a separate Supabase project. Set these two env vars on your host;
 // the built-in values below are only a fallback and can be deleted once the env vars are set.
@@ -14,6 +15,7 @@ const reviewSchema = z.object({
   category: z.enum(["Feature Request", "Bug Report", "Meal/Nutrition", "General Review"]),
   rating: z.number().int().min(1).max(5),
   review: z.string().trim().min(10).max(3000),
+  token: z.string().min(16).max(200).optional(),
 });
 
 export const submitReview = createServerFn({ method: "POST" })
@@ -21,6 +23,9 @@ export const submitReview = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const limit = rateLimit("review", 5, 3600);
     if (!limit.ok) throw new Error(tooManyMessage(limit.retryAfterSec));
+    if (data.token) {
+      await saveReview({ token: data.token, name: data.name, email: data.email, category: data.category, rating: data.rating, message: data.review });
+    }
     const response = await fetch(`${INBOX_URL}/rest/v1/inquiries`, {
       method: "POST",
       headers: {

@@ -21,6 +21,7 @@ export type Database = {
           best_streak: number
           created_at: string
           display_name: string
+          equipped_badge: string | null
           updated_at: string
           user_id: string
         }
@@ -31,6 +32,7 @@ export type Database = {
           best_streak?: number
           created_at?: string
           display_name?: string
+          equipped_badge?: string | null
           updated_at?: string
           user_id: string
         }
@@ -40,6 +42,7 @@ export type Database = {
           best_streak?: number
           created_at?: string
           display_name?: string
+          equipped_badge?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -67,6 +70,52 @@ export type Database = {
           email?: string | null
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      reviews: {
+        Row: {
+          category: string
+          client_token: string
+          created_at: string
+          email: string
+          id: string
+          message: string
+          name: string
+          rating: number
+          replied_at: string | null
+          replied_by: string | null
+          reply: string | null
+          reply_seen_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          client_token: string
+          created_at?: string
+          email?: string
+          id?: string
+          message: string
+          name: string
+          rating: number
+          replied_at?: string | null
+          replied_by?: string | null
+          reply?: string | null
+          reply_seen_at?: string | null
+        }
+        Update: {
+          category?: string
+          client_token?: string
+          created_at?: string
+          email?: string
+          id?: string
+          message?: string
+          name?: string
+          rating?: number
+          replied_at?: string | null
+          replied_by?: string | null
+          reply?: string | null
+          reply_seen_at?: string | null
         }
         Relationships: []
       }

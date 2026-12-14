@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppStateProvider } from "@/state/AppState";
 import { Toaster } from "@/components/ui/sonner";
+import { ReviewReplyNotifier } from "@/components/nw/ReviewReplyNotifier";
 import { registerServiceWorker } from "@/lib/register-sw";
 import { WhatsNewDialog } from "@/components/nw/WhatsNewDialog";
 import { CloudSyncProvider } from "@/hooks/use-cloud-profile";
@@ -150,6 +151,7 @@ function RootComponent() {
           <NutriPointsWatcher />
         </CloudSyncProvider>
         <WhatsNewDialog />
+        <ReviewReplyNotifier />
         <Toaster richColors position="top-center" />
       </AppStateProvider>
     </QueryClientProvider>

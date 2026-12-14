@@ -1,0 +1,1 @@
+ALTER TABLE public.leaderboard ADD COLUMN IF NOT EXISTS equipped_badge text;

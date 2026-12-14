@@ -44,6 +44,7 @@ import { useTutorial } from "@/components/nw/Tutorial";
 import { useSession } from "@/hooks/use-session";
 import { useServerFn } from "@tanstack/react-start";
 import { submitReview } from "@/lib/inquiries.functions";
+import { getReviewToken } from "@/lib/review-token";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -202,6 +203,7 @@ function SettingsPage() {
           category: reviewCategory as "Feature Request" | "Bug Report" | "Meal/Nutrition" | "General Review",
           rating: reviewRating,
           review: text,
+          token: getReviewToken(),
         },
       });
       toast.success("Thanks — your feedback was submitted.");

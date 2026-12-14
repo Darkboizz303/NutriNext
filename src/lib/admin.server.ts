@@ -82,7 +82,7 @@ function configuredAdminEmails(): string[] {
 }
 
 /** Ensures the caller is an authenticated, confirmed admin. Fails closed if ADMIN_EMAILS is unset. */
-async function assertAdmin(callerUserId: string): Promise<{ ok: true; email: string } | { ok: false; reason: string }> {
+export async function assertAdmin(callerUserId: string): Promise<{ ok: true; email: string } | { ok: false; reason: string }> {
   const { data, error } = await supabaseAdmin.auth.admin.getUserById(callerUserId);
   if (error || !data?.user) {
     return { ok: false, reason: "Could not verify your account." };

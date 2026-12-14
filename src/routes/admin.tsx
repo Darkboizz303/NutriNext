@@ -10,6 +10,7 @@ import {
 } from "@/lib/admin.functions";
 import { MAX_POINTS_PER_GRANT, MAX_POINTS_PER_USER_PER_DAY, type AdminUserRecord } from "@/lib/admin.server";
 import { useSession } from "@/hooks/use-session";
+import { AdminReviewsPanel } from "@/components/nw/AdminReviewsPanel";
 import { EquippedBadgeIcon } from "@/components/nw/ShopIcons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -263,6 +264,8 @@ function AdminPage() {
               <StatCard icon={Trophy} label="On Leaderboard" value={overview.leaderboardUsers} />
               <StatCard icon={Ban} label="Banned Users" value={overview.bannedUsers} danger />
             </div>
+
+            <AdminReviewsPanel />
 
             {/* Global active hours chart */}
             <section className="rounded-2xl border bg-card p-4 space-y-2">
