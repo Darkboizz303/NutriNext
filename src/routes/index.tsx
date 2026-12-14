@@ -18,7 +18,6 @@ import {
   Lightbulb,
   ChevronRight,
   Check,
-  Leaf,
   Sparkles,
   Trophy,
   PartyPopper,
@@ -36,7 +35,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { toast } from "sonner";
 import { FoodRecipeDialog } from "@/components/nw/FoodRecipeDialog";
 import { rt } from "@/lib/recipe-i18n";
-import { computeScore } from "@/lib/score";
+import { dailyScoreBreakdown } from "@/lib/daily-score";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -261,21 +260,7 @@ function Home() {
     },
   ].filter(Boolean) as { level: string; name: string; desc: string; color: string }[];
 
-  const fiberConsumed = app.todayLogs.reduce((s, l) => s + l.food.carbs * 0.1, 0);
-  const microRich = new Set(
-    app.todayLogs
-      .filter((l) => /palak|methi|moong|guava|orange|mosambi|curd|yogurt|milk|paneer|egg|salmon|tuna|spinach|beetroot|drumstick|pomegranate|kiwi/i.test(l.food.name))
-      .map((l) => l.food.id),
-  ).size;
-  const scoreBreakdown = computeScore({
-    calories: { consumed: app.totals.calories, required: app.calorieTarget },
-    protein: { consumed: app.totals.protein, required: app.proteinTarget },
-    carbs: { consumed: app.totals.carbs, required: app.carbsTarget },
-    fat: { consumed: app.totals.fat, required: app.fatTarget },
-    fiber: { consumed: fiberConsumed, required: 25 },
-    water: { consumed: app.water, required: app.waterTarget },
-    micronutrients: { consumed: microRich, required: 3 },
-  });
+  const scoreBreakdown = dailyScoreBreakdown(app);
   const healthScore = scoreBreakdown.total;
 
   const hi = app.language === "Hindi";
@@ -286,7 +271,6 @@ function Home() {
     <PhoneFrame>
       <EatingWindowBanner />
       <WeighInReminder />
-      {/* Cheat day / streak saver / fast / streak status */}
       <section
         className={`rounded-2xl border p-3 flex items-center gap-3 ${
           app.fastToday && app.fastRuleBrokenToday
@@ -439,7 +423,6 @@ function Home() {
         )}
       </section>
 
-      {/* Daily overview */}
       <section data-tour="home-overview" className="rounded-2xl border bg-card p-4">
         <h2 className="text-xs font-bold tracking-wider text-leaf mb-3">DAILY OVERVIEW</h2>
         <div className="grid grid-cols-4 gap-3">
