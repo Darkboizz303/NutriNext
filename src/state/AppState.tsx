@@ -20,8 +20,7 @@ import {
   type Rank1State,
   type ShopItemId,
 } from "@/lib/nutri-points";
-import { computeScore } from "@/lib/score";
-import { estimateFibre } from "@/lib/fibre";
+import { dailyScoreTotal } from "@/lib/daily-score";
 
 export type Gender = "Male" | "Female";
 export type Activity = "Sedentary" | "Lightly Active" | "Moderately Active" | "Very Active" | "Extra Active";
@@ -129,8 +128,6 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const isStr = (v: unknown): v is string => typeof v === "string";
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);
-const MICRO_RICH_RE =
-  /palak|methi|moong|guava|orange|mosambi|curd|yogurt|milk|paneer|egg|salmon|tuna|spinach|beetroot|drumstick|pomegranate|kiwi/i;
 
 function cleanLogs(v: unknown): LoggedFood[] {
   if (!Array.isArray(v)) return [];
@@ -517,19 +514,20 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const activeWater = s.waterDate === t ? s.water : 0;
 
-  const todayScoreValue = useMemo(() => {
-    const fiberConsumed = todayLogs.reduce((sum, l) => sum + estimateFibre(l.food.name, l.food.carbs) * (l.quantity ?? 1), 0);
-    const microRich = new Set(todayLogs.filter((l) => MICRO_RICH_RE.test(l.food.name)).map((l) => l.food.id)).size;
-    return computeScore({
-      calories: { consumed: totals.calories, required: calorieTarget },
-      protein: { consumed: totals.protein, required: proteinTarget },
-      carbs: { consumed: totals.carbs, required: carbsTarget },
-      fat: { consumed: totals.fat, required: fatTarget },
-      fiber: { consumed: fiberConsumed, required: 25 },
-      water: { consumed: activeWater, required: waterTarget },
-      micronutrients: { consumed: microRich, required: 3 },
-    }).total;
-  }, [todayLogs, totals, calorieTarget, proteinTarget, carbsTarget, fatTarget, activeWater, waterTarget]);
+  const todayScoreValue = useMemo(
+    () =>
+      dailyScoreTotal({
+        todayLogs,
+        totals,
+        calorieTarget,
+        proteinTarget,
+        carbsTarget,
+        fatTarget,
+        water: activeWater,
+        waterTarget,
+      }),
+    [todayLogs, totals, calorieTarget, proteinTarget, carbsTarget, fatTarget, activeWater, waterTarget],
+  );
 
   const streakPointsForToday = streak > 0 && !streakBrokenToday ? streakPointsForDay(streak) : 0;
   const streakClaimedToday = s.streakClaimDate === t;
