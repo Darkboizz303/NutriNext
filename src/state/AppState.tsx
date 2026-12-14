@@ -80,6 +80,12 @@ type State = {
   equippedBadge: BadgeId | null;
   streakSavers: number;
   streakSaverDates: string[]; // yyyy-mm-dd dates saved using a Streak Saver
+  // Admin-managed metadata
+  banned: boolean;
+  banReason: string;
+  adminPointsTotal: number;
+  adminPointsVersion: number;
+  adminGrants: { id: string; amount: number; reason: string; by: string; at: number }[];
 };
 
 const KEY = "nutriwise.v1";
@@ -113,6 +119,11 @@ const defaultState: State = {
   equippedBadge: null,
   streakSavers: 0,
   streakSaverDates: [],
+  banned: false,
+  banReason: "",
+  adminPointsTotal: 0,
+  adminPointsVersion: 0,
+  adminGrants: [],
 };
 
 /** Foods that were removed from the database, mapped to the food (and number of servings) that replaces them. */
@@ -213,6 +224,17 @@ function sanitize(p: Record<string, any>): Partial<State> {
       ? Array.from(new Set(p.streakSaverDates.filter((d: unknown) => isStr(d) && DATE_RE.test(d))))
       : [];
   }
+  if ("banned" in p) out.banned = p.banned === true;
+  if ("banReason" in p) out.banReason = isStr(p.banReason) ? p.banReason : "";
+  if ("adminPointsTotal" in p) out.adminPointsTotal = isNum(p.adminPointsTotal) && p.adminPointsTotal >= 0 ? Math.round(p.adminPointsTotal) : 0;
+  if ("adminPointsVersion" in p) out.adminPointsVersion = isNum(p.adminPointsVersion) && p.adminPointsVersion >= 0 ? Math.round(p.adminPointsVersion) : 0;
+  if ("adminGrants" in p) {
+    out.adminGrants = Array.isArray(p.adminGrants)
+      ? p.adminGrants
+          .filter((g: any) => isObj(g) && isStr(g.id) && isNum(g.amount) && isNum(g.at))
+          .slice(-50)
+      : [];
+  }
   return out;
 }
 
@@ -259,14 +281,12 @@ type Ctx = State & {
   setPantry: (items: string[]) => void;
   exportState: () => State;
   importState: (next: Partial<State>) => void;
-  // Nutri Points & Shop actions
   claimStreakPoints: () => number;
   claimDailyScorePoints: () => number;
   applyRank1Reward: (current: Rank1State) => { awarded: number; newlyWon: ("score" | "streak")[] };
   buyShopItem: (id: ShopItemId) => boolean;
   equipBadge: (id: BadgeId | null) => void;
   useStreakSaver: () => boolean;
-  // derived
   calorieTarget: number;
   proteinTarget: number;
   carbsTarget: number;
@@ -291,7 +311,6 @@ type Ctx = State & {
   fastToday: { mode: FastMode; day: number } | null;
   fastRuleBrokenToday: boolean;
   fastStreakBeforeToday: number;
-  // Nutri Points derived
   streakPointsForToday: number;
   streakClaimedToday: boolean;
   canClaimStreakPoints: boolean;
