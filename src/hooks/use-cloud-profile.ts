@@ -24,6 +24,7 @@ const SYNC_KEYS = [
   "units", "avatar", "background", "cheatDates", "fasts", "customFoods", "language", "pantry", "strictStreak", "weightLog", "eatingWindow",
   "pointsBalance", "streakClaimDate", "dailyScoreClaimDate", "dailyScoreClaimedAmount", "rank1Claimed",
   "ownedBadges", "equippedBadge", "streakSavers", "streakSaverDates",
+  "banned", "banReason", "adminPointsTotal", "adminPointsVersion", "adminGrants",
 ] as const;
 
 const BASE: Record<string, unknown> = {
@@ -55,6 +56,11 @@ const BASE: Record<string, unknown> = {
   equippedBadge: null,
   streakSavers: 0,
   streakSaverDates: [],
+  banned: false,
+  banReason: "",
+  adminPointsTotal: 0,
+  adminPointsVersion: 0,
+  adminGrants: [],
 };
 
 const store = {
@@ -133,6 +139,18 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     toast.error("Couldn't sync with the cloud. Your data is safe on this device and will sync when the connection is back.");
   }
 
+  async function enforceBan(reason?: string) {
+    try {
+      await supabase.auth.signOut();
+    } catch {
+      /* ignore */
+    }
+    clearCloudMarkers();
+    const a = appRef.current;
+    a.importState(localResetState({ darkMode: a.darkMode, language: a.language }) as never);
+    toast.error(reason ? `Account suspended: ${reason}` : "Your account has been suspended by an admin.");
+  }
+
   async function pushNow(u: { id: string; email?: string | null }, snapshot: Record<string, unknown>, sig: string) {
     if (pushing.current) {
       queued.current = true;
@@ -149,6 +167,10 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
         const full = await supabase.from("profiles").select("data").eq("user_id", u.id).maybeSingle();
         if (full.error) return reportFailure(full.error.message);
         const remote = (full.data?.data ?? null) as Record<string, unknown> | null;
+        if (remote?.banned === true) {
+          await enforceBan(typeof remote.banReason === "string" ? remote.banReason : "");
+          return;
+        }
         if (remote && remote["user"]) {
           toSend = pick(mergeSnapshots(snapshot, remote));
           finalSig = hash(stable(toSend));
@@ -191,6 +213,11 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
 
       const a = appRef.current;
       const remote = (data?.data ?? null) as Record<string, unknown> | null;
+      if (remote?.banned === true) {
+        await enforceBan(typeof remote.banReason === "string" ? remote.banReason : "");
+        return false;
+      }
+
       const hasRemote = !!(remote && remote["user"]);
       const remoteAt = toMillis(data?.updated_at);
       const owner = store.get(OWNER_KEY);
@@ -261,7 +288,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
   }, [user?.id, loading]);
 
   useEffect(() => {
-    if (!user || restoring || restoredFor.current !== user.id) return;
+    if (!user || restoring || restoredFor.current !== user.id || app.banned) return;
     const snapshot = snapshotOf();
     if (!snapshot.user) return;
     const sig = hash(stable(snapshot));
@@ -277,6 +304,7 @@ export function CloudSyncProvider({ children }: { children: ReactNode }) {
     app.units, app.notifications, app.pantry, app.strictStreak, app.weightLog, app.eatingWindow,
     app.pointsBalance, app.streakClaimDate, app.dailyScoreClaimDate, app.dailyScoreClaimedAmount,
     app.rank1Claimed, app.ownedBadges, app.equippedBadge, app.streakSavers, app.streakSaverDates,
+    app.banned,
   ]);
 
   useEffect(() => {
