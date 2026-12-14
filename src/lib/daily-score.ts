@@ -1,8 +1,8 @@
-import { computeScore } from "@/lib/score";
+import { computeScore, type ScoreBreakdown } from "@/lib/score";
 import { estimateFibre } from "@/lib/fibre";
 
-type AppLike = {
-  todayLogs: { food: { id: string; name: string; carbs: number } }[];
+export type DailyScoreInput = {
+  todayLogs: { food: { id: string; name: string; carbs: number }; quantity?: number }[];
   totals: { calories: number; protein: number; carbs: number; fat: number };
   calorieTarget: number;
   proteinTarget: number;
@@ -15,10 +15,12 @@ type AppLike = {
 const MICRO_RICH =
   /palak|methi|moong|guava|orange|mosambi|curd|yogurt|milk|paneer|egg|salmon|tuna|spinach|beetroot|drumstick|pomegranate|kiwi/i;
 
-/** Today's Daily Nutrition Score (0–100) — same formula as the dashboard ring. */
-export function dailyScoreTotal(app: AppLike): number {
-  // Estimated (the food list has no fibre column): high-fibre foods count 15% of their carbs, others 3%.
-  const fiberConsumed = app.todayLogs.reduce((s, l) => s + estimateFibre(l.food.name, l.food.carbs) * ((l as { quantity?: number }).quantity ?? 1), 0);
+/** Full Daily Nutrition Score breakdown (0–100) — single source of truth for Overview, Nutri Points, and Leaderboard. */
+export function dailyScoreBreakdown(app: DailyScoreInput): ScoreBreakdown {
+  const fiberConsumed = app.todayLogs.reduce(
+    (s, l) => s + estimateFibre(l.food.name, l.food.carbs) * (l.quantity ?? 1),
+    0,
+  );
   const microRich = new Set(
     app.todayLogs.filter((l) => MICRO_RICH.test(l.food.name)).map((l) => l.food.id),
   ).size;
@@ -30,5 +32,10 @@ export function dailyScoreTotal(app: AppLike): number {
     fiber: { consumed: fiberConsumed, required: 25 },
     water: { consumed: app.water, required: app.waterTarget },
     micronutrients: { consumed: microRich, required: 3 },
-  }).total;
+  });
+}
+
+/** Today's Daily Nutrition Score (0–100). */
+export function dailyScoreTotal(app: DailyScoreInput): number {
+  return dailyScoreBreakdown(app).total;
 }
