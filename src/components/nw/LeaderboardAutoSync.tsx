@@ -20,8 +20,8 @@ type Known = {
 
 /**
  * Keeps a signed-in player's leaderboard entry up to date by itself — from any page.
- * Also checks whether the player holds #1 on either leaderboard and auto-claims +100 Nutri Points
- * once per #1 stint (re-awarding only if they drop below #1 and reclaim #1 later).
+ * Respects any admin-edited best_score / best_streak on the server and auto-claims +100 Nutri Points
+ * once per #1 stint on each leaderboard.
  */
 export function LeaderboardAutoSync() {
   const app = useApp();
@@ -46,7 +46,6 @@ export function LeaderboardAutoSync() {
   const name = (app.user?.name?.trim() || user?.email?.split("@")[0] || "Player").slice(0, 40);
   const badge = app.equippedBadge;
 
-  // Make the small leaderboard picture whenever the profile picture changes.
   useEffect(() => {
     if (!app.avatar) {
       setThumb(null);
@@ -111,13 +110,12 @@ export function LeaderboardAutoSync() {
         toast.success(`🏆 #1 on ${label}! +${awarded} Nutri Points auto-claimed!`);
       }
     } catch {
-      /* offline or transient error: retry next check */
+      /* offline or transient error */
     } finally {
       checkingRank.current = false;
     }
   }, [user, restoring]);
 
-  // 1) Learn the player's current leaderboard entry once per sign-in.
   useEffect(() => {
     if (!user) {
       known.current = null;
@@ -173,7 +171,6 @@ export function LeaderboardAutoSync() {
     };
   }, [user?.id]);
 
-  // Check #1 status when ready, on leaderboard refresh events, and when returning to the tab.
   useEffect(() => {
     if (!user || !hasProfile || restoring || loadedFor.current !== user.id) return;
     void checkRank1();
@@ -191,7 +188,6 @@ export function LeaderboardAutoSync() {
     };
   }, [user?.id, hasProfile, restoring, checkRank1, tick]);
 
-  // 2) Publish when there is a new personal best, name, picture, or equipped badge change.
   useEffect(() => {
     const k = known.current;
     if (!user || !hasProfile || restoring || !k || loadedFor.current !== user.id) return;
@@ -206,12 +202,25 @@ export function LeaderboardAutoSync() {
 
     if (!improvedScore && !improvedStreak && !nameChanged && !avatarChanged && !badgeChanged && !firstEntry) return;
 
-    const newScore = Math.max(score, k.score);
-    const newStreak = Math.max(streak, k.streak);
-
     const timer = setTimeout(async () => {
       if (busy.current) return;
       busy.current = true;
+
+      // Re-check latest server best_score/best_streak so admin edits aren't overwritten.
+      let serverScore = k.score;
+      let serverStreak = k.streak;
+      const latest = await supabase
+        .from("leaderboard")
+        .select("best_score, best_streak")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (!latest.error && latest.data) {
+        serverScore = latest.data.best_score;
+        serverStreak = latest.data.best_streak;
+      }
+
+      const newScore = Math.max(score, serverScore);
+      const newStreak = Math.max(streak, serverStreak);
 
       const buildPayload = (includeBadge: boolean) => ({
         user_id: user.id,
@@ -249,15 +258,14 @@ export function LeaderboardAutoSync() {
       };
       window.dispatchEvent(new Event("nutrinext:leaderboard-updated"));
 
-      // Celebrate personal bests (at most once a minute)
       if (Date.now() - lastToast.current < 60_000) return;
-      if (k.exists && (improvedScore || improvedStreak)) {
+      if (k.exists && (newScore > serverScore || newStreak > serverStreak)) {
         lastToast.current = Date.now();
         playSuccess();
         toast.success(
-          improvedScore && improvedStreak
+          newScore > serverScore && newStreak > serverStreak
             ? `New personal best! ${newScore}/100 and a ${newStreak}-day streak 🏆`
-            : improvedScore
+            : newScore > serverScore
               ? `New personal best score: ${newScore}/100 🏆`
               : `New longest streak: ${newStreak} days 🔥`,
         );
