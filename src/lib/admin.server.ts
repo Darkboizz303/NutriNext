@@ -1,5 +1,10 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { BadgeId } from "@/lib/nutri-points";
+import {
+  checkAdminBanPermission,
+  isAdminIdentity,
+  isMainAdminIdentity,
+} from "./admin-permissions";
 
 export const MAX_POINTS_PER_GRANT = 250;
 export const MAX_POINTS_PER_USER_PER_DAY = 500;
@@ -24,6 +29,8 @@ export type AdminUserRecord = {
   banned: boolean;
   bannedUntil: string | null;
   banReason: string;
+  isAdmin: boolean;
+  isMainAdmin: boolean;
   // Profile & tracking summary
   hasProfile: boolean;
   age: number | null;
@@ -63,6 +70,8 @@ export type AdminOverviewResult =
   | {
       ok: true;
       adminEmail: string;
+      isMainAdmin: boolean;
+      mainAdminConfigured: boolean;
       totalUsers: number;
       bannedUsers: number;
       leaderboardUsers: number;
@@ -81,27 +90,43 @@ function configuredAdminEmails(): string[] {
     .filter(Boolean);
 }
 
-/** Ensures the caller is an authenticated, confirmed admin. Fails closed if ADMIN_EMAILS is unset. */
-export async function assertAdmin(callerUserId: string): Promise<{ ok: true; email: string } | { ok: false; reason: string }> {
+function configuredMainAdminEmail(): string | null {
+  const email = (process.env["MAIN_ADMIN_EMAIL"] ?? "").trim().toLowerCase();
+  return email || null;
+}
+
+/** Ensures the caller is an authenticated admin, with the main-admin identity configured separately. */
+export async function assertAdmin(callerUserId: string): Promise<
+  { ok: true; email: string; isMainAdmin: boolean } | { ok: false; reason: string }
+> {
   const { data, error } = await supabaseAdmin.auth.admin.getUserById(callerUserId);
   if (error || !data?.user) {
     return { ok: false, reason: "Could not verify your account." };
   }
   const u = data.user;
   const email = (u.email ?? "").trim().toLowerCase();
-  const isRoleAdmin = u.app_metadata?.["role"] === "admin";
   const allowlist = configuredAdminEmails();
+  const mainAdminEmail = configuredMainAdminEmail();
+  const emailConfirmed = !!u.email_confirmed_at;
+  const isMainAdmin = isMainAdminIdentity(email, emailConfirmed, mainAdminEmail);
+  const isAdmin = isAdminIdentity({
+    email,
+    role: u.app_metadata?.["role"],
+    emailConfirmed,
+    adminEmails: allowlist,
+    mainAdminEmail,
+  });
 
-  if (!isRoleAdmin && allowlist.length === 0) {
+  if (!isAdmin && allowlist.length === 0 && !mainAdminEmail && u.app_metadata?.["role"] !== "admin") {
     return {
       ok: false,
-      reason: "Admin access is not configured yet. Set ADMIN_EMAILS in your server environment variables.",
+      reason: "Admin access is not configured yet. Set ADMIN_EMAILS and MAIN_ADMIN_EMAIL in your server environment variables.",
     };
   }
-  if (!isRoleAdmin && (!email || !u.email_confirmed_at || !allowlist.includes(email))) {
+  if (!isAdmin) {
     return { ok: false, reason: "Forbidden: your account does not have admin access." };
   }
-  return { ok: true, email: email || callerUserId };
+  return { ok: true, email: email || callerUserId, isMainAdmin };
 }
 
 function parseHour(time: unknown, loggedAt: unknown): number | null {
@@ -177,6 +202,8 @@ export async function getAdminOverview(callerUserId: string): Promise<AdminOverv
 
   const now = Date.now();
   const todayUtc = new Date().toISOString().slice(0, 10);
+  const adminEmails = configuredAdminEmails();
+  const mainAdminEmail = configuredMainAdminEmail();
   const globalActiveHours = new Array<number>(24).fill(0);
   let bannedUsers = 0;
   let activeTodayUsers = 0;
@@ -244,6 +271,15 @@ export async function getAdminOverview(callerUserId: string): Promise<AdminOverv
 
     const email = String(au?.email ?? pr?.email ?? "");
     const name = String(profile?.name ?? lb?.display_name ?? (email ? email.split("@")[0] : "Unknown"));
+    const emailConfirmed = !!au?.email_confirmed_at;
+    const isMainAdmin = isMainAdminIdentity(au?.email, emailConfirmed, mainAdminEmail);
+    const isAdmin = isAdminIdentity({
+      email: au?.email ?? null,
+      role: au?.app_metadata?.["role"],
+      emailConfirmed,
+      adminEmails,
+      mainAdminEmail,
+    });
 
     return {
       userId,
@@ -256,6 +292,8 @@ export async function getAdminOverview(callerUserId: string): Promise<AdminOverv
       banned,
       bannedUntil,
       banReason: typeof data.banReason === "string" ? data.banReason : "",
+      isAdmin,
+      isMainAdmin,
       hasProfile: !!profile,
       age: typeof profile?.age === "number" ? profile.age : null,
       gender: typeof profile?.gender === "string" ? profile.gender : null,
@@ -296,6 +334,8 @@ export async function getAdminOverview(callerUserId: string): Promise<AdminOverv
   return {
     ok: true,
     adminEmail: auth.email,
+    isMainAdmin: auth.isMainAdmin,
+    mainAdminConfigured: mainAdminEmail !== null,
     totalUsers: users.length,
     bannedUsers,
     leaderboardUsers: boardRows.length,
@@ -313,9 +353,31 @@ export async function setUserBanned(
 ): Promise<AdminActionResult> {
   const auth = await assertAdmin(callerUserId);
   if (!auth.ok) return auth;
-  if (targetUserId === callerUserId) {
-    return { ok: false, reason: "You cannot ban your own admin account." };
-  }
+
+  const selfPermission = checkAdminBanPermission({
+    callerIsMainAdmin: auth.isMainAdmin,
+    targetIsAdmin: false,
+    targetIsSelf: targetUserId === callerUserId,
+  });
+  if (!selfPermission.allowed) return selfPermission;
+
+  const { data: targetResult, error: targetError } = await supabaseAdmin.auth.admin.getUserById(targetUserId);
+  const targetUser = targetResult?.user;
+  if (targetError || !targetUser) return { ok: false, reason: "Could not verify the account being changed." };
+
+  const targetIsAdmin = isAdminIdentity({
+    email: targetUser.email,
+    role: targetUser.app_metadata?.["role"],
+    emailConfirmed: !!targetUser.email_confirmed_at,
+    adminEmails: configuredAdminEmails(),
+    mainAdminEmail: configuredMainAdminEmail(),
+  });
+  const permission = checkAdminBanPermission({
+    callerIsMainAdmin: auth.isMainAdmin,
+    targetIsAdmin,
+    targetIsSelf: false,
+  });
+  if (!permission.allowed) return permission;
 
   const { error: authErr } = await supabaseAdmin.auth.admin.updateUserById(targetUserId, {
     ban_duration: banned ? "876000h" : "none",

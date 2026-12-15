@@ -255,6 +255,14 @@ function AdminPage() {
           </div>
         )}
 
+        {overview && !overview.mainAdminConfigured && (
+          <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200">
+            Main-admin protection is active, but no main admin is configured yet. Add the main admin’s exact sign-in email as
+            <code className="mx-1 rounded bg-background/70 px-1.5 py-0.5">MAIN_ADMIN_EMAIL</code>
+            in Project Settings → Secrets. Until then, admins cannot ban or unban other admins.
+          </div>
+        )}
+
         {overview && (
           <>
             {/* Summary cards */}
@@ -341,6 +349,16 @@ function AdminPage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-semibold text-base">{u.name}</span>
                           <EquippedBadgeIcon badge={u.equippedBadge} size={18} />
+                          {u.isMainAdmin && (
+                            <span className="rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-200 px-2 py-0.5 text-[10px] font-bold">
+                              MAIN ADMIN
+                            </span>
+                          )}
+                          {u.isAdmin && !u.isMainAdmin && (
+                            <span className="rounded-full bg-muted text-muted-foreground px-2 py-0.5 text-[10px] font-semibold">
+                              ADMIN
+                            </span>
+                          )}
                           {u.banned && (
                             <span className="rounded-full bg-destructive text-destructive-foreground px-2 py-0.5 text-[10px] font-bold">
                               BANNED
@@ -529,25 +547,33 @@ function AdminPage() {
                     {selected.banned ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Ban className="h-3.5 w-3.5" />}
                     {selected.banned ? "Unban User" : "Ban User"}
                   </div>
-                  {!selected.banned && (
-                    <Input
-                      value={banReason}
-                      maxLength={200}
-                      onChange={(e) => setBanReason(e.target.value)}
-                      placeholder="Reason for ban (optional)"
-                      className="h-8 text-xs rounded-lg"
-                    />
+                  {selected.userId === user.id ? (
+                    <p className="text-xs text-muted-foreground">You cannot ban or unban your own account.</p>
+                  ) : selected.isAdmin && !overview?.isMainAdmin ? (
+                    <p className="text-xs text-muted-foreground">Only the main admin can ban or unban another admin.</p>
+                  ) : (
+                    <>
+                      {!selected.banned && (
+                        <Input
+                          value={banReason}
+                          maxLength={200}
+                          onChange={(e) => setBanReason(e.target.value)}
+                          placeholder="Reason for ban (optional)"
+                          className="h-8 text-xs rounded-lg"
+                        />
+                      )}
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={busyAction}
+                        variant={selected.banned ? "outline" : "destructive"}
+                        onClick={handleToggleBan}
+                        className="w-full h-8 rounded-lg"
+                      >
+                        {selected.banned ? "Unban Account" : "Ban Account"}
+                      </Button>
+                    </>
                   )}
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={busyAction}
-                    variant={selected.banned ? "outline" : "destructive"}
-                    onClick={handleToggleBan}
-                    className="w-full h-8 rounded-lg"
-                  >
-                    {selected.banned ? "Unban Account" : "Ban Account"}
-                  </Button>
                 </div>
               </div>
             </>
