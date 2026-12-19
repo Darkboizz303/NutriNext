@@ -591,15 +591,15 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     },
     setEatingWindow: (w) => update({ eatingWindow: w && isValidWindow(w) ? w : null }),
     addLog: (foodId, meal, quantity = 1) => {
-      const fast = s.fasts.find((f) => f.date === today())?.mode;
+      const fast = stateRef.current.fasts.find((f) => f.date === today())?.mode;
       if (fast && !canLogDuringFast(fast, foodId)) {
         playError();
         toast.error(fast === "nirjala" ? "Nirjala fast today — no food can be logged." : "You're fasting — only water can be logged today.");
         return;
       }
-      if (!fast && s.eatingWindow && !isInsideWindow(new Date(), s.eatingWindow) && (getFood(foodId)?.calories ?? 1) > ZERO_CAL_LIMIT) {
+ if (!fast && stateRef.current.eatingWindow && !isInsideWindow(new Date(), stateRef.current.eatingWindow) && (getFood(foodId)?.calories ?? 1) > ZERO_CAL_LIMIT) {
         playError();
-        toast.error(`You're in your fasting window. Eating opens at ${formatHM(s.eatingWindow.start)}.`);
+  toast.error(`You're in your fasting window. Eating opens at ${formatHM(stateRef.current.eatingWindow!.start)}.`);
         return;
       }
       playPop();
