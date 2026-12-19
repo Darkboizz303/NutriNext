@@ -66,6 +66,8 @@ export function estimateCalorieTarget(u: EnergyProfile): number {
 
 /** Lowest calorie goal we will ever show. */
 export function minimumCalories(u: Pick<EnergyProfile, "age" | "gender">): number {
-  if (u.age < 18) return 1000;
+  // Teens get a higher floor than the old 1000: growing bodies should never be
+  // pushed toward a very low intake, even if a future edit adds a teen deficit.
+  if (u.age < 18) return 1200;
   return u.gender === "Male" ? 1500 : 1200;
 }
