@@ -201,7 +201,7 @@ export async function getAdminOverview(callerUserId: string): Promise<AdminOverv
   const allIds = Array.from(new Set([...authMap.keys(), ...profileMap.keys(), ...boardMap.keys()]));
 
   const now = Date.now();
-  const todayUtc = new Date().toISOString().slice(0, 10);
+  const todayKey = localDateKey();
   const adminEmails = configuredAdminEmails();
   const mainAdminEmail = configuredMainAdminEmail();
   const globalActiveHours = new Array<number>(24).fill(0);
@@ -225,7 +225,7 @@ export async function getAdminOverview(callerUserId: string): Promise<AdminOverv
       if (typeof l.loggedAt === "number" && Number.isFinite(l.loggedAt)) {
         if (lastMealAt === null || l.loggedAt > lastMealAt) lastMealAt = l.loggedAt;
       }
-      if (l.date === todayUtc) todayMealsCount++;
+      if (l.date === todayKey) todayMealsCount++;
       const h = parseHour(l.time, l.loggedAt);
       if (h !== null) {
         activeHours[h]++;
@@ -304,7 +304,7 @@ export async function getAdminOverview(callerUserId: string): Promise<AdminOverv
       conditions: Array.isArray(profile?.conditions) ? profile.conditions.filter((c: unknown) => typeof c === "string") : [],
       totalMealsLogged: logs.length,
       todayMealsCount,
-      waterToday: typeof data.water === "number" && data.waterDate === todayUtc ? data.water : 0,
+      waterToday: typeof data.water === "number" && data.waterDate === todayKey ? data.water : 0,
       fastDaysCount: Array.isArray(data.fasts) ? data.fasts.length : 0,
       cheatDaysCount: Array.isArray(data.cheatDates) ? data.cheatDates.length : 0,
       activeHours,
