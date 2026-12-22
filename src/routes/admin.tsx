@@ -408,4 +408,137 @@ function AdminPage() {
                   </p>
                 </div>
 
-                <div className="rounded-xl bord
+                <div className="rounded-xl border p-3 space-y-1.5">
+                  <p className="text-xs font-bold tracking-wider text-leaf">PROFILE</p>
+                  {selected.hasProfile ? (
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                      <span>Age: {selected.age ?? "—"}</span>
+                      <span>Gender: {selected.gender ?? "—"}</span>
+                      <span>Goal: {selected.goal ?? "—"}</span>
+                      <span>Diet: {selected.diet ?? "—"}</span>
+                      <span>Weight: {selected.weight ?? "—"}</span>
+                      <span>Height: {selected.height ?? "—"}</span>
+                      <span className="col-span-2">
+                        Conditions:{" "}
+                        {selected.conditions.length ? selected.conditions.join(", ") : "None"}
+                      </span>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">No profile saved yet.</p>
+                  )}
+                </div>
+
+                <div className="rounded-xl border p-3 space-y-2">
+                  <p className="text-xs font-bold tracking-wider text-leaf">ACTIVITY</p>
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                    <span>Total meals: {selected.totalMealsLogged}</span>
+                    <span>Today: {selected.todayMealsCount}</span>
+                    <span>Water today: {selected.waterToday}</span>
+                    <span>Fasts: {selected.fastDaysCount}</span>
+                    <span>Cheat days: {selected.cheatDaysCount}</span>
+                    <span>Last meal: {fmtDate(selected.lastMealAt)}</span>
+                    <span>Joined: {fmtDate(selected.createdAt)}</span>
+                    <span>Last sign-in: {fmtDate(selected.lastSignInAt)}</span>
+                  </div>
+                  {selected.peakHours.length > 0 && (
+                    <p className="text-xs text-muted-foreground">
+                      Peak logging hours: {selected.peakHours.map(fmtHour).join(", ")}
+                    </p>
+                  )}
+                  {selected.recentMeals.length > 0 && (
+                    <div className="space-y-1">
+                      <p className="text-[11px] font-semibold text-muted-foreground">
+                        Recent meals
+                      </p>
+                      <ul className="space-y-0.5 text-[11px] text-muted-foreground">
+                        {selected.recentMeals.map((m, i) => (
+                          <li key={i}>
+                            {m.date} {m.time} — {m.meal} · {m.foodId} ×{m.quantity}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+
+                {selected.onLeaderboard && (
+                  <div className="rounded-xl border p-3 space-y-1.5">
+                    <p className="text-xs font-bold tracking-wider text-leaf">LEADERBOARD</p>
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                      <span>Display name: {selected.displayName}</span>
+                      <span>Best score: {selected.bestScore}</span>
+                      <span>Score rank: #{selected.scoreRank ?? "—"}</span>
+                      <span>Streak rank: #{selected.streakRank ?? "—"}</span>
+                    </div>
+                  </div>
+                )}
+
+                <div className="rounded-xl border border-destructive/30 p-3 space-y-2">
+                  <p className="text-xs font-bold tracking-wider text-destructive">MODERATION</p>
+                  {selected.banned ? (
+                    <p className="text-xs text-muted-foreground">
+                      Banned{selected.banReason ? ` — reason: ${selected.banReason}` : ""}
+                    </p>
+                  ) : (
+                    <Input
+                      value={banReason}
+                      onChange={(e) => setBanReason(e.target.value)}
+                      placeholder="Ban reason (optional)"
+                      className="rounded-xl"
+                    />
+                  )}
+                  <Button
+                    onClick={() => void handleToggleBan()}
+                    disabled={busyAction}
+                    variant={selected.banned ? "outline" : "destructive"}
+                    className="w-full rounded-xl"
+                  >
+                    {busyAction ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : selected.banned ? (
+                      <CheckCircle2 className="h-4 w-4" />
+                    ) : (
+                      <Ban className="h-4 w-4" />
+                    )}
+                    {selected.banned ? "Unban user" : "Ban user"}
+                  </Button>
+                </div>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function StatCard({
+  icon: Icon,
+  label,
+  value,
+  danger = false,
+}: {
+  icon: ComponentType<{ className?: string }>;
+  label: string;
+  value: number;
+  danger?: boolean;
+}) {
+  return (
+    <div className="rounded-2xl border bg-card p-4">
+      <div className="flex items-center gap-2 text-muted-foreground">
+        <Icon className={`h-4 w-4 ${danger ? "text-destructive" : "text-leaf"}`} />
+        <span className="text-[11px] font-medium">{label}</span>
+      </div>
+      <p className={`mt-1 text-2xl font-bold ${danger ? "text-destructive" : ""}`}>{value}</p>
+    </div>
+  );
+}
+
+function MiniStat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-xl border p-2 text-center">
+      <p className="text-lg font-bold">{value}</p>
+      <p className="text-[10px] text-muted-foreground">{label}</p>
+    </div>
+  );
+}
