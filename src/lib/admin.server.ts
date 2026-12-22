@@ -1,10 +1,13 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { BadgeId } from "@/lib/nutri-points";
+import { localDateKey } from "@/lib/dates";
 import {
   checkAdminBanPermission,
   isAdminIdentity,
   isMainAdminIdentity,
 } from "./admin-permissions";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type AdminUserRecord = {
   userId: string;
@@ -237,7 +240,6 @@ export async function getAdminOverview(callerUserId: string): Promise<AdminOverv
         quantity: Number(l?.quantity) || 1,
       }));
 
-    const adminGrants: AdminGrant[] = Array.isArray(data.adminGrants)
     const bannedUntil = typeof au?.banned_until === "string" ? au.banned_until : null;
     const authBanned = !!(bannedUntil && Date.parse(bannedUntil) > now);
     const banned = authBanned || data.banned === true;
@@ -294,8 +296,6 @@ export async function getAdminOverview(callerUserId: string): Promise<AdminOverv
       ownedBadges: Array.isArray(data.ownedBadges) ? data.ownedBadges : [],
       equippedBadge: (data.equippedBadge ?? lb?.equipped_badge ?? null) as BadgeId | null,
       streakSavers: typeof data.streakSavers === "number" ? Math.max(0, Math.round(data.streakSavers)) : 0,
-      grantedLast24h,
-      adminGrants: adminGrants.slice(-10).reverse(),
       onLeaderboard: !!lb,
       displayName: String(lb?.display_name ?? name),
       bestScore: typeof lb?.best_score === "number" ? lb.best_score : 0,
@@ -389,26 +389,4 @@ export async function setUserBanned(
   if (upErr) return { ok: false, reason: upErr.message };
 
   return { ok: true, message: banned ? "User has been banned." : "User has been unbanned." };
-}
-
-export async function grantUserNutriPoints(
-  callerUserId: string,
-  targetUserId: string,
-  amount: number,
-  reason = "",
-): Promise<AdminActionResult> {
-  const auth = await assertAdmin(callerUserId);
-  if (!auth.ok) return auth;
-
-  const cleanAmount = Math.round(amount);
-  if (!Number.isInteger(cleanAmount) || cleanAmount < 1 || cleanAmount > MAX_POINTS_PER_GRANT) {
-    return { ok: false, reason: `You can grant between 1 and ${MAX_POINTS_PER_GRANT} Nutri Points at a time.` };
-  }
-
-  const { data: prof, error: profErr } = await supabaseAdmin
-    .from("profiles")
-    .select("email, data")
-    .eq("user_id", targetUserId)
-    .maybeSingle();
-  if (profErr) return { ok: false, reason: profErr.message };
 }
