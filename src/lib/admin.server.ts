@@ -6,18 +6,6 @@ import {
   isMainAdminIdentity,
 } from "./admin-permissions";
 
-export const MAX_POINTS_PER_GRANT = 250;
-export const MAX_POINTS_PER_USER_PER_DAY = 500;
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-export type AdminGrant = {
-  id: string;
-  amount: number;
-  reason: string;
-  by: string;
-  at: number;
-};
-
 export type AdminUserRecord = {
   userId: string;
   email: string;
@@ -54,8 +42,6 @@ export type AdminUserRecord = {
   ownedBadges: BadgeId[];
   equippedBadge: BadgeId | null;
   streakSavers: number;
-  grantedLast24h: number;
-  adminGrants: AdminGrant[];
   // Leaderboard
   onLeaderboard: boolean;
   displayName: string;
@@ -252,12 +238,6 @@ export async function getAdminOverview(callerUserId: string): Promise<AdminOverv
       }));
 
     const adminGrants: AdminGrant[] = Array.isArray(data.adminGrants)
-      ? data.adminGrants.filter((g: any) => g && typeof g.amount === "number" && typeof g.at === "number")
-      : [];
-    const grantedLast24h = adminGrants
-      .filter((g) => now - g.at <= DAY_MS)
-      .reduce((sum, g) => sum + g.amount, 0);
-
     const bannedUntil = typeof au?.banned_until === "string" ? au.banned_until : null;
     const authBanned = !!(bannedUntil && Date.parse(bannedUntil) > now);
     const banned = authBanned || data.banned === true;
@@ -431,100 +411,4 @@ export async function grantUserNutriPoints(
     .eq("user_id", targetUserId)
     .maybeSingle();
   if (profErr) return { ok: false, reason: profErr.message };
-
-  const existing = (prof?.data && typeof prof.data === "object" ? prof.data : {}) as Record<string, any>;
-  if (!existing.user) {
-    return { ok: false, reason: "This user has not completed onboarding yet." };
-  }
-
-  const now = Date.now();
-  const prevGrants: AdminGrant[] = Array.isArray(existing.adminGrants) ? existing.adminGrants : [];
-  const last24h = prevGrants
-    .filter((g) => g && typeof g.amount === "number" && typeof g.at === "number" && now - g.at <= DAY_MS)
-    .reduce((sum, g) => sum + g.amount, 0);
-
-  if (last24h + cleanAmount > MAX_POINTS_PER_USER_PER_DAY) {
-    const remaining = Math.max(0, MAX_POINTS_PER_USER_PER_DAY - last24h);
-    return {
-      ok: false,
-      reason: `Daily cap (${MAX_POINTS_PER_USER_PER_DAY} pts / 24h per user) reached. Remaining today for this user: ${remaining} pts.`,
-    };
-  }
-
-  const grant: AdminGrant = {
-    id: `${now}-${Math.random().toString(36).slice(2, 8)}`,
-    amount: cleanAmount,
-    reason: reason.trim().slice(0, 120) || "Admin bonus",
-    by: auth.email,
-    at: now,
-  };
-
-  const currentBal = typeof existing.pointsBalance === "number" ? Math.max(0, Math.round(existing.pointsBalance)) : 0;
-  const prevAdminTotal = typeof existing.adminPointsTotal === "number" ? existing.adminPointsTotal : 0;
-  const prevVersion = typeof existing.adminPointsVersion === "number" ? existing.adminPointsVersion : 0;
-
-  const updatedData = {
-    ...existing,
-    pointsBalance: currentBal + cleanAmount,
-    adminPointsTotal: prevAdminTotal + cleanAmount,
-    adminPointsVersion: prevVersion + 1,
-    adminGrants: [...prevGrants.slice(-49), grant],
-  };
-
-  const { error: upErr } = await supabaseAdmin.from("profiles").upsert(
-    {
-      user_id: targetUserId,
-      email: prof?.email ?? null,
-      data: updatedData as never,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id" },
-  );
-  if (upErr) return { ok: false, reason: upErr.message };
-
-  return { ok: true, message: `Granted +${cleanAmount} Nutri Points (new balance: ${currentBal + cleanAmount}).` };
-}
-
-export async function updateUserLeaderboard(
-  callerUserId: string,
-  targetUserId: string,
-  bestScore: number,
-  bestStreak: number,
-): Promise<AdminActionResult> {
-  const auth = await assertAdmin(callerUserId);
-  if (!auth.ok) return auth;
-
-  const score = Math.min(100, Math.max(0, Math.round(bestScore)));
-  const streak = Math.min(5000, Math.max(0, Math.round(bestStreak)));
-
-  const { data: existingBoard } = await supabaseAdmin
-    .from("leaderboard")
-    .select("display_name")
-    .eq("user_id", targetUserId)
-    .maybeSingle();
-
-  let displayName = existingBoard?.display_name;
-  if (!displayName) {
-    const { data: prof } = await supabaseAdmin
-      .from("profiles")
-      .select("email, data")
-      .eq("user_id", targetUserId)
-      .maybeSingle();
-    const profileName = (prof?.data as any)?.user?.name;
-    displayName = String(profileName || prof?.email?.split("@")[0] || "Player").slice(0, 40);
-  }
-
-  const { error } = await supabaseAdmin.from("leaderboard").upsert(
-    {
-      user_id: targetUserId,
-      display_name: displayName,
-      best_score: score,
-      best_streak: streak,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id" },
-  );
-  if (error) return { ok: false, reason: error.message };
-
-  return { ok: true, message: `Updated leaderboard: best score ${score}/100, best streak ${streak} days.` };
 }
