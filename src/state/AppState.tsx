@@ -659,8 +659,15 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     },
     undoCheatDay: () =>
       update((p) => ({ ...p, cheatDates: p.cheatDates.filter((d) => d !== today()) })),
-    startFast
-        undoFast: () =>
+         startFast: (mode) => {
+      playPop();
+      update((p) => {
+        const day = today();
+        if (p.fasts.some((f) => f.date === day)) return p;
+        return { ...p, fasts: [...p.fasts, { date: day, mode }] };
+      });
+    },
+    undoFast: () =>
       update((p) => ({ ...p, fasts: p.fasts.filter((f) => f.date !== today()) })),
     addCustomFood: (f) => {
       const food: FoodItem = { ...f, id: `custom-${uid().slice(0, 8)}`, category: "veg", tag: "Custom" };
