@@ -259,7 +259,7 @@ function load(): State {
 type Ctx = State & {
   saveUser: (u: UserProfile) => void;
   resetUser: () => void;
-  addLog: (foodId: string, meal: MealType, quantity?: number, opts?: { calories?: number }) => boolean;
+  addLog: (foodId: string, meal: MealType, quantity?: number) => boolean;
   removeLog: (id: string) => void;
   moveLog: (id: string, meal: MealType) => void;
   updateLogQuantity: (id: string, quantity: number) => void;
@@ -405,8 +405,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     };
   }, []);
   const allFoods = useMemo(() => [...FOODS, ...s.customFoods], [s.customFoods]);
-  const getFood = (id: string) =>
-    allFoods.find((f) => f.id === id) ?? stateRef.current.customFoods.find((f) => f.id === id);
+  const getFood = (id: string) => allFoods.find((f) => f.id === id);
 
   const todayLogs = useMemo(() => {
     return s.logs
@@ -591,15 +590,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       }));
     },
     setEatingWindow: (w) => update({ eatingWindow: w && isValidWindow(w) ? w : null }),
-    addLog: (foodId, meal, quantity = 1, opts) => {
+    addLog: (foodId, meal, quantity = 1) => {
       const fast = stateRef.current.fasts.find((f) => f.date === today())?.mode;
       if (fast && !canLogDuringFast(fast, foodId)) {
         playError();
         toast.error(fast === "nirjala" ? "Nirjala fast today — no food can be logged." : "You're fasting — only water can be logged today.");
         return false;
       }
-      const calories = getFood(foodId)?.calories ?? opts?.calories ?? 1;
-      if (!fast && stateRef.current.eatingWindow && !isInsideWindow(new Date(), stateRef.current.eatingWindow) && calories > ZERO_CAL_LIMIT) {
+      if (!fast && stateRef.current.eatingWindow && !isInsideWindow(new Date(), stateRef.current.eatingWindow) && (getFood(foodId)?.calories ?? 1) > ZERO_CAL_LIMIT) {
         playError();
         toast.error(`You're in your fasting window. Eating opens at ${formatHM(stateRef.current.eatingWindow!.start)}.`);
         return false;
@@ -657,4 +655,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         const mp = today_.slice(0, 7);
         if (p.cheatDates.some((d) => d.startsWith(mp))) return p;
         return { ...p, cheatDates: [...p.cheatDates, today_] };
-
+      });
+    },
+    undoCheatDay: () =>
+      update((p) => ({ ...p, cheatDates: p.cheatDates.filter((d) =>
