@@ -121,7 +121,7 @@ export function FoodSearchDialog({ trigger, defaultMeal = "Breakfast" }: { trigg
           </div>
           <button
             onClick={() => {
-              addLog(f.id, meal, qty);
+              if (!addLog(f.id, meal, qty)) return;
               toast.success(`${qty > 1 ? qty + '× ' : ''}${foodName(language, f.name)} added to ${t(language, meal)}`);
               setAddedCount((n) => n + 1);
               setQtys((s) => ({ ...s, [f.id]: 1 }));
