@@ -51,8 +51,9 @@ export function CustomMealDialog({
   const trayKcal = trayItems.reduce((a, x) => a + x.food.calories * x.n, 0);
   const bump = (id: string, d: number) => setTray((tr) => ({ ...tr, [id]: Math.max(0, (tr[id] ?? 0) + d) }));
   const addTray = () => {
-    trayItems.forEach(({ food, n }) => addLog(food.id, meal, n));
-    toast.success(`${trayItems.length} item${trayItems.length > 1 ? "s" : ""} added to ${t(language, meal)}`);
+    const logged = trayItems.filter(({ food, n }) => addLog(food.id, meal, n));
+    if (logged.length === 0) return;
+    toast.success(`${logged.length} item${logged.length > 1 ? "s" : ""} added to ${t(language, meal)}`);
     setTray({});
     onOpenChange(false);
   };
@@ -89,7 +90,8 @@ export function CustomMealDialog({
         return;
       }
       const food = addCustomFood(res.food);
-      addLog(food.id, meal);
+      const ok = addLog(food.id, meal, 1, { calories: food.calories });
+      if (!ok) return;
       toast.success(`${food.name} (${food.calories} kcal) added to ${t(language, meal)}`);
       reset();
       setName("");
