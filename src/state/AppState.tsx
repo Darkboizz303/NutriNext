@@ -259,7 +259,7 @@ function load(): State {
 type Ctx = State & {
   saveUser: (u: UserProfile) => void;
   resetUser: () => void;
-  addLog: (foodId: string, meal: MealType, quantity?: number) => void;
+  addLog: (foodId: string, meal: MealType, quantity?: number, opts?: { calories?: number }) => boolean;
   removeLog: (id: string) => void;
   moveLog: (id: string, meal: MealType) => void;
   updateLogQuantity: (id: string, quantity: number) => void;
@@ -405,7 +405,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     };
   }, []);
   const allFoods = useMemo(() => [...FOODS, ...s.customFoods], [s.customFoods]);
-  const getFood = (id: string) => allFoods.find((f) => f.id === id);
+  const getFood = (id: string) =>
+    allFoods.find((f) => f.id === id) ?? stateRef.current.customFoods.find((f) => f.id === id);
 
   const todayLogs = useMemo(() => {
     return s.logs
@@ -590,17 +591,18 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       }));
     },
     setEatingWindow: (w) => update({ eatingWindow: w && isValidWindow(w) ? w : null }),
-    addLog: (foodId, meal, quantity = 1) => {
+    addLog: (foodId, meal, quantity = 1, opts) => {
       const fast = stateRef.current.fasts.find((f) => f.date === today())?.mode;
       if (fast && !canLogDuringFast(fast, foodId)) {
         playError();
         toast.error(fast === "nirjala" ? "Nirjala fast today — no food can be logged." : "You're fasting — only water can be logged today.");
-        return;
+        return false;
       }
- if (!fast && stateRef.current.eatingWindow && !isInsideWindow(new Date(), stateRef.current.eatingWindow) && (getFood(foodId)?.calories ?? 1) > ZERO_CAL_LIMIT) {
+      const calories = getFood(foodId)?.calories ?? opts?.calories ?? 1;
+      if (!fast && stateRef.current.eatingWindow && !isInsideWindow(new Date(), stateRef.current.eatingWindow) && calories > ZERO_CAL_LIMIT) {
         playError();
-  toast.error(`You're in your fasting window. Eating opens at ${formatHM(stateRef.current.eatingWindow!.start)}.`);
-        return;
+        toast.error(`You're in your fasting window. Eating opens at ${formatHM(stateRef.current.eatingWindow!.start)}.`);
+        return false;
       }
       playPop();
       const now = new Date();
@@ -614,6 +616,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         quantity: Math.max(1, Math.round(quantity || 1)),
       };
       update((p) => ({ ...p, logs: [...p.logs, log] }));
+      return true;
     },
     removeLog: (id) => {
       playRemove();
@@ -654,180 +657,4 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         const mp = today_.slice(0, 7);
         if (p.cheatDates.some((d) => d.startsWith(mp))) return p;
         return { ...p, cheatDates: [...p.cheatDates, today_] };
-      });
-    },
-    undoCheatDay: () =>
-      update((p) => ({ ...p, cheatDates: p.cheatDates.filter((d) => d !== today()) })),
-    startFast: (mode) => {
-      playSuccess();
-      update((p) => {
-        const day = today();
-        const rest = p.fasts.filter((f) => f.date !== day);
-        return { ...p, fasts: [...rest, { date: day, mode }] };
-      });
-    },
-    undoFast: () =>
-      update((p) => ({ ...p, fasts: p.fasts.filter((f) => f.date !== today()) })),
-    addCustomFood: (f) => {
-      const food: FoodItem = { ...f, id: `custom-${uid().slice(0, 8)}`, category: "veg", tag: "Custom" };
-      update((p) => ({ ...p, customFoods: [...p.customFoods, food] }));
-      return food;
-    },
-    setLanguage: (language) => update({ language }),
-    setPantry: (pantry) => update({ pantry }),
-    exportState: () => s,
-    importState: (next) => update((p) => ({ ...p, ...sanitize(next as Record<string, any>) })),
 
-    claimStreakPoints: () => {
-      if (!canClaimStreakPoints) return 0;
-      const pts = streakPointsForToday;
-      playSuccess();
-      update((p) => {
-        const day = today();
-        if (p.streakClaimDate === day) return p;
-        return {
-          ...p,
-          pointsBalance: p.pointsBalance + pts,
-          streakClaimDate: day,
-        };
-      });
-      return pts;
-    },
-    claimDailyScorePoints: () => {
-      const pts = claimableDailyScorePoints;
-      if (pts <= 0) return 0;
-      playSuccess();
-      update((p) => {
-        const day = today();
-        const already = p.dailyScoreClaimDate === day ? p.dailyScoreClaimedAmount : 0;
-        const delta = Math.max(0, dailyScorePointsEntitled - already);
-        if (delta <= 0) return p;
-        return {
-          ...p,
-          pointsBalance: p.pointsBalance + delta,
-          dailyScoreClaimDate: day,
-          dailyScoreClaimedAmount: already + delta,
-        };
-      });
-      return pts;
-    },
-    applyRank1Reward: (current) => {
-      const res = evaluateRank1Change(stateRef.current.rank1Claimed, current);
-      if (
-        res.awarded === 0 &&
-        res.next.score === stateRef.current.rank1Claimed.score &&
-        res.next.streak === stateRef.current.rank1Claimed.streak
-      ) {
-        return { awarded: 0, newlyWon: [] };
-      }
-      update((p) => {
-        const check = evaluateRank1Change(p.rank1Claimed, current);
-        if (
-          check.awarded === 0 &&
-          check.next.score === p.rank1Claimed.score &&
-          check.next.streak === p.rank1Claimed.streak
-        ) {
-          return p;
-        }
-        return {
-          ...p,
-          pointsBalance: p.pointsBalance + check.awarded,
-          rank1Claimed: check.next,
-        };
-      });
-      return { awarded: res.awarded, newlyWon: res.newlyWon };
-    },
-    buyShopItem: (id) => {
-      const item = getShopItem(id);
-      const cur = stateRef.current;
-      if (cur.pointsBalance < item.price) {
-        playError();
-        return false;
-      }
-      if (item.kind === "badge" && cur.ownedBadges.includes(id as BadgeId)) {
-        playError();
-        return false;
-      }
-      playSuccess();
-      update((p) => {
-        if (p.pointsBalance < item.price) return p;
-        if (item.kind === "badge") {
-          const bid = id as BadgeId;
-          if (p.ownedBadges.includes(bid)) return p;
-          return {
-            ...p,
-            pointsBalance: p.pointsBalance - item.price,
-            ownedBadges: [...p.ownedBadges, bid],
-          };
-        }
-        return {
-          ...p,
-          pointsBalance: p.pointsBalance - item.price,
-          streakSavers: p.streakSavers + 1,
-        };
-      });
-      return true;
-    },
-    equipBadge: (id) => {
-      playPop();
-      update((p) => ({
-        ...p,
-        equippedBadge: id && p.ownedBadges.includes(id) ? id : null,
-      }));
-    },
-    useStreakSaver: () => {
-      if (!streakBrokenToday || stateRef.current.streakSavers <= 0) {
-        playError();
-        return false;
-      }
-      playSuccess();
-      update((p) => {
-        const day = today();
-        if (p.streakSavers <= 0 || p.streakSaverDates.includes(day)) return p;
-        return {
-          ...p,
-          streakSavers: p.streakSavers - 1,
-          streakSaverDates: [...p.streakSaverDates, day],
-        };
-      });
-      return true;
-    },
-
-    allFoods,
-    getFood,
-    calorieTarget,
-    proteinTarget,
-    carbsTarget,
-    fatTarget,
-    waterTarget,
-    todayLogs,
-    totals,
-    todayStr: t,
-    streak,
-    isCheatToday,
-    isStreakSavedToday,
-    cheatUsedThisMonth,
-    streakBrokenToday,
-    strictStreak: s.strictStreak,
-    streakCountsToday,
-    streakGoalHintsToday,
-    fastToday: fastEntry ? { mode: fastEntry.mode, day: consecutiveFasts(t) } : null,
-    fastRuleBrokenToday: !!fastEntry && consecutiveFasts(t) > MAX_CONSECUTIVE_FASTS,
-    fastStreakBeforeToday: consecutiveFasts(shiftDateKey(t, -1)),
-    streakPointsForToday,
-    streakClaimedToday,
-    canClaimStreakPoints,
-    todayScoreValue,
-    dailyScorePointsEntitled,
-    dailyScoreClaimedToday,
-    claimableDailyScorePoints,
-  };
-
-  return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
-}
-
-export function useApp() {
-  const ctx = useContext(AppCtx);
-  if (!ctx) throw new Error("useApp must be used within AppStateProvider");
-  return ctx;
-}
